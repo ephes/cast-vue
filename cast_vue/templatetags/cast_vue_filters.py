@@ -197,3 +197,29 @@ def cast_vue_subscribe(context):
 @register.simple_tag(takes_context=True)
 def cast_vue_absolute_link(context, value):
     return safe_link(value, context.get("request"))
+
+
+@register.simple_tag(takes_context=True)
+def cast_vue_leads_with_cover(context):
+    """Whether the rendered post body starts with the post's own cover image.
+
+    The Vue theme then omits the cover thumbnail beside the title, so the
+    picture does not appear twice. A tag rather than a filter: list contexts
+    may lack ``render_detail``. Image blocks usually hold the image ID;
+    previews hold the image itself.
+    """
+    page = context.get("page")
+    render_detail = bool(context.get("render_detail"))
+    cover_id = getattr(page, "cover_image_id", None)
+    if not cover_id:
+        return False
+    for section in getattr(page, "body", None) or []:
+        if section.block_type == "detail" and not render_detail:
+            continue
+        for child in section.value or []:
+            if child.value is None:
+                continue  # an empty slot renders nothing
+            if child.block_type != "image":
+                return False
+            return getattr(child.value, "pk", child.value) == cover_id
+    return False

@@ -66,7 +66,12 @@ restyle the theme by overriding them in its own stylesheet, for example
   "Filters" button at every width (two columns on wide screens). Removable
   chips above the posts show the applied filters and provide a "Clear all"
   action.
-- For public blogs, the **Subscribe** link in the header opens the Django subscribe page.
+- **Post covers** appear as a thumbnail beside the title in lists and on post
+  pages. When the shown body starts with the post's own cover image,
+  `post_body.html` marks it (`data-leads-with-cover`) and the theme leaves the
+  thumbnail out, so the picture appears once.
+- For public blogs, the header links to the Django subscribe page: **Subscribe**
+  for podcasts, **Feeds** for written blogs (whose page is titled "Feeds").
   Configured follow links (Mastodon, LinkedIn, ...) appear below the podcast
   apps in the masthead, in a "Follow the show" section on the subscribe page
   ("Follow" on the feeds page of a written blog) and in the footer. Podcast archives and episodes offer

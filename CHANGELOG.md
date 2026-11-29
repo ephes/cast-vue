@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Written blogs (no podcast) label the header link and the feed page "Feeds" instead of "Subscribe"; podcasts keep "Subscribe".
+- Show a post's cover image once: when the displayed body starts with the post's own cover image, the cover thumbnail beside the title is left out (lists and post pages). `post_body.html` marks such bodies with `data-leads-with-cover`.
 - Give the post list its own magazine character, distinct from cast-react: one centred column with a masthead (podcast cover, title, description, apps, follow links), the newest post as the lead story on the first unfiltered page, and search plus a "Filters" panel above the posts on every screen size instead of a sidebar.
 - Show follow links (Mastodon, LinkedIn, ...) below the podcast apps and in a "Follow the show" section on the subscribe page ("Follow" for written blogs), not only in the footer. The subscription data includes the podcast cover (`coverUrl`).
 - Request this theme's post HTML from the pages API (`theme=vue`), so a `?theme=vue` preview no longer shows posts rendered by the site's default theme (with a second title).

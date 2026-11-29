@@ -9,7 +9,7 @@
         </router-link>
         <div class="cv-header__actions">
           <a v-if="subscribe" class="cv-header__subscribe cv-button" :href="subscribe.feedPageUrl">
-            <cv-icon name="rss" /> Subscribe
+            <cv-icon name="rss" /> {{ subscribe.isPodcast ? 'Subscribe' : 'Feeds' }}
           </a>
           <appearance-menu />
         </div>

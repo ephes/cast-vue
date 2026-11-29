@@ -1,7 +1,7 @@
 {% extends "./base.html" %}
 {% load i18n wagtailcore_tags %}
 
-{% block title %}{% translate "Subscribe" %} · {{ blog.title }}{% endblock title %}
+{% block title %}{% if is_podcast %}{% translate "Subscribe" %}{% else %}{% translate "Feeds" %}{% endif %} · {{ blog.title }}{% endblock title %}
 {% block subscribe_current %} aria-current="page"{% endblock subscribe_current %}
 
 {% block content %}
@@ -10,7 +10,7 @@
       <img class="cv-feed-intro__cover" src="{{ blog.itunes_artwork.original.url }}" alt="" width="96" height="96" decoding="async">
     {% endif %}
     <div>
-      <h1>{% translate "Subscribe" %}</h1>
+      <h1>{% if is_podcast %}{% translate "Subscribe" %}{% else %}{% translate "Feeds" %}{% endif %}</h1>
       <p class="cv-feed-intro__title">{{ blog.title }}</p>
       {% if blog.description %}<div class="cv-feed-intro__description">{{ blog.description|richtext }}</div>{% endif %}
     </div>

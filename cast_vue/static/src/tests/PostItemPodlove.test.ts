@@ -137,6 +137,19 @@ describe("PostItem.vue players, cover and image viewer", () => {
     expect(mountPost(true, { cover_image_poster_url: null }).find(".cv-post__cover").exists()).toBe(false);
   });
 
+  test.each([false, true])("shows the cover once when the displayed body starts with it (detail: %s)", detail => {
+    const flagged = '<article><script id="vue-article-data" data-leads-with-cover></script><img alt="Body image" src="/cover.jpg"></article>';
+    const plain = '<article><script id="vue-article-data"></script><p>Text first.</p></article>';
+    const cover = { cover_image_poster_url: "/media/cover.webp" };
+    const leading = mountPost(detail, { ...cover, html_detail: detail ? flagged : plain, html_overview: detail ? plain : flagged });
+    expect(leading.find(".cv-post__cover").exists()).toBe(false);
+    expect(leading.get(".cv-post__header").classes()).not.toContain("cv-post__header--cover");
+    expect(leading.get(".cv-post__body img").attributes("alt")).toBe("Body image");
+    // Only the displayed body counts: the other one may start differently.
+    const other = mountPost(detail, { ...cover, html_detail: detail ? plain : flagged, html_overview: detail ? flagged : plain });
+    expect(other.find(".cv-post__cover").exists()).toBe(true);
+  });
+
   test("closed server-rendered gallery modals stay hidden while thumbnails open the Vue lightbox", async () => {
     const stylesheet = document.head.appendChild(document.createElement('style'));
     stylesheet.textContent = styles;

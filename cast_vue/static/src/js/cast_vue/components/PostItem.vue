@@ -376,7 +376,14 @@ export default {
     podlovePlayers(): [string, string][] {
       return Array.isArray(this.post.podlove_players) ? this.post.podlove_players : [];
     },
+    // The server marks a body that starts with the post's cover image: show that picture once.
+    leadsWithCover(): boolean {
+      const html = this.detail ? this.post.html_detail : this.post.html_overview;
+      const dom = new DOMParser().parseFromString(html || "", "text/html");
+      return dom.getElementById("vue-article-data")?.hasAttribute("data-leads-with-cover") ?? false;
+    },
     coverUrl(): string {
+      if (this.leadsWithCover) return "";
       return resolveHttpUrl(this.post.cover_image_poster_url, window.location.href);
     },
     // The server formats the date in the site's language and time zone.

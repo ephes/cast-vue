@@ -148,6 +148,10 @@ test('the archive of a written blog offers only a feed link', async () => {
   const wrapper = await mountBlog();
   const links = wrapper.get('.cv-hero .cv-subscribe').findAll('a');
   expect(links.map(link => [link.text(), link.attributes('href')])).toEqual([['RSS feed', '/show/feed/']]);
+  // A blog without audio offers feeds, not podcast subscriptions.
+  const header = wrapper.get('.cv-header__subscribe');
+  expect(header.text()).toBe('Feeds');
+  expect(header.attributes('href')).toBe('/show/feed/');
 });
 
 test('the episode subscribe line follows the player and precedes the show notes', async () => {

@@ -60,7 +60,7 @@
             <div class="cv-header__actions">
               {% if cv_subscribe.feedPageUrl %}
                 <a class="cv-header__subscribe cv-button" href="{{ cv_subscribe.feedPageUrl }}"{% block subscribe_current %}{% endblock subscribe_current %}>
-                  {% include "./subscribe_icon.html" with icon="rss" only %} {% translate "Subscribe" %}
+                  {% include "./subscribe_icon.html" with icon="rss" only %} {% if cv_subscribe.isPodcast %}{% translate "Subscribe" %}{% else %}{% translate "Feeds" %}{% endif %}
                 </a>
               {% endif %}
               <div data-cv-color-scheme></div>

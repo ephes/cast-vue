@@ -1,10 +1,11 @@
-{% load wagtailcore_tags %}
+{% load cast_vue_filters wagtailcore_tags %}
 
 <article>
   <script id="vue-article-data"
           data-article-date="{{ page.visible_date|date }}" {# Formatted visible_date as date #}
           data-article-date-time="{{ page.visible_date|date:"c" }}" {# Formatted visible_date as datetime #}
           data-article-author="{{ page.owner.username | title }}" {# Formatted owner username as title #}
+          {% cast_vue_leads_with_cover as leads_with_cover %}{% if leads_with_cover %}data-leads-with-cover{% endif %} {# The body starts with the cover image #}
   >
   </script>
   {% block episode_contributors %}
