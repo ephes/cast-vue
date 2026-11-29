@@ -7,7 +7,7 @@ name = "cast-vue"
 authors = [
     {name = "Jochen Wersdörfer", email = "jochen-castvue@wersdoerfer.de"},
 ]
-version = "0.0.28"
+version = "0.0.29"
 dynamic = ["description"]
 requires-python = ">=3.11"
 keywords = [
