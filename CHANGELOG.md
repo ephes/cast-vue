@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.0.30 (2026-11-30)
+
 - Require django-cast 0.2.67 so linked feeds respect post visibility.
 - Keep playback state owned by the latest play attempt and apply skips during loading to the new episode's source.
 - Offer an archive play button for episodes with dedicated podcast audio outside the body.
