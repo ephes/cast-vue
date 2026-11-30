@@ -68,7 +68,7 @@ describe("PostDetail.vue", () => {
     mount(PostDetail, {
       global: {
         stubs: {
-          "router-link": {
+          PreviewLink: {
             template: "<a><slot /></a>",
           },
           "post-item": {
@@ -93,7 +93,7 @@ describe("PostDetail.vue", () => {
     config.pageType = "";
     mocks.fetchJson.mockImplementation(async (url: URL) => ({ items: [url.searchParams.get("fields") ? apiPost : { id: 1, title: "Test Episode", meta: { type: "cast.Episode", slug: "test-episode" } }] }));
     try {
-      mount(PostDetail, { global: { stubs: { "router-link": { template: "<a><slot /></a>" }, "post-item": { template: "<article></article>", props: ["post", "detail"] } } } });
+      mount(PostDetail, { global: { stubs: { PreviewLink: { template: "<a><slot /></a>" }, "post-item": { template: "<article></article>", props: ["post", "detail"] } } } });
       await flushPromises();
       const [lookup, detail] = mocks.fetchJson.mock.calls.map((call) => call[0] as URL);
       expect(mocks.fetchJson).toHaveBeenCalledTimes(2);

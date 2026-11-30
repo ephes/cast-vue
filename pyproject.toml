@@ -38,7 +38,7 @@ classifiers = [
 ]
 
 dependencies = [
-    "django-cast>=0.2.55",
+    "django-cast>=0.2.67",
     "django-vite",
 ]
 
@@ -84,17 +84,9 @@ DJANGO_SETTINGS_MODULE = "tests.settings"
 minversion = "6.0"
 testpaths = ["tests"]
 filterwarnings = [
-    "ignore::django.utils.deprecation.RemovedInDjango50Warning",
-    # "ignore::django.utils.deprecation.RemovedInDjango51Warning",
-    "ignore::wagtail.utils.deprecation.RemovedInWagtail60Warning",
     "ignore::DeprecationWarning",
 ]
-addopts = [
-    "-ra",
-    "--reuse-db",
-    "--no-migrations",
-    "--randomly-seed=1234",
-]
+addopts = "-ra"
 
 [tool.mypy]
 python_version = "3.11"

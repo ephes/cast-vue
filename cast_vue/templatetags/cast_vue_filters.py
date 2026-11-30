@@ -2,8 +2,6 @@ import re
 from urllib.parse import urlsplit
 
 from cast import appsettings
-from cast.models import Blog, Episode
-from cast.site_lookup import get_site_specific_page_or_404
 from django import template
 from django.db.models import Count, Q
 from django.http import Http404
@@ -16,6 +14,7 @@ except ImportError:
     # Older django-cast releases used Wagtail's public() queryset method.
     def public_posts(queryset):
         return queryset.public()
+
 
 try:
     from cast.follow_links import get_follow_links
@@ -77,6 +76,9 @@ def feed_url(name, slug, **kwargs):
 
 
 def site_feed_blog(blog, request):
+    from cast.models import Blog
+    from cast.site_lookup import get_site_specific_page_or_404
+
     if request is None or not getattr(blog, "slug", ""):
         return None
     try:
@@ -87,6 +89,8 @@ def site_feed_blog(blog, request):
 
 
 def published_podcast_formats(blog):
+    from cast.models import Episode
+
     episodes = public_posts(Episode.objects.using(blog._state.db).live()).descendant_of(blog)
     # A feed enclosure needs an uploaded file. Count skips NULL and the filter skips empty filenames.
     counts_by_format = {}
@@ -136,7 +140,9 @@ def cast_vue_subscribe(context):
     is_podcast = bool(getattr(blog, "is_podcast", False))
     follow_links = context.get("follow_links")
     if follow_links is None:
-        follow_links = get_follow_links(blog) if slug and get_follow_links else context.get("default_follow_links") or {}
+        follow_links = (
+            get_follow_links(blog) if slug and get_follow_links else context.get("default_follow_links") or {}
+        )
 
     feed_path = feed_url("feed_detail", slug) if slug else ""
     feed_blog = site_feed_blog(blog, request)
@@ -199,6 +205,19 @@ def cast_vue_absolute_link(context, value):
     return safe_link(value, context.get("request"))
 
 
+@register.simple_tag
+def cast_vue_episode_player_url(page):
+    """Supply dedicated podcast audio when the archive API returns base Post objects."""
+    from cast.models import Episode
+
+    model = getattr(page, "specific_class", None)
+    if model is None or not issubclass(model, Episode):
+        return ""
+    episode = page.specific
+    audio = episode.podcast_audio
+    return audio.get_podlove_url(episode.pk) if audio is not None and episode.pk else ""
+
+
 @register.simple_tag(takes_context=True)
 def cast_vue_leads_with_cover(context):
     """Whether the rendered post body starts with the post's own cover image.
@@ -217,8 +236,8 @@ def cast_vue_leads_with_cover(context):
         if section.block_type == "detail" and not render_detail:
             continue
         for child in section.value or []:
-            if child.value is None:
-                continue  # an empty slot renders nothing
+            if child.block_type == "audio" or child.value is None:
+                continue  # Vue removes audio blocks, and empty slots render nothing.
             if child.block_type != "image":
                 return False
             return getattr(child.value, "pk", child.value) == cover_id

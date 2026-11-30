@@ -112,6 +112,58 @@ describe("player engine", () => {
     expect(savedPosition(B)).toBe(70);
   });
 
+  test("ignores a rejected play attempt after switching episodes", async () => {
+    let reject!: (error: Error) => void;
+    play.mockImplementationOnce(() => new Promise((_resolve, fail) => { reject = fail; }));
+    const first = playEpisode({ apiUrl: A });
+    answer(A, "Episode A");
+    await flushPromises();
+
+    const second = playEpisode({ apiUrl: B });
+    answer(B, "Episode B");
+    await second;
+    reject(new DOMException("Old source", "NotSupportedError"));
+    await first;
+
+    expect(isCurrent(B)).toBe(true);
+    expect(player.status).toBe("ready");
+    expect(player.playing).toBe(true);
+  });
+
+  test("ignores an older rejection when a later play of the same episode succeeds", async () => {
+    let reject!: (error: Error) => void;
+    play.mockImplementationOnce(() => new Promise((_resolve, fail) => { reject = fail; }));
+    const first = playEpisode({ apiUrl: A });
+    answer(A, "Episode A");
+    await flushPromises();
+
+    await playEpisode({ apiUrl: A });
+    reject(new DOMException("Interrupted", "AbortError"));
+    await first;
+
+    expect(player.playing).toBe(true);
+  });
+
+  test.each([55, 0])("queues a seek to %i for the new episode during loading", async (target) => {
+    const first = playEpisode({ apiUrl: A });
+    answer(A, "Episode A");
+    await first;
+    const audio = lastAudio();
+    Object.defineProperty(audio, "readyState", { value: 4 });
+    seek(40);
+
+    const second = playEpisode({ apiUrl: B }, 70);
+    skip(target - 70);
+    expect(audio.currentTime).toBe(40);
+    expect(player.currentTime).toBe(target);
+
+    answer(B, "Episode B");
+    await second;
+    audio.dispatchEvent(new Event("loadedmetadata"));
+    expect(audio.currentTime).toBe(target);
+    expect(player.currentTime).toBe(target);
+  });
+
   test("retry after a media error asks the API for fresh episode data", async () => {
     const started = playEpisode({ apiUrl: A });
     answer(A, "Episode A"); await started;

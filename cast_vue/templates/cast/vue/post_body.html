@@ -6,6 +6,10 @@
           data-article-date-time="{{ page.visible_date|date:"c" }}" {# Formatted visible_date as datetime #}
           data-article-author="{{ page.owner.username | title }}" {# Formatted owner username as title #}
           {% cast_vue_leads_with_cover as leads_with_cover %}{% if leads_with_cover %}data-leads-with-cover{% endif %} {# The body starts with the cover image #}
+          {% if not render_detail %}
+            {% cast_vue_episode_player_url page as episode_player_url %}
+            {% if episode_player_url %}data-episode-player-url="{{ episode_player_url }}"{% endif %}
+          {% endif %}
   >
   </script>
   {% block episode_contributors %}

@@ -12,8 +12,9 @@ To install the Vue.js theme, you will need to run the following command in your 
 pip install cast-vue
 ```
 
-The theme needs Python 3.11 or newer and django-cast 0.2.55 or newer (it reads the cover image URL of
-posts from the API and asks for detail HTML with `render_for_feed=false`).
+The theme needs Python 3.11 or newer and django-cast 0.2.67 or newer for
+feed visibility. With django-cast 0.2.67, podcast feeds can fail when their
+episodes use different audio formats.
 
 ### 2. Add entries to INSTALLED_APPS
 
@@ -67,7 +68,8 @@ restyle the theme by overriding them in its own stylesheet, for example
   chips above the posts show the applied filters and provide a "Clear all"
   action.
 - **Post covers** appear as a thumbnail beside the title in lists and on post
-  pages. When the shown body starts with the post's own cover image,
+  pages. When the shown body starts with the post's own cover image after
+  the theme removes the original audio blocks,
   `post_body.html` marks it (`data-leads-with-cover`) and the theme leaves the
   thumbnail out, so the picture appears once.
 - For public blogs, the header links to the Django subscribe page: **Subscribe**
@@ -90,7 +92,9 @@ restyle the theme by overriding them in its own stylesheet, for example
   theme" to save Vue when the session or site default selects a different theme.
   Choosing a theme saves it to the session and reloads the page with that
   choice. The full-page selector aligns its choices to the site grid and marks
-  Vue as current when rendered in Vue.
+  Vue as current when rendered in Vue. Internal archive and detail links keep
+  the request-only `theme` and `template_base_dir` parameters when present,
+  including when a shared detail URL is opened directly.
 - **Filters:** the eight most-used tags appear first with counts. "Find a tag"
   ignores case and accents and shows up to twenty matches. Exact matches come
   first, then prefix matches, then other substring matches. Each group sorts
@@ -171,7 +175,8 @@ filtering capture the new state when the fetch finishes, or after one second.
 A slow API therefore shows the loading or previous state instead of freezing
 the page, and the content appears without animation once it arrives. The first page load does not animate, readers who prefer
 reduced motion get instant updates, and browsers without the API navigate as
-before.
+before. Back and Forward restore the saved scroll position after the destination
+has rendered, even when it takes longer than the animation timeout.
 
 The server-rendered `pagination.html` and `_list_of_posts_and_paging_controls.html`
 keep their htmx transition markup: they are part of django-cast's theme template
@@ -207,9 +212,11 @@ are removed before rendering, as before.
   back/forward, `←`/`→` 5 seconds, `M` mute. Lock-screen and headset controls
   work through the Media Session API.
 
-In the post list a play button appears for audio that is part of the post body
-(an audio block); the list API does not report an episode's podcast audio when
-it is not also in the body. The post page shows it either way.
+In the post list play buttons use audio from the post body or the episode's
+dedicated podcast audio. Vue's overview HTML carries a player
+URL from the concrete episode when the list API returns base posts. A skip
+action during loading sets the position for the new episode, and a rejected
+play request only affects the current playback attempt.
 
 Seeking needs a media host that answers HTTP range requests (any production
 web server or object store does; Django's `runserver` does not).
@@ -275,6 +282,13 @@ npx vitest run -r cast_vue/static/src/tests/
 npm run coverage
 npm run build
 npm run audit
+```
+
+The Django integration tests use an in-memory SQLite database.
+
+```shell
+python -m pip install -e '.[test]'
+python -m pytest
 ```
 
 GitHub Actions (`.github/workflows/ci.yml`) is manual-only.

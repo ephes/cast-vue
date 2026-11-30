@@ -87,6 +87,7 @@ let audio: HTMLAudioElement | null = null;
 let loadedKey = "";
 const ownsMedia = () => loadedKey !== "" && loadedKey === player.key;
 let generation = 0;
+let playAttempt = 0;
 let pendingSeek: number | null = null;
 let lastSaved = 0;
 
@@ -100,8 +101,7 @@ function ensureAudio(): HTMLAudioElement {
     if (!ownsMedia()) return;
     if (Number.isFinite(element.duration) && element.duration > 0) player.duration = element.duration;
     if (pendingSeek !== null) {
-      element.currentTime = pendingSeek;
-      pendingSeek = null;
+      seek(pendingSeek);
     }
     element.playbackRate = player.rate;
   });
@@ -173,9 +173,12 @@ function updateMediaSession(): void {
 }
 
 async function startPlayback(element: HTMLAudioElement): Promise<void> {
+  const attempt = ++playAttempt;
+  const id = generation;
   try {
     await element.play();
   } catch (cause) {
+    if (attempt !== playAttempt || id !== generation || !ownsMedia()) return;
     // Autoplay policy or an interrupted load: the reader can press play again.
     player.playing = false;
     if (cause instanceof DOMException && cause.name === "NotSupportedError") {
@@ -206,6 +209,7 @@ export async function playEpisode(ref: EpisodeRef, startAt?: number, refresh = f
   // its late media events cannot be taken for the new episode.
   savePosition();
   loadedKey = "";
+  pendingSeek = null;
   element.pause();
   player.key = key;
   player.ref = { ...ref };
@@ -229,9 +233,9 @@ export async function playEpisode(ref: EpisodeRef, startAt?: number, refresh = f
   player.meta = meta;
   player.duration = meta.duration;
   player.status = "ready";
-  const start = startAt ?? savedPosition(ref.apiUrl);
-  pendingSeek = start > 0 ? start : null;
-  lastSaved = start;
+  // currentTime includes any seeks made while the episode metadata was loading.
+  pendingSeek = player.currentTime;
+  lastSaved = player.currentTime;
   element.src = pickSource(element, meta);
   loadedKey = key;
   element.playbackRate = player.rate;
@@ -273,7 +277,9 @@ export function seek(time: number): void {
   const limit = player.duration > 0 ? player.duration : Number.MAX_SAFE_INTEGER;
   const target = Math.min(Math.max(0, time), limit);
   player.currentTime = target;
+  if (!ownsMedia()) return;
   if (audio.readyState >= 1) {
+    pendingSeek = null;
     audio.currentTime = target;
   } else {
     pendingSeek = target;

@@ -3,10 +3,10 @@
     <a class="cv-skip" href="#cv-main" @click.prevent="focusMain">Skip to content</a>
     <header class="cv-header">
       <div class="cv-container cv-header__inner">
-        <router-link class="cv-brand" to="/">
+        <preview-link class="cv-brand" to="/">
           <span class="cv-brand__mark" aria-hidden="true"></span>
           <span class="cv-brand__name">{{ blogTitle || 'Home' }}</span>
-        </router-link>
+        </preview-link>
         <div class="cv-header__actions">
           <a v-if="subscribe" class="cv-header__subscribe cv-button" :href="subscribe.feedPageUrl">
             <cv-icon name="rss" /> {{ subscribe.isPodcast ? 'Subscribe' : 'Feeds' }}
@@ -38,10 +38,11 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { parseQuery, useRouter } from 'vue-router';
 import config from './config';
 import AppearanceMenu from './components/AppearanceMenu.vue';
 import CvIcon from './components/CvIcon.vue';
+import PreviewLink from './components/PreviewLink.vue';
 import PlayerBar from './components/PlayerBar.vue';
 import SelectTheme from './components/SelectTheme.vue';
 import { useDataStore } from './stores/dataStore';
@@ -52,30 +53,10 @@ const main = ref<HTMLElement | null>(null);
 const showThemeSelect = config.pageType !== 'styleguide';
 const subscribe = config.subscribe;
 
-function getQueryParameters() {
-  const searchParams = new URLSearchParams(window.location.search);
-  const params: Record<string, any> = {};
-  searchParams.forEach((value, key) => {
-    if (params.hasOwnProperty(key)) {
-      if (Array.isArray(params[key])) {
-        params[key].push(value);
-      } else {
-        params[key] = [params[key], value];
-      }
-    } else {
-      params[key] = value;
-    }
-  });
-  return params;
-}
-
-if (config.vueRouteName == "PostDetail") {
-  router.push({ name: config.vueRouteName, params: { slug: config.postSlug } })
-} else {
-  // get query params from URL and push them to router
-  const params: Record<string, any> = getQueryParameters();
-  router.push({ name: config.vueRouteName, query: params });
-}
+const query = parseQuery(window.location.search);
+const hash = window.location.hash;
+const params = config.vueRouteName === 'PostDetail' ? { slug: config.postSlug } : {};
+void router.replace({ name: config.vueRouteName, params, query, hash });
 
 function focusMain() {
   main.value?.focus();

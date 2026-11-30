@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Require django-cast 0.2.67 so linked feeds respect post visibility.
+- Keep playback state owned by the latest play attempt and apply skips during loading to the new episode's source.
+- Offer an archive play button for episodes with dedicated podcast audio outside the body.
+- Keep theme preview parameters on internal navigation and direct detail entry.
+- Restore Back and Forward scroll positions after the destination renders.
+- Show the cover once when a stripped audio block comes before the body cover.
+
 ## 0.0.29 (2026-11-29)
 
 - Written blogs (no podcast) label the header link and the feed page "Feeds" instead of "Subscribe"; podcasts keep "Subscribe".

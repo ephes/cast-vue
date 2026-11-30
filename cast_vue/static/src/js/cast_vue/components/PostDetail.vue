@@ -14,7 +14,7 @@
       <div v-if="error" class="cv-alert" role="alert">
         <p>{{ error }}</p><button type="button" class="cv-button" @click="fetchPostFromAPI(true)">Retry</button>
       </div>
-      <router-link class="cv-back" to="/"><cv-icon name="arrowLeft" /> {{ blogTitle || 'Back to Blog' }}</router-link>
+      <preview-link class="cv-back" to="/"><cv-icon name="arrowLeft" /> {{ blogTitle || 'Back to Blog' }}</preview-link>
       <div v-if="!post && !error" class="cv-empty">
         <strong>Post not found.</strong>
         <span>It may have been moved or unpublished.</span>
@@ -34,16 +34,18 @@ import { THEME_SLUG } from '../helpers/theme';
 import { useRoute } from 'vue-router';
 import PostItem from './PostItem.vue';
 import SubscribeLinks from './SubscribeLinks.vue';
+import PreviewLink from './PreviewLink.vue';
 import CvIcon from './CvIcon.vue';
 import { blogTitle, setPageTitle } from '../helpers/site';
 import { useDataStore } from '../stores/dataStore';
 import { Post, PostsFromApi } from './types';
 import { ref, watch, nextTick, onBeforeUnmount } from 'vue';
-import { contentReadyToken, notifyContentReady } from '../helpers/viewTransitions';
+import { contentReadyToken, notifyContentReady, trackRenderedContent } from '../helpers/viewTransitions';
 
 export default {
   name: "PostDetail",
   components: {
+    PreviewLink,
     PostItem,
     SubscribeLinks,
     CvIcon,
@@ -132,7 +134,7 @@ export default {
       }
     }
 
-    watch(() => route.params.slug, () => { void fetchPostFromAPI(); }, { immediate: true });
+    watch(() => route.params.slug, () => trackRenderedContent(fetchPostFromAPI()), { immediate: true });
     return { dataStore, isLoading, error, post, visibleDate: visibleDateStr, fetchPostFromAPI, blogTitle };
   },
 }

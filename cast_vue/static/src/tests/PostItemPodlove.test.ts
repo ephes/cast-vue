@@ -46,7 +46,7 @@ describe("PostItem.vue podlove stripping", () => {
       },
       global: {
         stubs: {
-          "router-link": {
+          PreviewLink: {
             template: "<a><slot /></a>",
           },
         },
@@ -74,7 +74,7 @@ afterEach(() => { mounted.splice(0).forEach(wrapper => wrapper.unmount()); });
 function render(html: string, detail: boolean, overview = html) {
   const wrapper = mount(PostItem, {
     props: { post: { ...buildPost(), html_detail: html, html_overview: overview }, detail },
-    global: { stubs: { "router-link": { template: "<a><slot /></a>" } } },
+    global: { stubs: { PreviewLink: { template: "<a><slot /></a>" } } },
   });
   mounted.push(wrapper);
   return wrapper;
@@ -116,7 +116,7 @@ describe("PostItem.vue players, cover and image viewer", () => {
   const mountPost = (detail: boolean, extra: Record<string, unknown> = {}) => {
     const wrapper = mount(PostItem, {
       props: { post: { ...buildPost(), html_detail: gallery, html_overview: gallery, ...extra }, detail },
-      global: { stubs: { "router-link": { template: "<a><slot /></a>" }, AudioPlayer: { name: "AudioPlayer", props: ["apiUrl", "variant", "title", "slug"], template: "<div class='player-stub'></div>" } } },
+      global: { stubs: { PreviewLink: { template: "<a><slot /></a>" }, AudioPlayer: { name: "AudioPlayer", props: ["apiUrl", "variant", "title", "slug"], template: "<div class='player-stub'></div>" } } },
       attachTo: document.body,
     });
     mounted.push(wrapper);

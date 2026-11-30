@@ -19,10 +19,10 @@
       </p>
       <h1 v-if="detail" class="cv-post__title">{{ post.title }}</h1>
       <h2 v-else class="cv-post__title">
-        <router-link
+        <preview-link
           v-if="useRouterLink"
           :to="{ name: 'PostDetail', params: { slug: post.meta.slug } }"
-        >{{ post.title }}</router-link>
+        >{{ post.title }}</preview-link>
         <a v-else :href="postLink">{{ post.title }}</a>
       </h2>
     </header>
@@ -60,12 +60,12 @@
       ></audio-player>
     </div>
     <template v-if="!detail">
-      <router-link
+      <preview-link
         v-if="useRouterLink"
         class="cv-post__more"
         :to="{ name: 'PostDetail', params: { slug: post.meta.slug } }"
         :aria-label="`${moreLabel}: ${post.title}`"
-      >{{ moreLabel }} <cv-icon name="arrowRight" /></router-link>
+      >{{ moreLabel }} <cv-icon name="arrowRight" /></preview-link>
     </template>
     <!-- Comments -->
     <section v-if="post.comments" class="comments cv-comments" aria-labelledby="cv-comments-title">
@@ -129,6 +129,7 @@ import { Post, ModalImage, ModalSource, CommentMeta, ArticleData } from "./types
 import CommentList from "./CommentList.vue";
 import { resolveHttpUrl } from "../player/episode";
 import AudioPlayer from "./AudioPlayer.vue";
+import PreviewLink from './PreviewLink.vue';
 import CvIcon from "./CvIcon.vue";
 
 
@@ -149,6 +150,7 @@ export default {
   emits: ["comment-posted"],
   name: "PostItem",
   components: {
+    PreviewLink,
     CommentList,
     AudioPlayer,
     CvIcon,
@@ -374,16 +376,17 @@ export default {
       return commentMeta;
     },
     podlovePlayers(): [string, string][] {
-      return Array.isArray(this.post.podlove_players) ? this.post.podlove_players : [];
+      const players = this.post.podlove_players;
+      if (Array.isArray(players) && players.length > 0) return players;
+      const episodeUrl = this.displayedArticleData?.dataset.episodePlayerUrl;
+      return !this.detail && episodeUrl ? [["podcast-audio", episodeUrl]] : [];
     },
-    // The server marks a body that starts with the post's cover image: show that picture once.
-    leadsWithCover(): boolean {
+    displayedArticleData(): HTMLElement | null {
       const html = this.detail ? this.post.html_detail : this.post.html_overview;
-      const dom = new DOMParser().parseFromString(html || "", "text/html");
-      return dom.getElementById("vue-article-data")?.hasAttribute("data-leads-with-cover") ?? false;
+      return new DOMParser().parseFromString(html || "", "text/html").getElementById("vue-article-data");
     },
     coverUrl(): string {
-      if (this.leadsWithCover) return "";
+      if (this.displayedArticleData?.hasAttribute("data-leads-with-cover")) return "";
       return resolveHttpUrl(this.post.cover_image_poster_url, window.location.href);
     },
     // The server formats the date in the site's language and time zone.

@@ -20,6 +20,18 @@ export const CONTENT_READY_TIMEOUT_MS = 1000;
 let firstContentRendered = false;
 let contentGeneration = 0;
 
+// The current route's load, including its DOM update. History scroll waits
+// for this even when the optional animation has already timed out.
+let renderedContent = Promise.resolve();
+
+export function trackRenderedContent(rendered: Promise<void>): void {
+  renderedContent = rendered;
+}
+
+export function waitForRenderedContent(): Promise<void> {
+  return renderedContent;
+}
+
 type StartViewTransition = (update: () => Promise<void>) => {
   updateCallbackDone: Promise<void>;
   finished: Promise<void>;

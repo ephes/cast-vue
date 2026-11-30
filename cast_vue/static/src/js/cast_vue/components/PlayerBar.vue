@@ -19,7 +19,7 @@
         <img v-if="player.meta?.poster" class="cv-player-bar__cover" :src="player.meta.poster" alt="" width="44" height="44" />
         <div class="cv-player-bar__info">
           <component
-            :is="titleLink ? 'router-link' : 'span'"
+            :is="titleLink ? PreviewLink : 'span'"
             class="cv-player-bar__title"
             v-bind="titleLink ? { to: titleLink } : {}"
           >{{ title }}</component>
@@ -55,6 +55,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import PreviewLink from './PreviewLink.vue';
 import CvIcon from './CvIcon.vue';
 import { RATES, closePlayer, player, resume, pause, seek, setRate, skip } from '../player/engine';
 import { formatTime, spokenTime } from '../helpers/time';

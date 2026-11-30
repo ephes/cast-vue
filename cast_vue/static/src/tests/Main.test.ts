@@ -153,3 +153,87 @@ test('mounts the styleguide on its own absolute URL', async () => {
   expect(document.querySelector('.cv-brand')?.getAttribute('href')).toBe(base);
   expect(document.querySelector('#cv-main')?.textContent).toBe('Styleguide');
 });
+
+test.each(['theme', 'template_base_dir'])('preserves %s from archive links through direct detail entry', async (param) => {
+  const base = '/show/';
+  const preview = `?${param}=vue`;
+  window.history.replaceState(null, '', base + preview + '&page=2');
+  document.body.innerHTML = `
+    <script id="vue-configuration" ${blogConfig} data-blog-url="${base}"></script>
+    <div id="app" data-cv-spa></div>
+  `;
+  await import('@/main');
+  await flushPromises();
+
+  const link = document.querySelector<HTMLAnchorElement>('.cv-post__title a')!;
+  expect(link.getAttribute('href')).toBe(`${base}out-of-yaml/${preview}`);
+  link.click();
+  await flushPromises();
+  expect(window.location.search).toBe(preview);
+  expect(document.querySelector('.cv-back')?.getAttribute('href')).toBe(base + preview);
+
+  document.querySelector<Element & { __vue_app__: App }>('[data-v-app]')!.__vue_app__.unmount();
+  vi.resetModules();
+  document.querySelector<HTMLElement>('#vue-configuration')!.dataset.vueRouteName = 'PostDetail';
+  document.querySelector<HTMLElement>('#vue-configuration')!.dataset.postSlug = 'out-of-yaml';
+  await import('@/main');
+  await flushPromises();
+  expect(window.location.search).toBe(preview);
+  expect(document.querySelector('.cv-brand')?.getAttribute('href')).toBe(base + preview);
+});
+
+test('restores the archive history position after a slow list renders', async () => {
+  const base = '/show/';
+  window.history.replaceState(null, '', base);
+  document.body.innerHTML = `
+    <script id="vue-configuration" ${blogConfig} data-blog-url="${base}"></script>
+    <div id="app" data-cv-spa></div>
+  `;
+  const originalFetch = mocks.fetchJson.getMockImplementation()!;
+  await import('@/main');
+  await flushPromises();
+
+  vi.spyOn(window, 'scrollY', 'get').mockReturnValue(800);
+  document.querySelector<HTMLAnchorElement>('.cv-post__title a')!.click();
+  await flushPromises();
+  vi.mocked(window.scrollTo).mockClear();
+
+  let finishList!: () => void;
+  mocks.fetchJson.mockImplementation((url: URL) =>
+    url.pathname === '/pages/' && !url.searchParams.has('slug')
+      ? new Promise(resolve => { finishList = () => resolve(originalFetch(url)); })
+      : originalFetch(url));
+  window.history.back();
+  await vi.waitFor(() => expect(finishList).toBeTypeOf('function'));
+
+  // The former timeout restored against the shorter skeleton.
+  await new Promise(resolve => window.setTimeout(resolve, 1600));
+  expect(window.scrollTo).not.toHaveBeenCalled();
+  finishList();
+  await vi.waitFor(() => expect(window.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 800 })));
+  expect(document.querySelector('.cv-post__title a')).not.toBeNull();
+});
+
+test('renders an archive play button for episode audio outside the body', async () => {
+  window.history.replaceState(null, '', '/show/');
+  document.body.innerHTML = `
+    <script id="vue-configuration" ${blogConfig} data-blog-url="/show/"></script>
+    <div id="app" data-cv-spa></div>
+  `;
+  const originalFetch = mocks.fetchJson.getMockImplementation()!;
+  mocks.fetchJson.mockImplementation(async (url: URL) => {
+    const data = await originalFetch(url);
+    if (url.pathname === '/pages/') {
+      const post = data.items[0];
+      post.meta.type = 'cast.Episode';
+      post.podlove_players = [];
+      post.html_overview = '<article><script id="vue-article-data" data-episode-player-url="/cast/api/audio/1/"></script></article>';
+    }
+    return data;
+  });
+
+  await import('@/main');
+  await flushPromises();
+
+  expect(document.querySelector('.cv-post__players button[aria-label="Play Out of YAML"]')).not.toBeNull();
+});

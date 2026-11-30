@@ -65,7 +65,7 @@
 
 <script lang="ts">
 import config from '../config';
-import { THEME_SLUG } from '../helpers/theme';
+import { THEME_SLUG, themePreview } from '../helpers/theme';
 import { FacetCounts, PostsFromApi } from './types';
 import { ref, watch, computed, Ref, nextTick, onBeforeUnmount } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -77,7 +77,7 @@ import FollowLinks from './FollowLinks.vue';
 import PaginationButtons from './PaginationButtons.vue';
 import { useDataStore } from '../stores/dataStore';
 import { setUrlSearchParams } from '../helpers/url';
-import { contentReadyToken, notifyContentReady, withViewTransition } from '../helpers/viewTransitions';
+import { contentReadyToken, notifyContentReady, trackRenderedContent, withViewTransition } from '../helpers/viewTransitions';
 import { Form } from './types';
 import { setBlogTitle, setPageTitle } from '../helpers/site';
 import { filterChips } from '../helpers/filters';
@@ -109,10 +109,6 @@ export default {
         const coverUrl = config.subscribe?.coverUrl ?? '';
         const itemsPerPage = config.paginationPageSize;
         const dateRangeEnabled = config.dateRangeEnabled;
-        const themePreview = computed(() => ({
-            theme: route.query.theme,
-            template_base_dir: route.query.template_base_dir,
-        }));
         const filterKeys = ['search', 'date_facets', 'category_facets', 'tag_facets', 'order'];
         if (dateRangeEnabled) filterKeys.push('date_after', 'date_before');
         const normalizedQuery = computed(() => {
@@ -198,7 +194,7 @@ export default {
             for (const [key, value] of Object.entries({ ...data, page: 1 })) {
                 if (value !== '' && value !== null && value !== undefined) query[key] = String(value);
             }
-            return router.push({ query: { ...themePreview.value, ...query } });
+            return router.push({ query: { ...themePreview(route.query), ...query } });
         };
         const activeFilters = ref<HTMLElement>();
         const summaryStatus = ref<HTMLElement>();
@@ -217,7 +213,7 @@ export default {
             if (!await handleSubmitFilterForm({ ...form.value, ...updates })) await restoreFilterFocus(index);
         };
         const clearFilters = async () => {
-            if (!await router.push({ query: themePreview.value })) await restoreFilterFocus();
+            if (!await router.push({ query: themePreview(route.query) })) await restoreFilterFocus();
         };
         const changePage = async (delta: number) => {
             await router.push({ query: { ...route.query, page: Math.max(1, currentPage.value + delta) } });
@@ -239,6 +235,7 @@ export default {
         watch(() => JSON.stringify(normalizedQuery.value), () => {
             applyQuery();
             listRequest = initialLoad ? fetchData() : withViewTransition(fetchData);
+            trackRenderedContent(listRequest);
             initialLoad = false;
         }, { immediate: true });
 
