@@ -264,7 +264,47 @@ npx vite
 Then the vue app will be available at `http://localhost:8000`, the
 url of the django app. If there's nothing to see, the actual port of vite
 dev server (5173, was 3000 some time ago) and the port `django-vite` uses
-(5173) might be different.
+(5173) might be different. Set `CAST_VUE_VITE_PORT` to the port django-vite
+expects for this theme.
+
+### Styleguide with local demo data
+
+django-cast's development styleguide renders this theme's `Styleguide.vue`
+(typography, buttons, filter form, post list, one post with media and
+comments, error texts) from a synthetic data set it creates itself. Use the
+example project of a django-cast checkout next to this one
+(`../django-cast`); its development settings add `../cast-vue` to the Python
+path and register the theme. In the django-cast checkout:
+
+```shell
+cd example
+export CAST_STYLEGUIDE_REMOTE_MEDIA=0  # generated tone, video and images, no downloads
+export CAST_VITE_DEV_MODE=0 CAST_BOOTSTRAP5_VITE_DEV_MODE=0
+uv run python manage.py migrate
+uv run python manage.py createsuperuser
+uv run python manage.py runserver
+```
+
+and in this checkout start the Vite server on the port the example project
+expects for this theme:
+
+```shell
+CAST_VUE_VITE_PORT=5175 npx vite
+```
+
+The example settings enable the development tools (`CAST_ENABLE_DEV_TOOLS`,
+formerly `CAST_ENABLE_STYLEGUIDE`); without them the route answers 404. Log
+in with the staff account, then open
+`http://localhost:8000/cast/styleguide/?theme=vue`. The first request seeds
+`/styleguide-blog/` with synthetic posts, a podcast episode and comments
+owned by an inactive `styleguide` account. The Theme menu at the top reloads
+the page in another theme and keeps the query parameters the page was opened
+with. Check the page at 320 px and on a desktop width in light and dark mode;
+the section links jump to their sections, and a search without results shows
+the empty state.
+
+`CAST_VUE_VITE_PORT` (default 5173) sets the Vite port and the origin of the
+development assets, so the bundled fonts load from Vite and not from Django.
 
 ### Dependency security checks
 

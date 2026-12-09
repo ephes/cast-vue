@@ -1,5 +1,5 @@
 <template>
-  <section class="cast-styleguide">
+  <section class="cast-styleguide cv-styleguide">
     <header class="cast-styleguide-header">
       <div class="cast-styleguide-heading">
         <h1>Styleguide</h1>
@@ -7,14 +7,21 @@
           Theme: {{ styleguideData.active_label || styleguideData.active_theme }}
         </p>
       </div>
-      <form v-if="styleguideData" class="cast-styleguide-theme-switcher" @submit.prevent="switchTheme">
-        <label for="styleguide-theme">Theme</label>
-        <select id="styleguide-theme" v-model="selectedTheme" @change="switchTheme">
-          <option v-for="choice in styleguideData.theme_choices" :key="choice.slug" :value="choice.slug">
-            {{ choice.name }}
-          </option>
-        </select>
-        <button type="submit" class="btn btn-outline-secondary btn-sm">Switch</button>
+      <form
+        v-if="styleguideData"
+        class="cast-styleguide-theme-switcher cv-theme-select"
+        @submit.prevent="switchTheme"
+      >
+        <label class="cv-label" for="styleguide-theme">Theme</label>
+        <span class="cv-select-wrap">
+          <select id="styleguide-theme" v-model="selectedTheme" class="cv-select" @change="switchTheme">
+            <option v-for="choice in styleguideData.theme_choices" :key="choice.slug" :value="choice.slug">
+              {{ choice.name }}
+            </option>
+          </select>
+          <cv-icon name="down" />
+        </span>
+        <button type="submit" class="cv-button cv-button--small">Switch</button>
       </form>
       <p v-if="styleguideData?.warning" class="cast-styleguide-warning">{{ styleguideData.warning }}</p>
     </header>
@@ -31,34 +38,37 @@
     <div class="cast-styleguide-content">
       <section id="typography">
         <h2>Typography</h2>
-        <p><strong>Lead:</strong> Sample paragraph text for layout preview.</p>
-        <p>
-          Body text with
-          <a href="#">inline link</a>,
-          <strong>emphasis</strong>,
-          <em>italics</em>,
-          <code>code</code>.
-        </p>
-        <ul>
-          <li>Unordered list item</li>
-          <li>Another list item</li>
-        </ul>
-        <ol>
-          <li>Ordered list item</li>
-          <li>Second ordered item</li>
-        </ol>
-        <blockquote>
-          <p>Blockquote sample for editorial layouts.</p>
-          <cite>Attribution</cite>
-        </blockquote>
+        <div class="cv-prose">
+          <p><strong>Lead:</strong> Sample paragraph text for layout preview.</p>
+          <p>
+            Body text with
+            <a href="#">inline link</a>,
+            <strong>emphasis</strong>,
+            <em>italics</em>,
+            <code>code</code>.
+          </p>
+          <ul>
+            <li>Unordered list item</li>
+            <li>Another list item</li>
+          </ul>
+          <ol>
+            <li>Ordered list item</li>
+            <li>Second ordered item</li>
+          </ol>
+          <blockquote>
+            <p>Blockquote sample for editorial layouts.</p>
+            <cite>Attribution</cite>
+          </blockquote>
+        </div>
       </section>
 
       <section id="buttons">
         <h2>Buttons &amp; links</h2>
-        <p>
+        <p class="cast-styleguide-row">
           <a href="#">Primary link</a>
-          <button type="button">Button</button>
-          <button type="button" disabled>Disabled</button>
+          <button type="button" class="cv-button">Button</button>
+          <button type="button" class="cv-button cv-button--primary">Primary button</button>
+          <button type="button" class="cv-button" disabled>Disabled</button>
         </p>
       </section>
 
@@ -81,6 +91,10 @@
             :totalPages="totalPages"
             @change-page="changePage"
           />
+          <div v-if="postsFromApi.items && postsFromApi.items.length === 0" class="cv-empty">
+            <strong>No posts found.</strong>
+            <span v-if="isFiltered">Try a different search or remove a filter.</span>
+          </div>
           <post-list :blog="blog" :posts="postsFromApi" />
         </div>
       </section>
@@ -123,6 +137,7 @@
 import { computed, onMounted, ref, type Ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import config from '../config';
+import CvIcon from './CvIcon.vue';
 import FilterForm from './FilterForm.vue';
 import PaginationButtons from './PaginationButtons.vue';
 import PostList from './PostList.vue';
@@ -149,6 +164,7 @@ interface StyleguidePayload {
 export default {
   name: 'Styleguide',
   components: {
+    CvIcon,
     FilterForm,
     PaginationButtons,
     PostList,
@@ -290,6 +306,10 @@ export default {
       await fetchListData();
     };
 
+    const isFiltered = computed(() => Object.entries(form.value).some(
+      ([key, value]) => key !== 'order' && key !== 'page' && Boolean(value),
+    ));
+
     const totalPages = computed(() => {
       if (!postsFromApi.value.meta?.total_count) {
         return 1;
@@ -331,6 +351,7 @@ export default {
       form,
       currentPage,
       totalPages,
+      isFiltered,
       handleSubmitFilterForm,
       changePage,
       handleCommentPosted,

@@ -1827,3 +1827,56 @@ textarea {
 .cv-comments__notice {
   color: var(--cv-muted);
 }
+
+/* ---------------------------------------------------------------- styleguide */
+
+/* django-cast's development styleguide (/cast/styleguide/?theme=vue) brings a
+ * stylesheet with black hairlines; these rules use the theme's own lines and
+ * spacing so the page reads in both colour schemes. The doubled class outranks
+ * that stylesheet, which loads after the theme's. */
+.cv-styleguide .cast-styleguide-header {
+  display: grid;
+  gap: 1rem;
+  border-bottom: 1px solid var(--cv-line);
+}
+
+.cv-styleguide .cast-styleguide-theme-switcher {
+  justify-content: start;
+}
+
+.cv-styleguide .cast-styleguide-heading {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.cv-styleguide .cast-styleguide-heading p,
+.cv-styleguide .cast-styleguide-warning {
+  color: var(--cv-muted);
+}
+
+.cv-styleguide .cast-styleguide-content > section {
+  border-top: 1px solid var(--cv-line);
+}
+
+.cv-styleguide .cast-styleguide-content > section:first-child {
+  border-top: 0;
+}
+
+.cv-styleguide .cast-styleguide-content > section > h2 {
+  margin-bottom: 1.25rem;
+}
+
+.cv-styleguide #errors > div + div {
+  margin-top: 1.25rem;
+}
+
+.cv-styleguide #errors h3 {
+  margin-bottom: 0.25rem;
+}
+
+.cast-styleguide-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}

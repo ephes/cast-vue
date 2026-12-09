@@ -11,6 +11,12 @@ const vitestConfig: VitestUserConfigInterface = {
   },
 }
 
+// The Vite server port. Django pages load the development assets from it,
+// so asset URLs inside the development CSS (the fonts) must name this server
+// instead of Django's origin. Set CAST_VUE_VITE_PORT to run beside other Vite
+// servers, for example 5175 in django-cast's example project.
+const devPort = Number(process.env.CAST_VUE_VITE_PORT || 5173)
+
 export default defineConfig({
   plugins: [Vue()],
   test: vitestConfig.test,
@@ -25,7 +31,8 @@ export default defineConfig({
   },
   server: {
     host: "0.0.0.0",
-    port: 5173,
+    port: devPort,
+    origin: `http://localhost:${devPort}`,
     open: false,
     watch: {
       usePolling: true,
