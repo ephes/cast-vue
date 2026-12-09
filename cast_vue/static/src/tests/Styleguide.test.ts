@@ -227,3 +227,24 @@ test('an older list request that fails late cannot hide the latest empty state',
   }
   wrapper.unmount();
 });
+
+test('the filters keep the facet options when the posts request fails', async () => {
+  store.fetchJson.mockImplementation(async (url: URL) => {
+    if (url.pathname === '/posts') throw new Error('synthetic outage');
+    if (url.pathname === '/facets') {
+      return { facet_counts: { date_facets: [{ slug: '2026-11', name: '2026-11', count: 2 }] } };
+    }
+    return {};
+  });
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    const { wrapper } = await mountStyleguide('/?theme=vue');
+    expect(wrapper.findComponent(FilterForm).props('facetCounts')).toMatchObject({
+      date_facets: [{ slug: '2026-11' }],
+    });
+    expect(wrapper.find('#post-list .cv-empty').exists()).toBe(false);
+    wrapper.unmount();
+  } finally {
+    consoleError.mockRestore();
+  }
+});

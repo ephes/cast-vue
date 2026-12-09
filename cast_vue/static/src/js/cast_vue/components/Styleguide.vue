@@ -256,11 +256,13 @@ export default {
       const id = ++listRequest;
       try {
         const nextBlog = await dataStore.fetchJson(config.blogDetailUrl);
-        const facetResult = await dataStore.fetchJson(facetCountsApiUrl);
-        const posts = await dataStore.fetchJson(wagtailApiUrl) as unknown as PostsFromApi;
         if (id !== listRequest) return;
         blog.value = nextBlog;
+        const facetResult = await dataStore.fetchJson(facetCountsApiUrl);
+        if (id !== listRequest) return;
         facetCounts.value = facetResult.facet_counts as FacetCounts;
+        const posts = await dataStore.fetchJson(wagtailApiUrl) as unknown as PostsFromApi;
+        if (id !== listRequest) return;
         dataStore.setSlugToId(posts);
         postsFromApi.value = posts;
         listError.value = false;
