@@ -16,12 +16,12 @@
     "src": "fonts/literata/literata-latin-wght-italic.woff2"
   },
   "js/cast_vue/main.ts": {
-    "file": "main-B1vK_dPJ.js",
+    "file": "main-C3RqUdMJ.js",
     "name": "main",
     "src": "js/cast_vue/main.ts",
     "isEntry": true,
     "css": [
-      "main-CzRUq9_8.css"
+      "main-Bt-h3ClF.css"
     ],
     "assets": [
       "literata-latin-opsz-normal-BHZsWIlc.woff2",

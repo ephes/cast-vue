@@ -138,8 +138,12 @@
 .cv-prose .highlight :is(.nv, .vc, .vg, .vi, .vm, .no, .na, .nd, .ni, .gu) { color: var(--cv-code-variable); }
 .cv-prose .highlight :is(.cp, .nl, .sd, .si) { color: var(--cv-code-meta); }
 .cv-prose .highlight :is(.gd, .gr) { color: var(--cv-danger); }
-/* Highlighted lines keep the syntax colours, so they get their own quiet tint. */
-.cv-prose .highlight .hll { background-color: var(--cv-code-mark); }
+/* Highlighted lines keep the syntax colours, so they get a quiet tint, and a
+   bar in the accent colour in front of the line as the high-contrast cue. */
+.cv-prose .highlight .hll {
+  background-color: var(--cv-code-mark);
+  box-shadow: -0.3rem 0 0 var(--cv-accent);
+}
 
 .cv-prose table {
   display: block;
