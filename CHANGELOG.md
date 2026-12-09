@@ -11,6 +11,8 @@
 - Remove the `--cv-radius-pill` custom property; controls use `--cv-radius-s`.
 - Highlighted code lines use the new `--cv-code-mark` custom property, a quiet tint on which the syntax colours stay readable in both colour schemes, and a rule in the accent colour under the line. Long words in titles wrap instead of widening the page on narrow screens.
 
+- Development dependencies: update `ws` to 8.23.1 (memory exhaustion via automatic pong responses, GHSA-37g9-w4hg-h9qr) and replace the `js-beautify` 1.14.8 pin, whose glob 8 is affected by GHSA-c6wh-w8c3-cv3g, with overrides that give js-beautify 1.15.4 glob 14.0.9 and minimatch 11.0.12 (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 for the editorconfig path). `npm run audit` reports no advisories again; nothing shipped to the browser changes.
+
 ## 0.0.30 (2026-11-30)
 
 - Require django-cast 0.2.67 so linked feeds respect post visibility.

@@ -271,10 +271,12 @@ dev server (5173, was 3000 some time ago) and the port `django-vite` uses
 Use Node.js 24 (as in CI) and install with `npm ci`. Run `npm run audit`
 locally before committing; it checks the full dependency tree including development
 packages and fails for moderate or higher advisories or scanner errors.
-Vitest and coverage require at least 4.1.12. Test utilities are pinned to 2.4.11
-with a temporary `js-beautify` 1.14.8 override to avoid the vulnerable glob and
-minimatch dependency lines. Update the pin once upstream supplies a repaired
-dependency tree; the older glob/inflight dependencies are deprecated.
+Vitest and coverage require at least 4.1.12. Test utilities are pinned to 2.4.11.
+Their `js-beautify` dependency (1.15.4) only uses glob and minimatch in its
+command-line interface; npm overrides lift both to the patched lines (glob
+`^14.0.9`, minimatch `^11.0.12`), whose `globSync`, `hasMagic` and `Minimatch`
+APIs that interface uses are unchanged. Drop the overrides once js-beautify
+depends on these versions itself.
 See [the security review](docs/security-review-2026-11.md) for HTML trust
 boundaries and scope.
 
