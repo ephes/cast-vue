@@ -139,10 +139,12 @@
 .cv-prose .highlight :is(.cp, .nl, .sd, .si) { color: var(--cv-code-meta); }
 .cv-prose .highlight :is(.gd, .gr) { color: var(--cv-danger); }
 /* Highlighted lines keep the syntax colours, so they get a quiet tint, and a
-   bar in the accent colour in front of the line as the high-contrast cue. */
+   rule in the accent colour under the line as the high-contrast cue. The rule
+   is a border: it runs the length of the line, so it stays in view when a long
+   line is scrolled, and forced-colours mode keeps it. */
 .cv-prose .highlight .hll {
   background-color: var(--cv-code-mark);
-  box-shadow: -0.3rem 0 0 var(--cv-accent);
+  border-bottom: 2px solid var(--cv-accent);
 }
 
 .cv-prose table {

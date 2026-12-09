@@ -9,7 +9,7 @@
 - Remove the decorative separators and capital-letter labels: the list summary reads "86 posts, page 1 of 18", the play button "Play episode, 9 min", and datelines are set in normal case.
 - Show the transcript search icon inside the search field instead of above it.
 - Remove the `--cv-radius-pill` custom property; controls use `--cv-radius-s`.
-- Highlighted code lines use the new `--cv-code-mark` custom property, a quiet tint on which the syntax colours stay readable in both colour schemes, and a bar in the accent colour in front of the line. Long words in titles wrap instead of widening the page on narrow screens.
+- Highlighted code lines use the new `--cv-code-mark` custom property, a quiet tint on which the syntax colours stay readable in both colour schemes, and a rule in the accent colour under the line. Long words in titles wrap instead of widening the page on narrow screens.
 
 ## 0.0.30 (2026-11-30)
 
