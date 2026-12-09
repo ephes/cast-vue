@@ -4,7 +4,7 @@
 
 - Package metadata: the classifiers name Django 5.2, 6.0 and 6.1, the versions django-cast supports, instead of 4.1 to 5.0, and only the BSD license that `LICENSE` grants; the stray MIT classifier is gone.
 - Remove the unused template `cast/vue/blog_list_of_posts_old.html`.
-- Add a template contract test: all templates django-cast requires are present, the theme is discovered without a `cast.W002` warning, and the 404 and 500 pages render with the theme.
+- Add a template contract test: all templates django-cast requires are present, the theme is discovered without a `cast.W002` warning, and the 404 and 500 pages render with the theme. The `test` extra requires django-cast 0.2.70, the first release on PyPI with that check; the runtime requirement stays at 0.2.67.
 - The manual CI workflow also runs pytest (Python 3.14). Without a Python lockfile it installs the newest allowed django-cast, Django and Wagtail releases.
 - Give the theme its own "journal" look, clearly apart from cast-react: Literata as the one typeface for headings, text and controls, white paper with spruce green instead of cream and rust, ink rules instead of boxes and pills, and nearly square corners. A yellow highlighter marks what is active: the chapter and transcript sentence being played, the playing episode in the list and the applied filters.
 - Lay the pages out on one grid: on wide screens the date and author stand in a margin beside the title, with the cover picture in a slim column on the right. The masthead is left-aligned with the podcast cover beside it. Post pages, the subscribe page, the transcript page and the theme chooser use the same columns. Phones and tablets keep one column with the date above the title.

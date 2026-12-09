@@ -43,6 +43,8 @@ dependencies = [
 
 [project.optional-dependencies]
 test = [
+    # The template contract test needs django-cast's theme contract check (cast.W002); 0.2.70 is the first release on PyPI with it.
+    "django-cast>=0.2.70",
     "pytest >= 6",
     "pytest-cov >= 3",
     "pytest-django",
