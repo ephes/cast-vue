@@ -34,6 +34,7 @@
   --cv-danger-soft: #fbe9e7;
   --cv-mark: #ffe66b;
   --cv-mark-ink: #14201b;
+  --cv-code-mark: #fff3b0;
   --cv-overlay: rgb(12 20 16 / 0.88);
   --cv-shadow: 0 1px 2px rgb(20 32 27 / 0.08), 0 10px 28px rgb(20 32 27 / 0.1);
 
@@ -80,6 +81,7 @@
     --cv-danger-soft: #3b1d1a;
     --cv-mark: #f2d95c;
     --cv-mark-ink: #14201b;
+    --cv-code-mark: #35330f;
     --cv-overlay: rgb(5 9 7 / 0.92);
     --cv-shadow: 0 1px 2px rgb(0 0 0 / 0.45), 0 10px 28px rgb(0 0 0 / 0.4);
     --cv-code-comment: #8fa39a;
@@ -117,6 +119,7 @@
   --cv-danger-soft: #3b1d1a;
   --cv-mark: #f2d95c;
   --cv-mark-ink: #14201b;
+  --cv-code-mark: #35330f;
   --cv-overlay: rgb(5 9 7 / 0.92);
   --cv-shadow: 0 1px 2px rgb(0 0 0 / 0.45), 0 10px 28px rgb(0 0 0 / 0.4);
   --cv-code-comment: #8fa39a;
@@ -166,6 +169,8 @@ h4 {
   line-height: 1.2;
   letter-spacing: -0.012em;
   text-wrap: balance;
+  /* A single long word must not push a large title wider than its column. */
+  overflow-wrap: anywhere;
   margin: 0;
 }
 
@@ -755,7 +760,8 @@ textarea {
   letter-spacing: -0.03em;
 }
 
-.cv-hero__description {
+/* The description also carries .cv-prose, whose rule comes later in the bundle. */
+.cv-hero .cv-hero__description {
   max-width: 34rem;
   margin-top: 1.1rem;
   color: var(--cv-ink-2);

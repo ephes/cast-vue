@@ -162,7 +162,8 @@ Sites can still fill the feed template's `podlove_subscribe_button` block.
 The bundle contains Literata as four WOFF2 files (upright with the optical-size
 axis and italic, each for Latin and Latin Extended; about 300 kB together, of
 which a browser loads only the parts a page uses). Until the font has loaded,
-text is set in a width-matched Georgia, so lines do not move when it arrives.
+text is set in Georgia where the device has it, scaled to Literata's average
+width so the layout shifts as little as possible when the font arrives.
 The licence text is in `cast_vue/static/src/fonts/literata/OFL.txt`.
 
 - The stylesheet refers to the fonts with relative URLs, so they work under any
