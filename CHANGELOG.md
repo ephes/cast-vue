@@ -11,7 +11,7 @@
 - Remove the `--cv-radius-pill` custom property; controls use `--cv-radius-s`.
 - Highlighted code lines use the new `--cv-code-mark` custom property, a quiet tint on which the syntax colours stay readable in both colour schemes, and a rule in the accent colour under the line. Long words in titles wrap instead of widening the page on narrow screens.
 - Style the development styleguide (`/cast/styleguide/?theme=vue` in django-cast) with the theme's own controls: the theme menu, buttons and section rules use the journal look and stay visible in dark mode, the typography sample is set like post text, and an empty post list shows the "No posts found." state.
-- `CAST_VUE_VITE_PORT` sets the Vite development port (default 5173) and the origin of development assets, so the bundled fonts also load in Vite development mode. The README explains how to open the styleguide with synthetic demo data in django-cast's example project.
+- `CAST_VUE_VITE_PORT` sets the Vite development port (default 5173). Development asset URLs name the port Vite listens on, so the bundled fonts also load in Vite development mode. The README explains how to open the styleguide with synthetic demo data in django-cast's example project.
 - Development dependencies: update `ws` to 8.23.1 (memory exhaustion via automatic pong responses, GHSA-37g9-w4hg-h9qr) and replace the `js-beautify` 1.14.8 pin, whose glob 8 is affected by GHSA-c6wh-w8c3-cv3g, with overrides that give js-beautify 1.15.4 glob 14.0.9 and minimatch 11.0.12 (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 for the editorconfig path). `npm run audit` reports no advisories again; nothing shipped to the browser changes.
 
 ## 0.0.30 (2026-11-30)

@@ -175,3 +175,25 @@ test('an empty filtered post list suggests changing the filters', async () => {
   expect(empty.get('span').text()).toBe('Try a different search or remove a filter.');
   wrapper.unmount();
 });
+
+test('a failed refresh does not keep an earlier empty state for the new filters', async () => {
+  store.fetchJson.mockImplementation(emptyApi);
+  const { wrapper } = await mountStyleguide('/?theme=vue&search=synthetic-nothing', { PostItem: true });
+  expect(wrapper.find('#post-list .cv-empty').exists()).toBe(true);
+
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    store.fetchJson.mockImplementation(async (url: URL) => {
+      if (url.pathname === '/posts') throw new Error('synthetic outage');
+      return emptyApi(url);
+    });
+    await wrapper.getComponent(FilterForm).vm.$emit('submit-filter-form', { search: '' });
+    await flushPromises();
+
+    expect(wrapper.find('#post-list .cv-empty').exists()).toBe(false);
+    expect(consoleError).toHaveBeenCalled();
+  } finally {
+    consoleError.mockRestore();
+  }
+  wrapper.unmount();
+});

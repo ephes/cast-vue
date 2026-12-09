@@ -91,7 +91,7 @@
             :totalPages="totalPages"
             @change-page="changePage"
           />
-          <div v-if="postsFromApi.items && postsFromApi.items.length === 0" class="cv-empty">
+          <div v-if="!listError && postsFromApi.items && postsFromApi.items.length === 0" class="cv-empty">
             <strong>No posts found.</strong>
             <span v-if="isFiltered">Try a different search or remove a filter.</span>
           </div>
@@ -179,6 +179,9 @@ export default {
     const dateRangeEnabled = config.dateRangeEnabled;
 
     const isListLoading = ref(true);
+    // The empty state describes the latest response only; a failed refresh
+    // leaves the previous one in place.
+    const listError = ref(false);
     const isDetailLoading = ref(true);
 
     const blog = ref({});
@@ -254,7 +257,9 @@ export default {
         const posts = await dataStore.fetchJson(wagtailApiUrl) as unknown as PostsFromApi;
         dataStore.setSlugToId(posts);
         postsFromApi.value = posts;
+        listError.value = false;
       } catch (error) {
+        listError.value = true;
         console.error('Error fetching styleguide list data: ', error);
       } finally {
         isListLoading.value = false;
@@ -352,6 +357,7 @@ export default {
       currentPage,
       totalPages,
       isFiltered,
+      listError,
       handleSubmitFilterForm,
       changePage,
       handleCommentPosted,

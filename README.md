@@ -303,8 +303,9 @@ with. Check the page at 320 px and on a desktop width in light and dark mode;
 the section links jump to their sections, and a search without results shows
 the empty state.
 
-`CAST_VUE_VITE_PORT` (default 5173) sets the Vite port and the origin of the
-development assets, so the bundled fonts load from Vite and not from Django.
+`CAST_VUE_VITE_PORT` (default 5173) sets the Vite port. Development asset URLs
+name the port Vite actually listens on, so the bundled fonts load from Vite
+and not from Django.
 
 ### Dependency security checks
 
