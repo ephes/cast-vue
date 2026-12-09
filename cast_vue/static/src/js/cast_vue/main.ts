@@ -1,3 +1,4 @@
+import '../../css/cast_vue/fonts.css';
 import '../../css/cast_vue/styles.css';
 import '../../css/cast_vue/pygments.css';
 import '../../css/cast_vue/content.css';

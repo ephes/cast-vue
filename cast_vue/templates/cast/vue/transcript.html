@@ -8,9 +8,9 @@
     <header>
       {% if episode %}
         {% with url=episode_url|default:episode.url %}
-          {% if url %}<a class="cv-back" href="{{ url }}">← {% translate "Back to episode" %}</a>{% endif %}
+          {% if url %}<a class="cv-back" href="{{ url }}">{% include "./subscribe_icon.html" with icon="arrowLeft" only %} {% translate "Back to episode" %}</a>{% endif %}
         {% endwith %}
-        <p class="cv-eyebrow"><time datetime="{{ episode.visible_date|date:'c' }}">{{ episode.visible_date|date }}</time> · {% translate "Transcript" %}</p>
+        <p class="cv-eyebrow">{% translate "Transcript" %}, <time datetime="{{ episode.visible_date|date:'c' }}">{{ episode.visible_date|date }}</time></p>
         <h1>{{ episode.title }}</h1>
       {% else %}
         <h1>{% translate "Transcript" %}</h1>

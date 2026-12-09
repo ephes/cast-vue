@@ -3,9 +3,15 @@
 
 .cv-prose {
   color: var(--cv-ink);
-  font-size: 1.0625rem;
-  line-height: 1.7;
+  font-size: 1.125rem;
+  line-height: 1.68;
   overflow-wrap: break-word;
+}
+
+/* Overviews in the post list are a notch smaller than the article text. */
+.cv-post--card .cv-prose {
+  font-size: 1.0625rem;
+  line-height: 1.6;
 }
 
 .cv-prose > article > section > * + *,
@@ -40,18 +46,22 @@
 }
 
 .cv-prose h2 {
-  font-size: 1.6rem;
+  font-size: 1.75rem;
 }
 
 .cv-prose h3 {
-  font-size: 1.3rem;
+  font-size: 1.375rem;
 }
 
 .cv-prose h4 {
-  font-family: var(--cv-font-sans);
-  font-size: 1.0625rem;
-  font-weight: 700;
+  font-size: 1.125rem;
+  font-style: italic;
+  font-weight: 600;
   letter-spacing: 0;
+}
+
+.cv-prose :is(h2, h3, h4) + * {
+  margin-top: 0.6em;
 }
 
 .cv-prose section:first-of-type > .block-paragraph:first-child > :first-child,
@@ -73,11 +83,10 @@
 }
 
 .cv-prose blockquote {
-  padding: 0.2em 0 0.2em 1.2em;
-  border-left: 3px solid var(--cv-accent);
+  padding: 0.1em 0 0.1em 1.25em;
+  border-left: 1px solid var(--cv-ink);
   color: var(--cv-ink-2);
-  font-family: var(--cv-font-serif);
-  font-size: 1.2em;
+  font-size: 1.15em;
   font-style: italic;
   line-height: 1.5;
 }
@@ -85,12 +94,12 @@
 .cv-prose hr {
   margin-block: 2.5em;
   border: 0;
-  border-top: 1px solid var(--cv-line);
+  border-top: 1px solid var(--cv-line-strong);
 }
 
 .cv-prose code {
   padding: 0.12em 0.36em;
-  border-radius: 4px;
+  border-radius: var(--cv-radius-s);
   background: var(--cv-surface-2);
   font-family: var(--cv-font-mono);
   font-size: 0.875em;
@@ -99,7 +108,7 @@
 .cv-prose pre {
   padding: 1rem 1.15rem;
   overflow-x: auto;
-  border: 1px solid var(--cv-line);
+  border: 1px solid var(--cv-line-strong);
   border-radius: var(--cv-radius);
   background: var(--cv-surface);
   font-family: var(--cv-font-mono);
@@ -188,7 +197,7 @@
 
 .cast-gallery-container {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 45%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(7.25rem, 45%), 1fr));
   gap: 0.5rem;
 }
 
@@ -236,21 +245,20 @@
 
 .episode-contributors {
   margin: 0 0 1.75rem;
-  padding: 1.1rem 0 1.25rem;
+  padding: 1rem 0 1.15rem;
   border-top: 1px solid var(--cv-line);
   border-bottom: 1px solid var(--cv-line);
 }
 
 .cv-prose .episode-contributors__heading,
 .episode-contributors__heading {
-  margin: 0 0 0.8rem;
+  margin: 0 0 0.7rem;
   color: var(--cv-muted);
-  font-family: var(--cv-font-mono);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
+  font-size: 0.9375rem;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
   line-height: 1.3;
-  text-transform: uppercase;
 }
 
 .cv-prose .episode-contributors__list,
@@ -296,11 +304,12 @@
   justify-content: center;
   width: 2.5rem;
   height: 2.5rem;
+  border: 1px solid var(--cv-line-strong);
   border-radius: 50%;
-  background: var(--cv-accent-soft);
-  color: var(--cv-accent);
+  background: transparent;
+  color: var(--cv-ink);
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 600;
   object-fit: cover;
   text-transform: uppercase;
 }
@@ -314,15 +323,11 @@
 
 .episode-contributors__role {
   flex: 0 0 auto;
-  padding: 0.15rem 0.5rem;
-  border-radius: var(--cv-radius-pill);
-  background: var(--cv-surface-2);
-  color: var(--cv-ink-2);
-  font-family: var(--cv-font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.06em;
+  color: var(--cv-muted);
+  font-size: 0.9375rem;
+  font-style: italic;
   line-height: 1.4;
-  text-transform: uppercase;
+  text-transform: lowercase;
   white-space: nowrap;
 }
 
@@ -333,10 +338,23 @@
   margin-inline: auto;
 }
 
+/* Django-rendered pages sit in the reading column of the page grid. */
+@media (min-width: 62rem) {
+  .cv-static {
+    margin-inline: calc(var(--cv-margin) + var(--cv-column-gap)) auto;
+  }
+
+  .cv-static:has(> .cast-select-theme) {
+    margin-inline: 0;
+  }
+}
+
 .cv-static h1,
 .cv-static > h2:first-child {
-  font-size: clamp(2rem, 1.4rem + 3vw, 3rem);
-  line-height: 1.12;
+  font-size: clamp(2.1rem, 1.4rem + 3.4vw, 3.4rem);
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: -0.024em;
 }
 
 .cv-static h1 + p,
@@ -404,7 +422,7 @@
   border-radius: var(--cv-radius);
   background: var(--cv-surface);
   color: var(--cv-ink);
-  font-size: 1rem;
+  font-size: 1.0625rem;
   font-weight: 600;
   text-align: start;
   cursor: pointer;
@@ -424,18 +442,13 @@
 
 .cast-select-theme .btn-primary:hover {
   background: var(--cv-surface-2);
-  border-color: var(--cv-ink-2);
+  border-color: var(--cv-ink);
 }
 
 .cast-select-theme .btn-primary:active,
 .cast-select-theme input[name="template_base_dir"][value="vue"] ~ .btn-primary {
-  background: var(--cv-accent-soft);
-  border-color: var(--cv-accent);
-  color: var(--cv-accent);
-}
-
-.cast-select-theme input[name="template_base_dir"][value="vue"] ~ .btn-primary:hover {
-  background: color-mix(in srgb, var(--cv-accent) 10%, var(--cv-accent-soft));
+  border-color: var(--cv-ink);
+  box-shadow: inset 0 0 0 1px var(--cv-ink);
 }
 
 .cast-select-theme input[name="template_base_dir"][value="vue"] ~ .btn-primary::after {
@@ -444,12 +457,12 @@
   width: auto;
   height: auto;
   margin-inline-end: 0;
-  padding: 0.15rem 0.55rem;
+  padding: 0.1rem 0.45rem;
   border: 0;
-  border-radius: var(--cv-radius-pill);
-  background: var(--cv-surface);
-  color: var(--cv-accent);
-  font-size: 0.8125rem;
+  border-radius: var(--cv-radius-s);
+  background: var(--cv-mark);
+  color: var(--cv-mark-ink);
+  font-size: 0.875rem;
   transform: none;
 }
 
@@ -484,7 +497,8 @@
 }
 
 .cv-transcript-page__time {
-  font-family: var(--cv-font-mono);
+  font-style: italic;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .cv-gallery-fragment {

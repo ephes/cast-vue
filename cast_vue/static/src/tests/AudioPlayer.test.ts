@@ -114,7 +114,7 @@ describe("AudioPlayer.vue compact player", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(play).toHaveBeenCalledTimes(1);
     expect(button.attributes("aria-label")).toBe("Pause Episode");
-    expect(button.text()).toContain("Playing · 0:00 / 1:36");
+    expect(button.text()).toContain("Playing, 0:00 / 1:36");
     await button.trigger("click");
     expect(button.text()).toContain("Paused");
   });

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Give the theme its own "journal" look, clearly apart from cast-react: Literata as the one typeface for headings, text and controls, white paper with spruce green instead of cream and rust, ink rules instead of boxes and pills, and nearly square corners. A yellow highlighter marks what is active: the chapter and transcript sentence being played, the playing episode in the list and the applied filters.
+- Lay the pages out on one grid: on wide screens the date and author stand in a margin beside the title, with the cover picture in a slim column on the right. The masthead is left-aligned with the podcast cover beside it. Post pages, the subscribe page, the transcript page and the theme chooser use the same columns. Phones and tablets keep one column with the date above the title.
+- Put "Play episode" and "Show notes" on one line in the post list, so a page of posts is much shorter. Podcast apps and follow links read as a line of links instead of a row of buttons.
+- Bundle the Literata font files (SIL Open Font License 1.1) and serve them from the site's static files. A static host on another origin needs CORS headers for fonts, see "Fonts" in the README. `--cv-font-sans` now defaults to the serif; set it to restore a sans-serif interface.
+- Remove the decorative separators and capital-letter labels: the list summary reads "86 posts, page 1 of 18", the play button "Play episode, 9 min", and datelines are set in normal case.
+- Show the transcript search icon inside the search field instead of above it.
+- Remove the `--cv-radius-pill` custom property; controls use `--cv-radius-s`.
+
 ## 0.0.30 (2026-11-30)
 
 - Require django-cast 0.2.67 so linked feeds respect post visibility.

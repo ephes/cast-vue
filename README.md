@@ -54,15 +54,28 @@ for [`django-cast`](https://github.com/ephes/django-cast).
 
 ## Design
 
-The theme is plain Vue with its own CSS, no component or CSS framework and no
-web fonts. All colours, fonts, radii and widths are custom properties at the
+The theme is plain Vue with its own CSS and no component or CSS framework. It
+looks like a printed journal: one serif typeface for everything, white paper,
+ink rules instead of boxes, nearly square corners, and spruce green as the only
+colour. A yellow highlighter marks what is active right now (the chapter and
+transcript sentence being played, the playing episode in the list, applied
+filters). All colours, fonts, radii and widths are custom properties at the
 top of `cast_vue/static/src/css/cast_vue/styles.css` (`--cv-*`); a site can
 restyle the theme by overriding them in its own stylesheet, for example
-`:root { --cv-accent: #0b6e4f; }`.
+`:root { --cv-accent: #7a1f3d; }`.
 
-- **Layout:** a magazine-style single, centred column. The post list opens with
-  a masthead (podcast cover, title, description, podcast apps and follow links)
-  and features the newest post on the first unfiltered page as the lead story.
+- **Typeface:** [Literata](https://github.com/googlefonts/literata) (SIL Open
+  Font License 1.1) for headings, text and controls. The font files ship with
+  the theme and are served from the site's static files, so no request leaves
+  the site. See [Fonts](#fonts) for serving them from another host and for
+  using a different typeface.
+- **Layout:** a page grid with three columns on wide screens: a narrow margin
+  for the date and author, the reading column, and a slim column for cover
+  pictures. The post list opens with a masthead (title, description, podcast
+  apps and follow links, with the podcast cover beside them) and features the
+  newest post on the first unfiltered page as the lead story. Post pages and
+  Django-rendered pages use the same columns. Below 62rem the margin folds
+  into the reading column and the date moves above the title.
   Search stays visible above the posts; the other controls open from the
   "Filters" button at every width (two columns on wide screens). Removable
   chips above the posts show the applied filters and provide a "Clear all"
@@ -116,8 +129,9 @@ restyle the theme by overriding them in its own stylesheet, for example
   to the results summary or Retry. The gallery image viewer is a
   keyboard-operable dialog.
 - **Accessibility:** skip link, visible focus, labelled controls, text contrast
-  of at least 4.5:1 in both colour schemes, and no motion for readers who
-  prefer reduced motion.
+  of at least 4.5:1 and control outlines of at least 3:1 in both colour
+  schemes, states that never rely on colour alone, and no motion for readers
+  who prefer reduced motion.
 
 Django pages can extend `cast/vue/base.html` and fill the `content` block.
 They get the same header, colour scheme and reading typography as the post
@@ -142,6 +156,25 @@ Django embeds the subscription data as JSON in the SPA template, so rendering
 the links needs no API request. The SPA's podcast RSS URL uses the same format
 preference and defaults to M4A when no published audio format is available.
 Sites can still fill the feed template's `podlove_subscribe_button` block.
+
+### Fonts
+
+The bundle contains Literata as four WOFF2 files (upright with the optical-size
+axis and italic, each for Latin and Latin Extended; about 300 kB together, of
+which a browser loads only the parts a page uses). Until the font has loaded,
+text is set in a width-matched Georgia, so lines do not move when it arrives.
+The licence text is in `cast_vue/static/src/fonts/literata/OFL.txt`.
+
+- The stylesheet refers to the fonts with relative URLs, so they work under any
+  `STATIC_URL`. If static files are served from a different origin than the
+  pages (a CDN or bucket), that host must send `Access-Control-Allow-Origin`
+  for the font files, and a Content-Security-Policy needs that origin in
+  `font-src`. Without either the theme still works and uses the fallback
+  serif.
+- To use another typeface, load it in the site's stylesheet and set
+  `--cv-font-serif` (headings) and `--cv-font-sans` (text and controls; it
+  defaults to the serif), for example
+  `:root { --cv-font-sans: system-ui, sans-serif; }`.
 
 ### Appearance
 
@@ -303,6 +336,7 @@ just js-build-sync
 This produces:
 - `cast_vue/static/cast_vue/main-*.js`
 - `cast_vue/static/cast_vue/main-*.css`
+- `cast_vue/static/cast_vue/literata-*.woff2` (the fonts the stylesheet refers to)
 - `cast_vue/static/cast_vue/manifest.json`
 
 Commit the updated files in `cast_vue/static/cast_vue/` so deploys and

@@ -1,11 +1,33 @@
 {
+  "fonts/literata/literata-latin-ext-opsz-normal.woff2": {
+    "file": "literata-latin-ext-opsz-normal-STiTPs0F.woff2",
+    "src": "fonts/literata/literata-latin-ext-opsz-normal.woff2"
+  },
+  "fonts/literata/literata-latin-ext-wght-italic.woff2": {
+    "file": "literata-latin-ext-wght-italic-CC1SwlwQ.woff2",
+    "src": "fonts/literata/literata-latin-ext-wght-italic.woff2"
+  },
+  "fonts/literata/literata-latin-opsz-normal.woff2": {
+    "file": "literata-latin-opsz-normal-BHZsWIlc.woff2",
+    "src": "fonts/literata/literata-latin-opsz-normal.woff2"
+  },
+  "fonts/literata/literata-latin-wght-italic.woff2": {
+    "file": "literata-latin-wght-italic-Bm_GJfSc.woff2",
+    "src": "fonts/literata/literata-latin-wght-italic.woff2"
+  },
   "js/cast_vue/main.ts": {
-    "file": "main-CebEeoQI.js",
+    "file": "main-CaFhLW1Y.js",
     "name": "main",
     "src": "js/cast_vue/main.ts",
     "isEntry": true,
     "css": [
-      "main-CFpCuQoJ.css"
+      "main-DbVnCnS6.css"
+    ],
+    "assets": [
+      "literata-latin-opsz-normal-BHZsWIlc.woff2",
+      "literata-latin-ext-opsz-normal-STiTPs0F.woff2",
+      "literata-latin-wght-italic-Bm_GJfSc.woff2",
+      "literata-latin-ext-wght-italic-CC1SwlwQ.woff2"
     ]
   }
 }

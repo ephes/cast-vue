@@ -277,11 +277,11 @@ const compactLabel = computed(() => {
   if (current.value && player.status === 'loading') return 'Loading…';
   if (current.value && player.status === 'ready') {
     const position = `${format(shownTime.value)}${duration.value > 0 ? ' / ' + format(duration.value) : ''}`;
-    return `${playing.value ? 'Playing' : 'Paused'} · ${position}`;
+    return `${playing.value ? 'Playing' : 'Paused'}, ${position}`;
   }
   if (restingTime.value > 0) return `Resume at ${format(restingTime.value)}`;
   const length = formatDuration(duration.value);
-  return length ? `Play episode · ${length}` : 'Play episode';
+  return length ? `Play episode, ${length}` : 'Play episode';
 });
 
 const panel = ref<'chapters' | 'transcript' | null>(null);

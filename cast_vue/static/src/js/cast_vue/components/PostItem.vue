@@ -11,11 +11,10 @@
         :loading="detail ? 'eager' : 'lazy'"
         decoding="async"
       />
-      <p class="cv-post__meta cv-eyebrow">
+      <p class="cv-post__meta">
         <time v-if="dateLabel" :datetime="articleData.articleDateTime || post.visible_date">{{ dateLabel }}</time>
-        <template v-if="articleData.articleAuthor">
-          <span aria-hidden="true"> · </span>by <span class="author">{{ articleData.articleAuthor }}</span>
-        </template>
+        {{ ' ' }}
+        <span v-if="articleData.articleAuthor" class="cv-post__byline">by <span class="author">{{ articleData.articleAuthor }}</span></span>
       </p>
       <h1 v-if="detail" class="cv-post__title">{{ post.title }}</h1>
       <h2 v-else class="cv-post__title">
@@ -47,26 +46,27 @@
       @keydown.enter="handleActivationKey"
       @keydown.space="handleActivationKey"
     ></div>
-    <div v-if="!detail && showPodlovePlayers && podlovePlayers.length > 0" class="cv-post__players">
-      <audio-player
-        v-for="([elementId, apiUrl]) in podlovePlayers"
-        :key="elementId"
-        variant="compact"
-        :element-id="elementId"
-        :api-url="apiUrl"
-        :player-config="apiPodlovePlayerConfigUrl"
-        :title="post.title"
-        :slug="post.meta.slug"
-      ></audio-player>
-    </div>
-    <template v-if="!detail">
+    <!-- List entries end with one line of actions: play, then the link to the post -->
+    <div v-if="!detail && (hasCompactPlayers || useRouterLink)" class="cv-post__actions">
+      <div v-if="hasCompactPlayers" class="cv-post__players">
+        <audio-player
+          v-for="([elementId, apiUrl]) in podlovePlayers"
+          :key="elementId"
+          variant="compact"
+          :element-id="elementId"
+          :api-url="apiUrl"
+          :player-config="apiPodlovePlayerConfigUrl"
+          :title="post.title"
+          :slug="post.meta.slug"
+        ></audio-player>
+      </div>
       <preview-link
         v-if="useRouterLink"
         class="cv-post__more"
         :to="{ name: 'PostDetail', params: { slug: post.meta.slug } }"
         :aria-label="`${moreLabel}: ${post.title}`"
-      >{{ moreLabel }} <cv-icon name="arrowRight" /></preview-link>
-    </template>
+      >{{ moreLabel }}</preview-link>
+    </div>
     <!-- Comments -->
     <section v-if="post.comments" class="comments cv-comments" aria-labelledby="cv-comments-title">
       <h2 id="cv-comments-title" class="cv-comments__title">
@@ -341,6 +341,9 @@ export default {
   computed: {
     useRouterLink(): boolean {
       return config.pageType !== "styleguide";
+    },
+    hasCompactPlayers(): boolean {
+      return this.showPodlovePlayers && this.podlovePlayers.length > 0;
     },
     postLink(): string {
       if (this.post?.meta?.html_url) {

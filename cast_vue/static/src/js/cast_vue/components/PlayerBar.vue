@@ -24,7 +24,7 @@
             v-bind="titleLink ? { to: titleLink } : {}"
           >{{ title }}</component>
           <span v-if="player.status === 'error'" class="cv-player-bar__meta cv-player-bar__meta--error" role="alert">{{ player.error }}</span>
-          <span v-else class="cv-player-bar__meta">{{ format(shownTime) }}<template v-if="player.duration > 0"> / {{ format(player.duration) }}</template><template v-if="chapter"> · {{ chapter }}</template></span>
+          <span v-else class="cv-player-bar__meta">{{ format(shownTime) }}<template v-if="player.duration > 0"> / {{ format(player.duration) }}</template><template v-if="chapter">, {{ chapter }}</template></span>
         </div>
         <div class="cv-player-bar__controls">
           <button type="button" class="cv-icon-button cv-player__skip" aria-label="Back 15 seconds" @click="skip(-15)">

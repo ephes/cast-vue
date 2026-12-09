@@ -71,7 +71,7 @@ test('posts and available controls render when the facet counts request fails', 
   const { wrapper } = await setupList('?tag_facets=django', { dateRangeEnabled: false, failFacetRequest: true });
   expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   expect(wrapper.getComponent(PostList).props('posts')?.items[0].title).toBe('Django post');
-  expect(wrapper.get('.cv-list-summary [role="status"]').text()).toBe('30 posts found · page 1 of 3');
+  expect(wrapper.get('.cv-list-summary [role="status"]').text()).toBe('30 posts found, page 1 of 3');
   await wrapper.get('.cv-filters__toggle').trigger('click');
   expect(wrapper.get('#id_search').isVisible()).toBe(true);
   expect(wrapper.get('#id_o').isVisible()).toBe(true);

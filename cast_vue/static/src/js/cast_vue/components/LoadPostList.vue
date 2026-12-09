@@ -227,7 +227,7 @@ export default {
         const summary = computed(() => {
             const count = postsFromApi.value.meta.total_count;
             const noun = count === 1 ? 'post' : 'posts';
-            const page = totalPages.value > 1 ? ` · page ${currentPage.value} of ${totalPages.value}` : '';
+            const page = totalPages.value > 1 ? `, page ${currentPage.value} of ${totalPages.value}` : '';
             return `${count} ${noun}${isFiltered.value ? ' found' : ''}${page}`;
         });
 

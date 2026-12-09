@@ -16,6 +16,13 @@ export default defineConfig({
   test: vitestConfig.test,
   root: resolve("./cast_vue/static/src/"),
   base: "/static/",
+  experimental: {
+    // Fonts referenced from the stylesheet are emitted next to it. A relative
+    // URL keeps them reachable under any STATIC_URL and the "cast_vue/" prefix.
+    renderBuiltUrl(_filename, { hostType }) {
+      if (hostType === "css") return { relative: true };
+    },
+  },
   server: {
     host: "0.0.0.0",
     port: 5173,
