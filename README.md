@@ -366,7 +366,8 @@ tests, `tests/test_template_contract.py` checks the theme contract django-cast
 expects: every required template is a file, django-cast discovers the theme,
 its system check reports no `cast.W002` for it, and the 404 and 500 pages
 render with the theme (the 500 page without a request context). The `test`
-extra therefore requires django-cast 0.2.70 or newer.
+extra therefore requires django-cast 0.2.70 or newer, which needs Python 3.11.5
+or newer.
 
 ```shell
 python -m pip install -e '.[test]'
