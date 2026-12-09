@@ -1,7 +1,11 @@
 name: CI
 
-# Runs the Vitest suite and the production Vite build. No secrets or services
-# are needed.
+# Runs the Vitest suite, the production Vite build and the Django tests
+# (pytest, in-memory SQLite). No secrets or services are needed.
+#
+# There is no Python lockfile: the pytest job resolves django-cast, Django,
+# Wagtail and the test tools unpinned to their newest releases allowed by
+# pyproject.toml, so a red run can also come from a new upstream release.
 
 on:
   workflow_dispatch:
@@ -35,3 +39,27 @@ jobs:
         run: npx vitest run -r cast_vue/static/src/tests/
       - name: Build
         run: npx vite build
+
+  python:
+    name: Django tests (Python 3.14)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.14"
+      - name: Set up uv
+        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          version: "0.11.16"
+      - name: Install the package with test dependencies (unlocked)
+        run: |
+          uv venv --python 3.14 .venv
+          uv pip install --python .venv -e ".[test]"
+      - name: Tests
+        run: .venv/bin/python -m pytest -q

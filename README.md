@@ -361,14 +361,21 @@ npm run build
 npm run audit
 ```
 
-The Django integration tests use an in-memory SQLite database.
+The Django tests use an in-memory SQLite database. Besides the integration
+tests, `tests/test_template_contract.py` checks the theme contract django-cast
+expects: every required template is a file, django-cast discovers the theme,
+its system check reports no `cast.W002` for it, and the 404 and 500 pages
+render with the theme (the 500 page without a request context).
 
 ```shell
 python -m pip install -e '.[test]'
 python -m pytest
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) is manual-only.
+GitHub Actions (`.github/workflows/ci.yml`) is manual-only. It runs the
+Vitest suite, the Vite build and pytest on Python 3.14. There is no Python
+lockfile, so the pytest job installs the newest django-cast, Django and Wagtail
+releases that `pyproject.toml` allows.
 
 ### Build
 
