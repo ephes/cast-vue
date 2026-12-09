@@ -197,3 +197,33 @@ test('a failed refresh does not keep an earlier empty state for the new filters'
   }
   wrapper.unmount();
 });
+
+test('an older list request that fails late cannot hide the latest empty state', async () => {
+  store.fetchJson.mockImplementation(emptyApi);
+  const { wrapper } = await mountStyleguide('/?theme=vue', { PostItem: true });
+
+  let rejectOlder!: (error: Error) => void;
+  store.fetchJson.mockImplementation(async (url: URL) => {
+    if (url.pathname === '/posts' && url.searchParams.get('search') === 'older') {
+      return new Promise((_resolve, reject) => { rejectOlder = reject; });
+    }
+    return emptyApi(url);
+  });
+  const filterForm = wrapper.getComponent(FilterForm);
+  filterForm.vm.$emit('submit-filter-form', { search: 'older' });
+  await flushPromises();
+  filterForm.vm.$emit('submit-filter-form', { search: 'newer' });
+  await flushPromises();
+  expect(wrapper.find('#post-list .cv-empty').exists()).toBe(true);
+
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    rejectOlder(new Error('synthetic late failure'));
+    await flushPromises();
+    expect(wrapper.find('#post-list .cv-empty').exists()).toBe(true);
+    expect(consoleError).not.toHaveBeenCalled();
+  } finally {
+    consoleError.mockRestore();
+  }
+  wrapper.unmount();
+});

@@ -249,20 +249,27 @@ export default {
 
     const facetCountsApiUrl = new URL(config.apiFacetCountsUrl.toString());
 
+    // Only the latest list request may update the list, its facets and its
+    // error state; an older response or failure that arrives later is dropped.
+    let listRequest = 0;
     const fetchListData = async () => {
+      const id = ++listRequest;
       try {
-        blog.value = await dataStore.fetchJson(config.blogDetailUrl);
+        const nextBlog = await dataStore.fetchJson(config.blogDetailUrl);
         const facetResult = await dataStore.fetchJson(facetCountsApiUrl);
-        facetCounts.value = facetResult.facet_counts as FacetCounts;
         const posts = await dataStore.fetchJson(wagtailApiUrl) as unknown as PostsFromApi;
+        if (id !== listRequest) return;
+        blog.value = nextBlog;
+        facetCounts.value = facetResult.facet_counts as FacetCounts;
         dataStore.setSlugToId(posts);
         postsFromApi.value = posts;
         listError.value = false;
       } catch (error) {
+        if (id !== listRequest) return;
         listError.value = true;
         console.error('Error fetching styleguide list data: ', error);
       } finally {
-        isListLoading.value = false;
+        if (id === listRequest) isListLoading.value = false;
       }
     };
 
