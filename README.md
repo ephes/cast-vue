@@ -150,8 +150,11 @@ tags of django-cast's `cast/includes/post_social_meta.html`, plus JSON-LD
 (`BlogPosting`, or `PodcastEpisode` for episodes). An episode with podcast
 audio and a cover image (its own or the blog's) gets a Twitter player card
 (`twitter:card=player`) with django-cast's player URL and the stream, when the
-audio has an M4A file (the file django-cast's player plays). Every episode with
-M4A audio names it as `og:audio`. Otherwise the card stays `summary`.
+audio has an M4A file. Every episode with M4A audio names it as `og:audio`.
+Otherwise the card is `summary_large_image` with a cover and `summary` without
+one. The M4A condition keeps the card working on django-cast 0.2.67, whose
+player plays only the M4A file; from 0.2.70 on the player also plays other
+formats, but the theme still supports 0.2.67.
 
 `post.html` adds these tags to the `meta` block and offers two inner blocks:
 `canonical` and `social_meta`. A site template that extends the theme's
