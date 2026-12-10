@@ -14,7 +14,7 @@
         <p v-else-if="!commentTree.error" class="cv-comments__notice">
             {{ commentMeta.commentsAreEnabled ? 'No comments yet. Start the conversation.' : 'No comments.' }}
         </p>
-        <p v-if="commentNotice" class="cv-comments__notice cv-comments__held" role="status">{{ commentNotice }}</p>
+        <p class="cv-comments__held" role="status">{{ commentNotice }}</p>
         <comment-form v-if="commentMeta.commentsAreEnabled" @comment-submitted="submitComment"></comment-form>
     </div>
 </template>
@@ -27,6 +27,8 @@ import CommentForm from './CommentForm.vue';
 import { Comment, CommentMeta, CommentFormData, CommentInputData, CommentResponse } from './types';
 
 export const HELD_NOTICE = "Thank you. Your comment appears once it has been approved.";
+// Staff-only `is_moderated` is also true for a comment the spam filter removed, so it promises no approval.
+export const NOT_PUBLIC_NOTICE = "Your comment was saved but is not public.";
 
 export default defineComponent({
     components: {
@@ -51,6 +53,8 @@ export default defineComponent({
             props.commentMeta.postCommentUrl.toString(),
         ]));
         let generation = 0;
+        // Only the latest submission may set the notice; an earlier response arriving late must not.
+        let latestSubmission = 0;
         watch(targetIdentity, () => { generation += 1; commentError.value = ''; commentNotice.value = ''; }, { flush: 'sync' });
         onBeforeUnmount(() => { generation += 1; });
         const commentTree = computed(() => buildCommentTree(props.comments));
@@ -60,6 +64,7 @@ export default defineComponent({
         const submitComment = (comment: CommentInputData, complete: (message?: string) => void = () => {}) => {
             const owner = generation;
             const target = { ...props.commentMeta };
+            const submission = ++latestSubmission;
             commentNotice.value = "";
             let destination: URL;
             try {
@@ -108,7 +113,10 @@ export default defineComponent({
                     // cache invalidate post detail + refetch
                     commentError.value = "";
                     // A held comment is saved but not shown until a moderator approves it.
-                    if (json.awaiting_approval || json.is_moderated) commentNotice.value = HELD_NOTICE;
+                    if (submission === latestSubmission) {
+                        if (json.awaiting_approval) commentNotice.value = HELD_NOTICE;
+                        else if (json.is_moderated) commentNotice.value = NOT_PUBLIC_NOTICE;
+                    }
                     complete();
                     if (owner === generation) context.emit("comment-posted", { content_type: target.content_type, object_pk: target.object_pk });
                 } else {

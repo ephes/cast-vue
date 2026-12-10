@@ -149,8 +149,9 @@ Post and episode pages carry a canonical link and the Open Graph and Twitter
 tags of django-cast's `cast/includes/post_social_meta.html`, plus JSON-LD
 (`BlogPosting`, or `PodcastEpisode` for episodes). An episode with podcast
 audio and a cover image (its own or the blog's) gets a Twitter player card
-(`twitter:card=player`) with django-cast's player URL; with M4A audio it also
-names the stream and `og:audio`. Without a cover the card stays `summary`.
+(`twitter:card=player`) with django-cast's player URL and the stream, when the
+audio has an M4A file (the file django-cast's player plays). Every episode with
+M4A audio names it as `og:audio`. Otherwise the card stays `summary`.
 
 `post.html` adds these tags to the `meta` block and offers two inner blocks:
 `canonical` and `social_meta`. A site template that extends the theme's
@@ -159,10 +160,12 @@ should override those blocks rather than append to `meta` with
 `{{ block.super }}`, or the page carries the tags twice.
 
 The `robots` block of `base.html` prints `noindex, nofollow` when the blog's
-`noindex` setting is on, for every Django-rendered page of the blog (post list,
-posts, episodes, transcripts and the feed page). It sits outside the `meta`
-block, so overriding `meta` keeps it. The error pages always print
-`noindex, nofollow`, once.
+`noindex` setting is on, on every Django-rendered page that receives the blog:
+the post list, posts, episodes, an episode's transcript page and the feed page.
+It sits outside the `meta` block, so overriding `meta` keeps it. django-cast's
+older transcript route without an episode (`html-transcript-no-post`) renders
+without a blog, so the theme cannot apply the setting there. The error pages
+always print `noindex, nofollow`, once.
 
 The subscription UI reads the current django-cast blog, its podcast flag and
 its `follow_links` context, falling back to django-cast's blog follow-link
@@ -435,10 +438,14 @@ Comment submissions retain their draft until the server confirms persistence.
 Validation, moderation and transport failures appear beside the form so readers
 can correct or retry it. Pending forms disable duplicate submission, including replies.
 A comment that the site holds for approval is saved but not listed yet. When
-the response says so (`awaiting_approval`, which django-cast sends to every
-commenter, or the staff-only `is_moderated`), the list shows "Thank you. Your
-comment appears once it has been approved." above the comment form, so readers
-do not post the comment again.
+the response carries `awaiting_approval` (django-cast 0.2.71 and newer, for
+every commenter), the list says "Thank you. Your comment appears once it has
+been approved." above the comment form, so readers do not post the comment
+again. For staff, whose response also carries `is_moderated`, a non-public
+comment without `awaiting_approval` (older django-cast, or a comment the spam
+filter removed) reads "Your comment was saved but is not public." Only the
+latest submission sets the message, and the next submission or another post
+clears it.
 Applying a filter resets the displayed page, route and post API offset to the
 first page. The facet catalog is loaded from the existing facet endpoint with
 no filter or pagination arguments.

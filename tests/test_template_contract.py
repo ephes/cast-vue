@@ -97,18 +97,28 @@ def cover(db):
     return Image.objects.create(title="Synthetic cover", file=get_test_image_file())
 
 
-@pytest.fixture
-def audio(owner, settings, tmp_path):
+def _make_audio(owner, audio_format):
     from datetime import timedelta
 
     from cast.models import Audio
     from django.core.files.base import ContentFile
 
-    settings.MEDIA_ROOT = tmp_path
     item = Audio(user=owner, title="Synthetic audio", duration=timedelta(seconds=1))
-    item.m4a.save("sample.m4a", ContentFile(b"synthetic media"), save=False)
+    getattr(item, audio_format).save(f"sample.{audio_format}", ContentFile(b"synthetic media"), save=False)
     item.save(duration=False)
     return item
+
+
+@pytest.fixture
+def audio(owner, settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+    return _make_audio(owner, "m4a")
+
+
+@pytest.fixture
+def mp3_audio(owner, settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+    return _make_audio(owner, "mp3")
 
 
 def _get_vue(client, url):
@@ -172,6 +182,24 @@ def test_episode_with_audio_without_cover_keeps_a_summary_card(client, site_blog
     assert _meta(content, "name", "twitter:card") == ["summary"]
     assert _meta(content, "name", "twitter:player") == []
     assert _meta(content, "property", "og:audio") == [f"http://testserver{audio.m4a.url}"]
+    assert '"@type": "PodcastEpisode"' in content
+
+
+def test_episode_without_m4a_audio_gets_no_player_card(client, site_blog, owner, mp3_audio, cover):
+    """django-cast's player plays the M4A file; without one the card must not point to it."""
+    from cast.models import Episode
+
+    episode = site_blog.add_child(
+        instance=Episode(title="Synthetic episode", slug="synthetic-episode", owner=owner, podcast_audio=mp3_audio)
+    )
+    episode.cover_image = cover
+    episode.save_revision().publish()
+    content = _get_vue(client, episode.url)
+
+    assert _meta(content, "name", "twitter:card") == ["summary_large_image"]
+    assert _meta(content, "name", "twitter:player") == []
+    assert _meta(content, "name", "twitter:player:stream") == []
+    assert _meta(content, "property", "og:audio") == []
     assert '"@type": "PodcastEpisode"' in content
 
 
