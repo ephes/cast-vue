@@ -1,0 +1,18 @@
+{% extends "cast/vue/base.html" %}
+{% comment %}
+  Shell of django-cast's public newsletter pages (signup, confirmation,
+  unsubscribe; django-cast 0.2.71+). django-cast renders them with this
+  template when the theme is active and provides the blocks newsletter_title
+  (text only) and newsletter_content. The pages are never indexed; a noindex
+  blog also keeps crawlers from following their links.
+{% endcomment %}
+
+{% block robots %}<meta name="robots" content="noindex{% if blog.noindex %}, nofollow{% endif %}">{% endblock robots %}
+
+{% block title %}{% block newsletter_title %}{% endblock newsletter_title %}{% endblock title %}
+
+{% block content %}
+  <div class="cast-newsletter">
+    {% block newsletter_content %}{% endblock newsletter_content %}
+  </div>
+{% endblock content %}

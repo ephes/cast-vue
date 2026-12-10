@@ -1,5 +1,5 @@
 {% extends "./base.html" %}
-{% load i18n wagtailcore_tags %}
+{% load i18n wagtailcore_tags cast_vue_filters %}
 
 {% block title %}{% if is_podcast %}{% translate "Subscribe" %}{% else %}{% translate "Feeds" %}{% endif %} · {{ blog.title }}{% endblock title %}
 {% block subscribe_current %} aria-current="page"{% endblock subscribe_current %}
@@ -66,6 +66,15 @@
         </section>
       {% endwith %}
     {% endif %}
+  {% endif %}
+
+  {# Empty before django-cast 0.2.71 and while the site has no newsletter. #}
+  {% cast_vue_newsletter_signup_form blog as cv_newsletter_form %}
+  {% if cv_newsletter_form %}
+    <section class="cv-feed-newsletter">
+      <h2>Newsletter</h2>
+      {{ cv_newsletter_form }}
+    </section>
   {% endif %}
 
   {% if cv_subscribe.followLinks %}

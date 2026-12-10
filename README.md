@@ -184,6 +184,28 @@ the links needs no API request. The SPA's podcast RSS URL uses the same format
 preference and defaults to M4A when no published audio format is available.
 Sites can still fill the feed template's `podlove_subscribe_button` block.
 
+### Newsletter
+
+django-cast 0.2.71 adds an email newsletter for blogs and podcasts. The theme
+supports it in two places, both without settings of their own:
+
+- `cast/vue/newsletter/base.html` is the shell of django-cast's public
+  newsletter pages (signup, confirmation, unsubscribe). They render in the
+  theme's layout with header, skip link and footer instead of django-cast's
+  standalone page, and always print `<meta name="robots" content="noindex">`
+  (`noindex, nofollow` for a `noindex` blog).
+- The feed page (`feed_detail.html`) shows a "Newsletter" section with
+  django-cast's signup form when the blog's site has the newsletter turned
+  on in its newsletter settings. The form posts to the signup page, which
+  shows errors and the confirmation hint.
+
+The `cast_vue_newsletter_signup_form` tag (in `cast_vue_filters`) imports
+django-cast's `cast_newsletter` tag library only when it renders. With an
+older django-cast, or while the newsletter is off, it prints nothing and the
+feed page stays as it was. The form markup comes from django-cast;
+`styles.css` gives its field and button the look of the theme's inputs and
+primary buttons (`.cast-newsletter-form`, `.cast-newsletter`).
+
 ### Fonts
 
 The bundle contains Literata as four WOFF2 files (upright with the optical-size
@@ -392,9 +414,11 @@ The Django tests use an in-memory SQLite database. Besides the integration
 tests, `tests/test_template_contract.py` checks the theme contract django-cast
 expects: every required template is a file, django-cast discovers the theme,
 its system check reports no `cast.W002` for it, and the 404 and 500 pages
-render with the theme (the 500 page without a request context). The `test`
-extra therefore requires django-cast 0.2.70 or newer, which needs Python 3.11.5
-or newer.
+render with the theme (the 500 page without a request context). It also
+renders the newsletter shell and the feed page with and without django-cast's
+newsletter; the tests that need the newsletter itself are skipped before
+django-cast 0.2.71. The `test` extra requires django-cast 0.2.70 or newer,
+which needs Python 3.11.5 or newer.
 
 ```shell
 python -m pip install -e '.[test]'

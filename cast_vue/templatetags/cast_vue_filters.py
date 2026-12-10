@@ -201,6 +201,23 @@ def cast_vue_subscribe(context):
 
 
 @register.simple_tag(takes_context=True)
+def cast_vue_newsletter_signup_form(context, blog=None):
+    """django-cast's newsletter signup form for ``blog``, or ``""``.
+
+    The form exists from django-cast 0.2.71 on and is empty while the blog's
+    site has the newsletter turned off. The import happens on use, so the
+    theme keeps working with older django-cast releases.
+    """
+    try:
+        from cast.templatetags.cast_newsletter import newsletter_signup_form
+    except ModuleNotFoundError as exc:
+        if exc.name != "cast.templatetags.cast_newsletter":
+            raise
+        return ""
+    return newsletter_signup_form(context, blog)
+
+
+@register.simple_tag(takes_context=True)
 def cast_vue_absolute_link(context, value):
     return safe_link(value, context.get("request"))
 

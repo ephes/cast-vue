@@ -230,3 +230,99 @@ def test_error_pages_are_never_indexed(site_blog, template_name):
     for context in ({}, {"blog": site_blog}):
         content = render_to_string(f"cast/{THEME}/{template_name}", context, request=request)
         assert _meta(content, "name", "robots") == ["noindex, nofollow"]
+
+
+# Newsletter: the theme's shell for django-cast's newsletter pages and the
+# signup form on the subscribe page. django-cast ships both from 0.2.71 on.
+
+
+def _render_newsletter_shell(context):
+    from django.template import engines
+
+    template = engines["django"].from_string(
+        f'{{% extends "cast/{THEME}/newsletter/base.html" %}}'
+        "{% block newsletter_title %}Newsletter – Synthetic show{% endblock %}"
+        "{% block newsletter_content %}<h1>Synthetic signup</h1>{% endblock %}"
+    )
+    return template.render(context, request=RequestFactory().get("/cast/newsletter/show/"))
+
+
+@pytest.mark.parametrize("noindex", [False, True])
+def test_newsletter_shell_uses_the_theme_layout_and_is_never_indexed(site_blog, noindex):
+    site_blog.noindex = noindex
+
+    content = _render_newsletter_shell({"blog": site_blog})
+
+    assert "<title>Newsletter – Synthetic show</title>" in content
+    assert 'class="cv-skip"' in content
+    assert '<header class="cv-header">' in content
+    assert '<div class="cast-newsletter">' in content
+    assert "<h1>Synthetic signup</h1>" in content
+    assert _meta(content, "name", "robots") == (["noindex, nofollow"] if noindex else ["noindex"])
+
+
+def test_newsletter_shell_renders_without_a_blog(db):
+    """django-cast renders some pages (an invalid confirmation link) without a blog."""
+    content = _render_newsletter_shell({})
+
+    assert "<h1>Synthetic signup</h1>" in content
+    assert _meta(content, "name", "robots") == ["noindex"]
+
+
+def _enable_newsletter():
+    from cast.models import NewsletterSettings
+
+    newsletter_settings = NewsletterSettings.for_site(Site.objects.get(is_default_site=True))
+    newsletter_settings.enabled = True
+    newsletter_settings.from_email = "Synthetic show <newsletter@example.org>"
+    newsletter_settings.language = "en"
+    newsletter_settings.save()
+
+
+@pytest.fixture
+def newsletter_enabled(site_blog):
+    pytest.importorskip("cast.templatetags.cast_newsletter", reason="the newsletter needs django-cast 0.2.71+")
+    _enable_newsletter()
+
+
+def test_newsletter_signup_page_renders_in_the_theme(client, site_blog, newsletter_enabled):
+    content = _get_vue(client, reverse("cast:newsletter-subscribe", kwargs={"slug": site_blog.slug}))
+
+    assert 'id="vue-configuration"' in content
+    assert 'class="cv-skip"' in content
+    assert '<div class="cast-newsletter">' in content
+    assert 'class="cast-newsletter-form"' in content
+    assert _meta(content, "name", "robots") == ["noindex"]
+
+
+def test_subscribe_page_shows_the_newsletter_form(client, site_blog, newsletter_enabled):
+    content = _get_vue(client, reverse("cast:feed_detail", kwargs={"slug": site_blog.slug}))
+    subscribe_url = reverse("cast:newsletter-subscribe", kwargs={"slug": site_blog.slug})
+
+    assert '<section class="cv-feed-newsletter">' in content
+    assert content.count('class="cast-newsletter-form"') == 1
+    assert f'action="{subscribe_url}"' in content
+    assert 'name="csrfmiddlewaretoken"' in content
+
+
+def test_subscribe_page_has_no_newsletter_form_while_the_newsletter_is_off(client, site_blog):
+    content = _get_vue(client, reverse("cast:feed_detail", kwargs={"slug": site_blog.slug}))
+
+    assert "cv-feed-newsletter" not in content
+    assert "cast-newsletter-form" not in content
+
+
+def test_subscribe_page_renders_without_the_newsletter_tag_library(client, site_blog, monkeypatch):
+    """django-cast before 0.2.71 has no ``cast_newsletter``: the subscribe page stays as it was."""
+    import sys
+
+    import cast.models
+
+    if hasattr(cast.models, "NewsletterSettings"):
+        _enable_newsletter()
+    monkeypatch.setitem(sys.modules, "cast.templatetags.cast_newsletter", None)
+
+    content = _get_vue(client, reverse("cast:feed_detail", kwargs={"slug": site_blog.slug}))
+
+    assert "cv-feed-newsletter" not in content
+    assert "<h2>Blog feeds</h2>" in content

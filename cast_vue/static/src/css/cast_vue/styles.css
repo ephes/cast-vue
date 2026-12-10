@@ -1896,3 +1896,75 @@ textarea {
   align-items: center;
   gap: 0.75rem 1rem;
 }
+
+/* ---------------------------------------------------------------- newsletter */
+
+/* django-cast (0.2.71+) renders the signup form on the subscribe page and the
+   newsletter pages inside .cast-newsletter (newsletter/base.html). Its markup
+   has no theme classes, so these rules repeat the .cv-input and
+   .cv-button--primary looks. */
+.cast-newsletter-form label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-weight: 600;
+}
+
+.cast-newsletter-form input[type="email"] {
+  display: block;
+  width: 100%;
+  max-width: 28rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--cv-control);
+  border-radius: var(--cv-radius-s);
+  background: var(--cv-surface);
+  color: var(--cv-ink);
+  font-size: 1rem;
+  line-height: 1.4;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.cast-newsletter-form input[type="email"]:hover {
+  border-color: var(--cv-ink);
+}
+
+.cast-newsletter-form input[type="email"]:focus-visible {
+  outline: 2px solid var(--cv-focus);
+  outline-offset: 0;
+  border-color: var(--cv-focus);
+}
+
+:is(.cast-newsletter, .cast-newsletter-form) button[type="submit"] {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--cv-accent);
+  border-radius: var(--cv-radius-s);
+  background: var(--cv-accent);
+  color: var(--cv-accent-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+:is(.cast-newsletter, .cast-newsletter-form) button[type="submit"]:hover {
+  border-color: var(--cv-accent-hover);
+  background: var(--cv-accent-hover);
+}
+
+.cast-newsletter-note {
+  color: var(--cv-ink-2);
+  font-size: 0.875rem;
+}
+
+.cast-newsletter-error {
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--cv-radius-s);
+  background: var(--cv-danger-soft);
+  color: var(--cv-danger);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
