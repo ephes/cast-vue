@@ -7,6 +7,9 @@
   blog also keeps crawlers from following their links.
 {% endcomment %}
 
+{# django-cast renders the pages in the newsletter's language, not the site's. #}
+{% block html_lang %}{% firstof newsletter_settings.template_language LANGUAGE_CODE "en" %}{% endblock html_lang %}
+
 {% block robots %}<meta name="robots" content="noindex{% if blog.noindex %}, nofollow{% endif %}">{% endblock robots %}
 
 {% block title %}{% block newsletter_title %}{% endblock newsletter_title %}{% endblock title %}

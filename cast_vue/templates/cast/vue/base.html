@@ -4,7 +4,7 @@
 {% cast_vue_date_range_enabled as cv_date_range_enabled %}
 {% cast_vue_subscribe as cv_subscribe %}
 <!DOCTYPE html>
-<html lang="{{ LANGUAGE_CODE|default:"en" }}">
+<html lang="{% block html_lang %}{{ LANGUAGE_CODE|default:"en" }}{% endblock html_lang %}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

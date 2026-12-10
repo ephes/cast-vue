@@ -269,13 +269,13 @@ def test_newsletter_shell_renders_without_a_blog(db):
     assert _meta(content, "name", "robots") == ["noindex"]
 
 
-def _enable_newsletter():
+def _enable_newsletter(language="en"):
     from cast.models import NewsletterSettings
 
     newsletter_settings = NewsletterSettings.for_site(Site.objects.get(is_default_site=True))
     newsletter_settings.enabled = True
     newsletter_settings.from_email = "Synthetic show <newsletter@example.org>"
-    newsletter_settings.language = "en"
+    newsletter_settings.language = language
     newsletter_settings.save()
 
 
@@ -292,7 +292,20 @@ def test_newsletter_signup_page_renders_in_the_theme(client, site_blog, newslett
     assert 'class="cv-skip"' in content
     assert '<div class="cast-newsletter">' in content
     assert 'class="cast-newsletter-form"' in content
+    assert '<html lang="en">' in content
     assert _meta(content, "name", "robots") == ["noindex"]
+
+
+def test_newsletter_pages_and_form_declare_the_newsletter_language(client, site_blog, newsletter_enabled):
+    """A German newsletter on an English site: the pages and the form are German."""
+    _enable_newsletter(language="de")
+
+    signup = _get_vue(client, reverse("cast:newsletter-subscribe", kwargs={"slug": site_blog.slug}))
+    feeds = _get_vue(client, reverse("cast:feed_detail", kwargs={"slug": site_blog.slug}))
+
+    assert '<html lang="de">' in signup
+    assert '<html lang="en">' in feeds
+    assert '<div lang="de"><form class="cast-newsletter-form"' in feeds
 
 
 def test_subscribe_page_shows_the_newsletter_form(client, site_blog, newsletter_enabled):
@@ -301,6 +314,7 @@ def test_subscribe_page_shows_the_newsletter_form(client, site_blog, newsletter_
 
     assert '<section class="cv-feed-newsletter">' in content
     assert content.count('class="cast-newsletter-form"') == 1
+    assert '<div lang="en"><form class="cast-newsletter-form"' in content
     assert f'action="{subscribe_url}"' in content
     assert 'name="csrfmiddlewaretoken"' in content
 

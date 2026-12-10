@@ -6,6 +6,7 @@ from django import template
 from django.db.models import Count, Q
 from django.http import Http404
 from django.urls import NoReverseMatch, reverse
+from django.utils.html import format_html
 from django.utils.translation import gettext, gettext_noop
 
 try:
@@ -206,7 +207,8 @@ def cast_vue_newsletter_signup_form(context, blog=None):
 
     The form exists from django-cast 0.2.71 on and is empty while the blog's
     site has the newsletter turned off. The import happens on use, so the
-    theme keeps working with older django-cast releases.
+    theme keeps working with older django-cast releases. django-cast renders
+    the form in the newsletter's language, which the wrapper declares.
     """
     try:
         from cast.templatetags.cast_newsletter import newsletter_signup_form
@@ -214,7 +216,13 @@ def cast_vue_newsletter_signup_form(context, blog=None):
         if exc.name != "cast.templatetags.cast_newsletter":
             raise
         return ""
-    return newsletter_signup_form(context, blog)
+    from cast.newsletter.mail import enabled_newsletter_site_for
+
+    blog = blog or context.get("blog")
+    form = newsletter_signup_form(context, blog)
+    if not form:
+        return ""
+    return format_html('<div lang="{}">{}</div>', enabled_newsletter_site_for(blog).language, form)
 
 
 @register.simple_tag(takes_context=True)
