@@ -1,4 +1,5 @@
 {% extends "cast/vue/base.html" %}
+{% load cast_vue_filters %}
 {% comment %}
   Shell of django-cast's public newsletter pages (signup, confirmation,
   unsubscribe; django-cast 0.2.71+). django-cast renders them with this
@@ -7,8 +8,8 @@
   blog also keeps crawlers from following their links.
 {% endcomment %}
 
-{# django-cast renders the pages in the newsletter's language, not the site's. #}
-{% block html_lang %}{% firstof newsletter_settings.template_language LANGUAGE_CODE "en" %}{% endblock html_lang %}
+{# The newsletter's language, or English where django-cast has no template in it. #}
+{% block html_lang %}{% cast_vue_newsletter_page_language %}{% endblock html_lang %}
 
 {% block robots %}<meta name="robots" content="noindex{% if blog.noindex %}, nofollow{% endif %}">{% endblock robots %}
 

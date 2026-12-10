@@ -5,6 +5,8 @@ from cast import appsettings
 from django import template
 from django.db.models import Count, Q
 from django.http import Http404
+from django.template import TemplateDoesNotExist
+from django.template.loader import get_template
 from django.urls import NoReverseMatch, reverse
 from django.utils.html import format_html
 from django.utils.translation import gettext, gettext_noop
@@ -201,14 +203,29 @@ def cast_vue_subscribe(context):
     }
 
 
+# django-cast renders a newsletter template from cast/newsletter/<language>/
+# and falls back to English when the language has no such template.
+NEWSLETTER_TEMPLATE = re.compile(r"^cast/newsletter/([^/]+)/")
+NEWSLETTER_FALLBACK_LANGUAGE = "en"
+
+
+def newsletter_template_language(language, name):
+    """The language of the newsletter template django-cast picks for ``language``."""
+    try:
+        get_template(f"cast/newsletter/{language}/{name}")
+    except TemplateDoesNotExist:
+        return NEWSLETTER_FALLBACK_LANGUAGE
+    return language
+
+
 @register.simple_tag(takes_context=True)
 def cast_vue_newsletter_signup_form(context, blog=None):
     """django-cast's newsletter signup form for ``blog``, or ``""``.
 
     The form exists from django-cast 0.2.71 on and is empty while the blog's
     site has the newsletter turned off. The import happens on use, so the
-    theme keeps working with older django-cast releases. django-cast renders
-    the form in the newsletter's language, which the wrapper declares.
+    theme keeps working with older django-cast releases. The wrapper declares
+    the language of the form template django-cast renders.
     """
     try:
         from cast.templatetags.cast_newsletter import newsletter_signup_form
@@ -219,10 +236,23 @@ def cast_vue_newsletter_signup_form(context, blog=None):
     from cast.newsletter.mail import enabled_newsletter_site_for
 
     blog = blog or context.get("blog")
-    form = newsletter_signup_form(context, blog)
+    newsletter_site = enabled_newsletter_site_for(blog) if blog is not None else None
+    form = newsletter_signup_form(context, blog) if newsletter_site is not None else ""
     if not form:
         return ""
-    return format_html('<div lang="{}">{}</div>', enabled_newsletter_site_for(blog).language, form)
+    language = newsletter_template_language(newsletter_site.language, "form.html")
+    return format_html('<div lang="{}">{}</div>', language, form)
+
+
+@register.simple_tag(takes_context=True)
+def cast_vue_newsletter_page_language(context):
+    """``lang`` of a newsletter page: the language of the page template django-cast rendered.
+
+    Outside django-cast's newsletter templates the page language applies.
+    """
+    origin = getattr(context.template, "origin", None)
+    match = NEWSLETTER_TEMPLATE.match(getattr(origin, "template_name", None) or "")
+    return match.group(1) if match else context.get("LANGUAGE_CODE") or "en"
 
 
 @register.simple_tag(takes_context=True)

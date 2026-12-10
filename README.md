@@ -194,13 +194,15 @@ supports it in two places, both without settings of their own:
   theme's layout with header, skip link and footer instead of django-cast's
   standalone page, and always print `<meta name="robots" content="noindex">`
   (`noindex, nofollow` for a `noindex` blog). `<html lang>` names the
-  newsletter's language, in which django-cast renders the pages; the shell
+  language of the page template django-cast rendered: the newsletter's
+  language, or English where django-cast has no templates in it. The shell
   sets it through the `html_lang` block of `base.html`.
 - The feed page (`feed_detail.html`) shows a "Newsletter" section with
   django-cast's signup form when the blog's site has the newsletter turned
   on in its newsletter settings. The form posts to the signup page, which
   shows errors and the confirmation hint. It is wrapped in an element whose
-  `lang` names the newsletter's language, which may differ from the page's.
+  `lang` names the language of the form, determined the same way; it may
+  differ from the page's.
 
 The `cast_vue_newsletter_signup_form` tag (in `cast_vue_filters`) imports
 django-cast's `cast_newsletter` tag library only when it renders. With an

@@ -308,6 +308,18 @@ def test_newsletter_pages_and_form_declare_the_newsletter_language(client, site_
     assert '<div lang="de"><form class="cast-newsletter-form"' in feeds
 
 
+def test_newsletter_language_without_templates_declares_the_english_fallback(client, site_blog, newsletter_enabled):
+    """django-cast renders English templates for a language it has none for."""
+    _enable_newsletter(language="fr")
+
+    signup = _get_vue(client, reverse("cast:newsletter-subscribe", kwargs={"slug": site_blog.slug}))
+    feeds = _get_vue(client, reverse("cast:feed_detail", kwargs={"slug": site_blog.slug}))
+
+    assert '<html lang="en">' in signup
+    assert "<h1>Newsletter – Synthetic show</h1>" in signup
+    assert '<div lang="en"><form class="cast-newsletter-form"' in feeds
+
+
 def test_subscribe_page_shows_the_newsletter_form(client, site_blog, newsletter_enabled):
     content = _get_vue(client, reverse("cast:feed_detail", kwargs={"slug": site_blog.slug}))
     subscribe_url = reverse("cast:newsletter-subscribe", kwargs={"slug": site_blog.slug})
