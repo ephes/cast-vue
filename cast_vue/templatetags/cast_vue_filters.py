@@ -226,6 +226,11 @@ def cast_vue_newsletter_signup_form(context, blog=None):
     site has the newsletter turned off. The import happens on use, so the
     theme keeps working with older django-cast releases. The wrapper declares
     the language of the form template django-cast renders.
+
+    django-cast's tag reads the newsletter settings again. Should an editor
+    change the newsletter's language between the two reads, this one response
+    declares the previous language; owning that read would mean copying
+    django-cast's form rendering into the theme.
     """
     try:
         from cast.templatetags.cast_newsletter import newsletter_signup_form
