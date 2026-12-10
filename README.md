@@ -143,6 +143,27 @@ shell. The full-page theme selector uses the shell through django-cast's
 the `data-cv-spa` marker in `spa.html`.
 Django-cast controls which theme's error templates are selected.
 
+### Link previews and search engines
+
+Post and episode pages carry a canonical link and the Open Graph and Twitter
+tags of django-cast's `cast/includes/post_social_meta.html`, plus JSON-LD
+(`BlogPosting`, or `PodcastEpisode` for episodes). An episode with podcast
+audio and a cover image (its own or the blog's) gets a Twitter player card
+(`twitter:card=player`) with django-cast's player URL; with M4A audio it also
+names the stream and `og:audio`. Without a cover the card stays `summary`.
+
+`post.html` adds these tags to the `meta` block and offers two inner blocks:
+`canonical` and `social_meta`. A site template that extends the theme's
+`post.html` or `episode.html` and also prints its own canonical or social tags
+should override those blocks rather than append to `meta` with
+`{{ block.super }}`, or the page carries the tags twice.
+
+The `robots` block of `base.html` prints `noindex, nofollow` when the blog's
+`noindex` setting is on, for every Django-rendered page of the blog (post list,
+posts, episodes, transcripts and the feed page). It sits outside the `meta`
+block, so overriding `meta` keeps it. The error pages always print
+`noindex, nofollow`, once.
+
 The subscription UI reads the current django-cast blog, its podcast flag and
 its `follow_links` context, falling back to django-cast's blog follow-link
 helper. That helper uses `CAST_FOLLOW_LINKS` and the blog email. Configure
@@ -413,6 +434,11 @@ npx npm-check-updates -u
 Comment submissions retain their draft until the server confirms persistence.
 Validation, moderation and transport failures appear beside the form so readers
 can correct or retry it. Pending forms disable duplicate submission, including replies.
+A comment that the site holds for approval is saved but not listed yet. When
+the response says so (`awaiting_approval`, which django-cast sends to every
+commenter, or the staff-only `is_moderated`), the list shows "Thank you. Your
+comment appears once it has been approved." above the comment form, so readers
+do not post the comment again.
 Applying a filter resets the displayed page, route and post API offset to the
 first page. The facet catalog is loaded from the existing facet endpoint with
 no filter or pagination arguments.

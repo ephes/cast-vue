@@ -14,6 +14,7 @@
         <p v-else-if="!commentTree.error" class="cv-comments__notice">
             {{ commentMeta.commentsAreEnabled ? 'No comments yet. Start the conversation.' : 'No comments.' }}
         </p>
+        <p v-if="commentNotice" class="cv-comments__notice cv-comments__held" role="status">{{ commentNotice }}</p>
         <comment-form v-if="commentMeta.commentsAreEnabled" @comment-submitted="submitComment"></comment-form>
     </div>
 </template>
@@ -24,6 +25,8 @@ import CommentItem from './CommentItem.vue';
 import { buildCommentTree, commentTreeKey } from '../helpers/commentTree';
 import CommentForm from './CommentForm.vue';
 import { Comment, CommentMeta, CommentFormData, CommentInputData, CommentResponse } from './types';
+
+export const HELD_NOTICE = "Thank you. Your comment appears once it has been approved.";
 
 export default defineComponent({
     components: {
@@ -42,12 +45,13 @@ export default defineComponent({
     },
     setup(props, context) {
         const commentError = ref("");
+        const commentNotice = ref("");
         const targetIdentity = computed(() => JSON.stringify([
             props.commentMeta.content_type, props.commentMeta.object_pk,
             props.commentMeta.postCommentUrl.toString(),
         ]));
         let generation = 0;
-        watch(targetIdentity, () => { generation += 1; commentError.value = ''; }, { flush: 'sync' });
+        watch(targetIdentity, () => { generation += 1; commentError.value = ''; commentNotice.value = ''; }, { flush: 'sync' });
         onBeforeUnmount(() => { generation += 1; });
         const commentTree = computed(() => buildCommentTree(props.comments));
         provide(commentTreeKey, commentTree);
@@ -56,6 +60,7 @@ export default defineComponent({
         const submitComment = (comment: CommentInputData, complete: (message?: string) => void = () => {}) => {
             const owner = generation;
             const target = { ...props.commentMeta };
+            commentNotice.value = "";
             let destination: URL;
             try {
                 destination = new URL(target.postCommentUrl.toString(), window.location.href);
@@ -102,6 +107,8 @@ export default defineComponent({
                 if (json.success) {
                     // cache invalidate post detail + refetch
                     commentError.value = "";
+                    // A held comment is saved but not shown until a moderator approves it.
+                    if (json.awaiting_approval || json.is_moderated) commentNotice.value = HELD_NOTICE;
                     complete();
                     if (owner === generation) context.emit("comment-posted", { content_type: target.content_type, object_pk: target.object_pk });
                 } else {
@@ -126,6 +133,7 @@ export default defineComponent({
         return {
             targetIdentity,
             commentError,
+            commentNotice,
             submitComment,
             rootComments,
             commentTree,

@@ -1,6 +1,6 @@
-import { expect, test, describe, beforeAll } from "vitest";
-import { mount } from '@vue/test-utils'
-import CommentList from "@/components/CommentList.vue";
+import { afterEach, expect, test, describe, vi } from "vitest";
+import { flushPromises, mount } from '@vue/test-utils'
+import CommentList, { HELD_NOTICE } from "@/components/CommentList.vue";
 import { Comment, CommentMeta } from "@/components/types";
 
 
@@ -43,5 +43,58 @@ describe("CommentList.vue", () => {
     })
 
     expect(wrapper.findAllComponents({ name: "CommentItem" })).toHaveLength(2);
+  });
+});
+
+describe("CommentList.vue held comments", () => {
+  const meta: CommentMeta = {
+    content_type: "cast.post",
+    object_pk: "1",
+    timestamp: "0",
+    security_hash: "synthetic-hash",
+    csrfToken: "synthetic-csrf",
+    postCommentUrl: new URL("/comments", window.location.href),
+    commentsAreEnabled: true,
+  };
+  const draft = { comment: "Synthetic comment", name: "Reader", email: "", title: "", parent: "" };
+  afterEach(() => vi.unstubAllGlobals());
+
+  const post = async (wrapper: ReturnType<typeof mount>, response: object) => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => response })));
+    const complete = vi.fn();
+    (wrapper.vm as any).submitComment(draft, complete);
+    await flushPromises();
+    return complete;
+  };
+
+  test.each([
+    ["awaiting_approval for every commenter", { success: true, awaiting_approval: true }],
+    ["is_moderated for staff", { success: true, is_moderated: true }],
+  ])("shows the approval notice for %s", async (_label, response) => {
+    const wrapper = mount(CommentList, { props: { comments: [], commentMeta: meta } });
+    const complete = await post(wrapper, response);
+
+    expect(complete).toHaveBeenCalledWith();
+    const status = wrapper.find('[role="status"]');
+    expect(status.exists()).toBe(true);
+    expect(status.text()).toBe(HELD_NOTICE);
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(wrapper.emitted("comment-posted")).toHaveLength(1);
+  });
+
+  test("a published comment shows no approval notice, and the next submission clears it", async () => {
+    const wrapper = mount(CommentList, { props: { comments: [], commentMeta: meta } });
+    await post(wrapper, { success: true, awaiting_approval: true });
+    expect(wrapper.find('[role="status"]').exists()).toBe(true);
+
+    await post(wrapper, { success: true, awaiting_approval: false });
+    expect(wrapper.find('[role="status"]').exists()).toBe(false);
+  });
+
+  test("another post does not inherit the approval notice", async () => {
+    const wrapper = mount(CommentList, { props: { comments: [], commentMeta: meta } });
+    await post(wrapper, { success: true, awaiting_approval: true });
+    await wrapper.setProps({ commentMeta: { ...meta, object_pk: "2" } });
+    expect(wrapper.find('[role="status"]').exists()).toBe(false);
   });
 });

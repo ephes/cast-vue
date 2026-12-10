@@ -1828,6 +1828,16 @@ textarea {
   color: var(--cv-muted);
 }
 
+/* "Your comment appears once it has been approved": a confirmation, not an error. */
+.cv-comments__held {
+  margin-top: 1.5rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--cv-radius-s);
+  background: var(--cv-accent-soft);
+  color: var(--cv-ink);
+  font-size: 0.9375rem;
+}
+
 /* ---------------------------------------------------------------- styleguide */
 
 /* django-cast's development styleguide (/cast/styleguide/?theme=vue) brings a

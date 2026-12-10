@@ -23,7 +23,10 @@ export interface CommentResponse {
   object_id: string;
   parent_id: string | null;
   comment_id: string;
-  is_moderated: boolean;
+  /** Only sent to staff: whether the saved comment is not public. */
+  is_moderated?: boolean;
+  /** Sent to every commenter (django-cast 0.2.71+): the comment is held for approval, not published. */
+  awaiting_approval?: boolean;
   html: string;
   use_threadedcomments: boolean;
 }

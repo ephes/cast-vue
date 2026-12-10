@@ -9,6 +9,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
+    {# Outside the meta block, so a page that replaces its meta tags keeps the blog's robots policy. #}
+    {% block robots %}{% if blog.noindex %}<meta name="robots" content="noindex, nofollow">{% endif %}{% endblock robots %}
     {# Keep this read in sync with helpers/colorScheme.ts. #}
     <script{% if csp_nonce is not None %} nonce="{{ csp_nonce }}"{% endif %}>
       try {

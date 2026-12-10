@@ -1,4 +1,13 @@
 {% extends "./spa.html" %}
+
+{% block meta %}
+  {{ block.super }}
+  {% block canonical %}{% if absolute_page_url %}<link rel="canonical" href="{{ absolute_page_url }}">{% endif %}{% endblock canonical %}
+  {% block social_meta %}
+    {% include "cast/includes/post_social_meta.html" %}
+  {% endblock social_meta %}
+{% endblock meta %}
+
 {% block vuejs-data %}
   {{ block.super }}
   data-vue-route-name="PostDetail" {# Used to determine the route name of vue route #}

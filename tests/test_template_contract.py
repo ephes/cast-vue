@@ -18,6 +18,7 @@ from cast.models.theme import (
 from cast.views.defaults import page_not_found, server_error
 from django.http import Http404
 from django.test import RequestFactory
+from django.urls import reverse
 from wagtail.models import Site
 
 THEME = "vue"
@@ -64,3 +65,140 @@ def test_server_error_renders_the_theme_template_without_context(vue_request):
     content = response.content.decode()
     assert "<h1>Server error</h1>" in content
     assert 'id="vue-configuration"' in content
+
+
+# Link previews, canonical URL and robots policy (rendered with ``?theme=vue``).
+
+
+@pytest.fixture
+def site_blog(db):
+    from cast.models import Podcast
+    from django.core.cache import cache
+    from wagtail.models import Page
+
+    cache.clear()
+    root = Page.get_first_root_node()
+    Site.objects.filter(is_default_site=True).update(hostname="testserver", root_page=root)
+    return root.add_child(instance=Podcast(title="Synthetic show", slug="show"))
+
+
+@pytest.fixture
+def owner(db):
+    from django.contrib.auth import get_user_model
+
+    return get_user_model().objects.create_user(username="synthetic-editor")
+
+
+@pytest.fixture
+def cover(db):
+    from wagtail.images.models import Image
+    from wagtail.images.tests.utils import get_test_image_file
+
+    return Image.objects.create(title="Synthetic cover", file=get_test_image_file())
+
+
+@pytest.fixture
+def audio(owner, settings, tmp_path):
+    from datetime import timedelta
+
+    from cast.models import Audio
+    from django.core.files.base import ContentFile
+
+    settings.MEDIA_ROOT = tmp_path
+    item = Audio(user=owner, title="Synthetic audio", duration=timedelta(seconds=1))
+    item.m4a.save("sample.m4a", ContentFile(b"synthetic media"), save=False)
+    item.save(duration=False)
+    return item
+
+
+def _get_vue(client, url):
+    response = client.get(url, {"theme": THEME})
+    assert response.status_code == 200
+    return response.content.decode()
+
+
+def _meta(content, attribute, name):
+    """The ``content`` values of all ``<meta {attribute}="{name}">`` tags."""
+    import re
+
+    return re.findall(rf'<meta {attribute}="{re.escape(name)}" content="([^"]*)">', content)
+
+
+def test_post_has_one_canonical_and_link_preview_tags(client, site_blog, owner):
+    from cast.models import Post
+
+    post = site_blog.add_child(instance=Post(title="Synthetic post", slug="synthetic-post", owner=owner))
+    content = _get_vue(client, post.url)
+
+    assert content.count('rel="canonical"') == 1
+    assert f'<link rel="canonical" href="http://testserver{post.url}">' in content
+    assert _meta(content, "property", "og:url") == [f"http://testserver{post.url}"]
+    assert _meta(content, "property", "og:title") == ["Synthetic post"]
+    assert _meta(content, "name", "twitter:card") == ["summary"]
+    assert _meta(content, "name", "twitter:title") == ["Synthetic post"]
+    assert '"@type": "BlogPosting"' in content
+    assert 'name="robots"' not in content
+
+
+def test_episode_with_audio_and_cover_gets_a_player_card(client, site_blog, owner, audio, cover):
+    from cast.models import Episode
+
+    episode = site_blog.add_child(
+        instance=Episode(title="Synthetic episode", slug="synthetic-episode", owner=owner, podcast_audio=audio)
+    )
+    episode.cover_image = cover
+    episode.save_revision().publish()
+    content = _get_vue(client, episode.url)
+
+    assert content.count('rel="canonical"') == 1
+    assert _meta(content, "name", "twitter:card") == ["player"]
+    [player_url] = _meta(content, "name", "twitter:player")
+    assert player_url.startswith("http://testserver/")
+    audio_url = f"http://testserver{audio.m4a.url}"
+    assert _meta(content, "name", "twitter:player:stream") == [audio_url]
+    assert _meta(content, "property", "og:audio") == [audio_url]
+    assert len(_meta(content, "property", "og:image")) == 1
+    assert '"@type": "PodcastEpisode"' in content
+
+
+def test_episode_with_audio_without_cover_keeps_a_summary_card(client, site_blog, owner, audio):
+    from cast.models import Episode
+
+    episode = site_blog.add_child(
+        instance=Episode(title="Synthetic episode", slug="synthetic-episode", owner=owner, podcast_audio=audio)
+    )
+    content = _get_vue(client, episode.url)
+
+    assert _meta(content, "name", "twitter:card") == ["summary"]
+    assert _meta(content, "name", "twitter:player") == []
+    assert _meta(content, "property", "og:audio") == [f"http://testserver{audio.m4a.url}"]
+    assert '"@type": "PodcastEpisode"' in content
+
+
+@pytest.mark.parametrize("noindex", [True, False])
+def test_blog_pages_follow_the_blog_robots_policy(client, site_blog, owner, noindex):
+    from cast.models import Post
+
+    site_blog.noindex = noindex
+    site_blog.save_revision().publish()
+    post = site_blog.add_child(instance=Post(title="Synthetic post", slug="synthetic-post", owner=owner))
+    pages = [
+        site_blog.url,
+        post.url,
+        reverse("cast:feed_detail", kwargs={"slug": site_blog.slug}),
+    ]
+
+    for url in pages:
+        robots = _meta(_get_vue(client, url), "name", "robots")
+        assert robots == (["noindex, nofollow"] if noindex else []), url
+
+
+@pytest.mark.parametrize("template_name", ["400.html", "403.html", "403_csrf.html", "404.html", "500.html"])
+def test_error_pages_are_never_indexed(site_blog, template_name):
+    from django.template.loader import render_to_string
+
+    site_blog.noindex = True
+    request = RequestFactory().get("/missing/")
+    for context in ({}, {"blog": site_blog}):
+        content = render_to_string(f"cast/{THEME}/{template_name}", context, request=request)
+        assert _meta(content, "name", "robots") == ["noindex, nofollow"]
