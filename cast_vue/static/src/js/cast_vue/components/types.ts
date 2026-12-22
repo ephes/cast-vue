@@ -59,6 +59,8 @@ export interface CommentSecurityData {
   security_hash: string;
 }
 
+export type RefreshCommentSecurity = () => Promise<CommentSecurityData | undefined>;
+
 export interface Post {
   id: number;
   title: string;

@@ -31,6 +31,7 @@
               data-csrf-token="{{ csrf_token }}" {# Used for posting comments #}
               data-blog-id="{{ blog.pk }}" {# Used for blog api detail url and posts endpoint child_of=blog.pk #}
               data-pagination-page-size="{{ blog.pagination_page_size }}" {# Used for pagination #}
+              data-api-limit-max="{% cast_vue_api_limit_max %}" {# Most posts per API request (WAGTAILAPI_LIMIT_MAX), empty without a cap #}
             {# Used for fetching posts #}
               data-wagtail-api-pages-url="{{ request.scheme }}://{{ request.get_host }}{{ blog.wagtail_api_pages_url }}"
             {# Used for fetching facet counts #}

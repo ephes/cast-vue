@@ -1,11 +1,13 @@
 import { afterEach, test, expect, vi } from 'vitest';
 import { enableAutoUnmount, mount, flushPromises } from '@vue/test-utils';
 import { createRouter, createMemoryHistory } from 'vue-router';
-const mocks = vi.hoisted(() => ({ fetchJson: vi.fn(), setSlugToId: vi.fn(), dateRangeEnabled: true }));
+const mocks = vi.hoisted(() => ({ fetchJson: vi.fn(), fetchBatch: vi.fn(), setSlugToId: vi.fn(), dateRangeEnabled: true, apiLimitMax: null as number | null }));
 vi.mock('@/stores/dataStore', () => ({ useDataStore: () => mocks }));
+vi.mock('@/helpers/fetchJson', () => ({ fetchJson: mocks.fetchBatch }));
 vi.mock('@/config', () => ({ default: {
   postListUrl: new URL('http://localhost/posts?child_of=1'),
   blogDetailUrl: new URL('http://localhost/blog'), apiFacetCountsUrl: new URL('http://localhost/facets'), paginationPageSize: 10,
+  get apiLimitMax() { return mocks.apiLimitMax; },
   get dateRangeEnabled() { return mocks.dateRangeEnabled; },
 } }));
 import LoadPostList from '@/components/LoadPostList.vue';
@@ -55,7 +57,7 @@ test('sort changes the post request while keeping the theme preview in the route
 
   expect(router.currentRoute.value.query).toEqual({ theme: 'vue', order: 'visible_date', page: '1' });
   let postUrl = mocks.fetchJson.mock.calls.at(-1)![0] as URL;
-  expect(postUrl.searchParams.get('order')).toBe('visible_date');
+  expect(postUrl.searchParams.get('order')).toBe('visible_date,id');
   // The API renders the post HTML with this theme, as in the preview.
   expect(postUrl.searchParams.get('theme')).toBe('vue');
 
@@ -63,7 +65,7 @@ test('sort changes the post request while keeping the theme preview in the route
   await flushPromises();
   expect(router.currentRoute.value.query).toEqual({ theme: 'vue' });
   postUrl = mocks.fetchJson.mock.calls.at(-1)![0] as URL;
-  expect(postUrl.searchParams.get('order')).toBe('-visible_date');
+  expect(postUrl.searchParams.get('order')).toBe('-visible_date,-id');
   expect(sort.element.value).toBe('');
 });
 
@@ -165,4 +167,51 @@ test('active chips remove their filter and Clear all resets the route', async ()
   await flushPromises();
   expect(router.currentRoute.value.query).toEqual({});
   expect(wrapper.find('[aria-label="Active filters"]').exists()).toBe(false);
+});
+
+test.each([
+  [1, 30, ['0:4', '4:4', '8:2']],
+  [2, 15, ['10:4', '14:1']],
+  [3, 21, ['20:4']],
+])('page %i of %i posts keeps every request within the API limit', async (page, total, batches) => {
+  mocks.apiLimitMax = 4;
+  try {
+    mocks.fetchJson.mockReset().mockImplementation(async (url: URL, _invalidate, signal, load) => (
+      url.pathname === '/posts' ? load(url, {}, signal) : {}
+    ));
+    mocks.fetchBatch.mockReset().mockImplementation(async (url: URL) => {
+      const offset = Number(url.searchParams.get('offset'));
+      const limit = Number(url.searchParams.get('limit'));
+      if (limit > 4) throw new Error('limit cannot be higher than 4');
+      const ids = Array.from({ length: Math.max(0, Math.min(limit, total - offset)) }, (_, index) => offset + index);
+      return { items: ids.map(id => ({ id, title: `Post ${id}`, meta: { slug: `post-${id}` } })), meta: { total_count: total } };
+    });
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: LoadPostList }] });
+    await router.push(`/?page=${page}`); await router.isReady();
+    const wrapper = mount(LoadPostList, { global: { plugins: [router], stubs: { PostList: true } } });
+    await flushPromises();
+
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    const requests = mocks.fetchBatch.mock.calls.map(call => call[0] as URL);
+    expect(new Set(requests.map(url => url.searchParams.get('order')))).toEqual(new Set(['-visible_date,-id']));
+    // The store sees one entry for the whole page.
+    expect(mocks.fetchJson.mock.calls.filter(call => call[0].pathname === '/posts')).toHaveLength(1);
+    expect(requests.map(url => `${url.searchParams.get('offset')}:${url.searchParams.get('limit')}`)).toEqual(batches);
+    const start = (page - 1) * 10;
+    expect(wrapper.getComponent(PostList).props('posts')?.items.map(item => item.id))
+      .toEqual(Array.from({ length: Math.min(10, total - start) }, (_, index) => start + index));
+  } finally {
+    mocks.apiLimitMax = null;
+  }
+});
+
+test.each([
+  ['', '-visible_date,-id'],
+  ['?order=visible_date', 'visible_date,id'],
+  ['?order=title', 'title,id'],
+  ['?order=-title', '-title,-id'],
+])('the list address "%s" sorts by %s', async (query, order) => {
+  await setupList(query);
+  const postUrl = mocks.fetchJson.mock.calls.map(call => call[0] as URL).find(url => url.pathname === '/posts');
+  expect(postUrl?.searchParams.get('order')).toBe(order);
 });

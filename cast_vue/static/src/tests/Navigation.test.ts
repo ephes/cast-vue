@@ -62,7 +62,8 @@ test('detail follows slug navigation, history and comment invalidation', async (
   expect(mocks.fetchJson).toHaveBeenCalledTimes(beforeRetiredEvent);
   await instance.handleCommentPosted(1);
   expect(mocks.fetchJson.mock.calls.at(-1)![1]).toBe(true);
-  expect(mocks.fetchJson.mock.calls.map(call => call[0].searchParams.get('slug'))).toEqual(['a', 'b', 'a', 'b', 'b']);
+  const details = mocks.fetchJson.mock.calls.map(call => call[0].searchParams).filter(params => params.has('fields'));
+  expect(details.map(params => params.get('slug'))).toEqual(['a', 'b', 'a', 'b', 'b']);
   wrapper.unmount();
 });
 

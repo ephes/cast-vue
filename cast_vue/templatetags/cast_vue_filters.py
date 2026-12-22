@@ -3,6 +3,7 @@ from urllib.parse import urlsplit
 
 from cast import appsettings
 from django import template
+from django.conf import settings
 from django.db.models import Count, Q
 from django.http import Http404
 from django.template import TemplateDoesNotExist
@@ -52,6 +53,16 @@ FOLLOW_LINKS = (
 def cast_vue_date_range_enabled() -> bool:
     """Use the same effective setting as django-cast's PostFilterset."""
     return "date" in appsettings.CAST_FILTERSET_FACETS
+
+
+@register.simple_tag
+def cast_vue_api_limit_max() -> str:
+    """Largest ``limit`` the Wagtail pages API accepts, or ``""`` when it has no cap.
+
+    Wagtail reads ``WAGTAILAPI_LIMIT_MAX`` with a default of 20; None or 0 lift the cap.
+    """
+    limit_max = getattr(settings, "WAGTAILAPI_LIMIT_MAX", 20)
+    return str(int(limit_max)) if limit_max else ""
 
 
 def safe_link(value, request, *, allow_mailto=False):

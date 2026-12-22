@@ -76,6 +76,7 @@ import SubscribeLinks from './SubscribeLinks.vue';
 import FollowLinks from './FollowLinks.vue';
 import PaginationButtons from './PaginationButtons.vue';
 import { useDataStore } from '../stores/dataStore';
+import { fetchJson } from '../helpers/fetchJson';
 import { setUrlSearchParams } from '../helpers/url';
 import { contentReadyToken, notifyContentReady, trackRenderedContent, withViewTransition } from '../helpers/viewTransitions';
 import { Form } from './types';
@@ -108,6 +109,8 @@ export default {
         const currentPage = ref(1);
         const coverUrl = config.subscribe?.coverUrl ?? '';
         const itemsPerPage = config.paginationPageSize;
+        // The API refuses a larger limit, so a longer page takes several requests.
+        const batchSize = Math.min(itemsPerPage, config.apiLimitMax ?? itemsPerPage);
         const dateRangeEnabled = config.dateRangeEnabled;
         const filterKeys = ['search', 'date_facets', 'category_facets', 'tag_facets', 'order'];
         if (dateRangeEnabled) filterKeys.push('date_after', 'date_before');
@@ -134,14 +137,46 @@ export default {
             wagtailApiUrl.searchParams.set('type', 'cast.Post');
             wagtailApiUrl.searchParams.set('fields', 'html_overview,html_detail,visible_date,podlove_players,cover_image_poster_url,cover_alt_text');
             wagtailApiUrl.searchParams.set('limit', itemsPerPage.toString());
-            wagtailApiUrl.searchParams.set('order', '-visible_date');
             wagtailApiUrl.searchParams.set('use_post_filter', 'true');
             const { page, ...filters } = query;
-            // Empty ordering uses the configured descending default.
-            if (!filters.order) delete filters.order;
+            // The id keeps posts with equal values in one order across requests.
+            const order = filters.order || '-visible_date';
+            filters.order = `${order},${order.startsWith('-') ? '-id' : 'id'}`;
             const params = { ...filters, offset: String((Number(page) - 1) * itemsPerPage) };
             setUrlSearchParams(wagtailApiUrl, params);
         };
+
+        const checkedPosts = (data: unknown) => {
+            const posts = data as PostsFromApi;
+            const count = posts.meta?.total_count;
+            if (!Array.isArray(posts.items) || !Number.isSafeInteger(count) || count < 0) {
+                throw new Error('Invalid post list response');
+            }
+            return posts;
+        };
+        // The store keeps the assembled page as one entry: batches from different
+        // times could repeat or skip posts.
+        const loadBatches = async (url: URL, init: RequestInit, signal?: AbortSignal): Promise<PostsFromApi> => {
+            const start = Number(url.searchParams.get('offset'));
+            const loadBatch = async (offset: number, limit: number) => {
+                const batchUrl = new URL(url.href);
+                batchUrl.searchParams.set('offset', String(offset));
+                batchUrl.searchParams.set('limit', String(limit));
+                return checkedPosts(await fetchJson(batchUrl, init, signal));
+            };
+            const first = await loadBatch(start, batchSize);
+            // The first batch gives the total, so a short last page needs no empty requests.
+            const end = Math.min(start + itemsPerPage, first.meta.total_count);
+            const rest: Promise<PostsFromApi>[] = [];
+            for (let offset = start + batchSize; offset < end; offset += batchSize) {
+                rest.push(loadBatch(offset, Math.min(batchSize, end - offset)));
+            }
+            const batches = await Promise.all(rest);
+            return { meta: first.meta, items: first.items.concat(...batches.map(batch => batch.items)) };
+        };
+        const fetchPosts = async (url: URL, invalidateCache: boolean, signal: AbortSignal) => checkedPosts(
+            await useDataStore().fetchJson(url, invalidateCache, signal, batchSize < itemsPerPage ? loadBatches : undefined),
+        );
 
         const fetchData = async (invalidateCache: boolean = false) => {
             const id = ++requestId;
@@ -159,20 +194,15 @@ export default {
                 const [blogResult, facetResult, posts] = await Promise.all([
                     dataStore.fetchJson(blogUrl, invalidateCache, owner.signal),
                     dataStore.fetchJson(facetUrl, invalidateCache, owner.signal).catch(() => null),
-                    dataStore.fetchJson(postUrl, invalidateCache, owner.signal),
+                    fetchPosts(postUrl, invalidateCache, owner.signal),
                 ]);
                 if (id !== requestId) return;
-                const meta = posts.meta;
-                const count = meta && typeof meta === 'object' && 'total_count' in meta ? meta.total_count : undefined;
-                if (!Array.isArray(posts.items) || typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0) {
-                    throw new Error('Invalid post list response');
-                }
-                dataStore.setSlugToId(posts as unknown as PostsFromApi);
+                dataStore.setSlugToId(posts);
                 blog.value = blogResult;
                 setBlogTitle(blogResult.title);
                 setPageTitle();
                 if (facetResult) facetCounts.value = (facetResult.facet_counts || {}) as FacetCounts;
-                postsFromApi.value = posts as unknown as PostsFromApi;
+                postsFromApi.value = posts;
                 hasLoaded.value = true;
             } catch (cause) {
                 if (id !== requestId) return;

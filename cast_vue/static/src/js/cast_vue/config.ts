@@ -62,6 +62,7 @@ function readConfiguration() {
     csrfToken = "",
     blogId = null,
     paginationPageSize = "5",
+    apiLimitMax = "",
     wagtailApiPagesUrl = "/",
     apiFacetCountsUrl = "/",
     postCommentUrl = "/",
@@ -112,6 +113,8 @@ function readConfiguration() {
     csrfToken,
     blogId: parsedBlogId,
     paginationPageSize: parsedPaginationPageSize,
+    // The most posts the API returns at once; null without a cap.
+    apiLimitMax: parseInt(apiLimitMax) || null,
     wagtailApiPagesUrl,
     apiFacetCountsUrl: parsedApiFacetCountsUrl,
     postCommentUrl: parsedPostCommentUrl,

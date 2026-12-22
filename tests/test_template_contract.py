@@ -185,13 +185,16 @@ def test_episode_with_audio_without_cover_keeps_a_summary_card(client, site_blog
     assert '"@type": "PodcastEpisode"' in content
 
 
-def test_episode_without_m4a_audio_gets_no_player_card(client, site_blog, owner, mp3_audio, cover):
-    """django-cast's player plays the M4A file; without one the card must not point to it."""
+def test_episode_without_a_named_stream_gets_no_player_card(client, site_blog, owner, mp3_audio, cover, monkeypatch):
+    """Up to 0.2.70 django-cast names no stream for an episode without an M4A file."""
     from cast.models import Episode
 
     episode = site_blog.add_child(
         instance=Episode(title="Synthetic episode", slug="synthetic-episode", owner=owner, podcast_audio=mp3_audio)
     )
+    get_context = Episode.get_context
+    without_stream = {"podcast_audio_url": "", "podcast_audio_mime_type": ""}
+    monkeypatch.setattr(Episode, "get_context", lambda *args, **kwargs: get_context(*args, **kwargs) | without_stream)
     episode.cover_image = cover
     episode.save_revision().publish()
     content = _get_vue(client, episode.url)
@@ -352,3 +355,13 @@ def test_subscribe_page_renders_without_the_newsletter_tag_library(client, site_
 
     assert "cv-feed-newsletter" not in content
     assert "<h2>Blog feeds</h2>" in content
+
+
+@pytest.mark.parametrize(("limit", "expected"), [(25, "25"), (None, ""), (0, "")])
+def test_api_limit_reaches_the_app(client, site_blog, settings, limit, expected):
+    settings.WAGTAILAPI_LIMIT_MAX = limit
+    assert f'data-api-limit-max="{expected}"' in _get_vue(client, site_blog.url)
+
+
+def test_api_limit_defaults_to_wagtails(client, site_blog):
+    assert 'data-api-limit-max="20"' in _get_vue(client, site_blog.url)

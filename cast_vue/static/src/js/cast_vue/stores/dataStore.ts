@@ -41,7 +41,11 @@ export const useDataStore = defineStore("main", {
     slugToPost: Object.create(null),
   }),
   actions: {
-    async fetchJson(url: URL, invalidateCache: boolean = false, signal?: AbortSignal): Promise<Record<string, unknown>> {
+    // `load` replaces the single request, for example to assemble one entry from several.
+    async fetchJson(
+      url: URL, invalidateCache: boolean = false, signal?: AbortSignal,
+      load: (url: URL, init: RequestInit, signal?: AbortSignal) => Promise<any> = fetchJson,
+    ): Promise<Record<string, unknown>> {
       throwIfAborted(signal);
       // Check if the URL is in the cache.
       const urlStr = url.toString();
@@ -56,7 +60,7 @@ export const useDataStore = defineStore("main", {
       requests.set(urlStr, generation);
       // Fetch the JSON if it's not in the cache.
       try {
-        const data = await fetchJson(url, {}, signal);
+        const data = await load(url, {}, signal);
 
         throwIfAborted(signal);
         // Store the result in the cache.

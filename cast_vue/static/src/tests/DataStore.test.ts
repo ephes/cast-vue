@@ -25,6 +25,17 @@ test('an older load cannot overwrite a completed invalidating refresh', async ()
   expect(fetch).toHaveBeenCalledTimes(2);
 });
 
+test('an entry assembled from several requests is cached or loaded as a whole', async () => {
+  const load = vi.fn().mockResolvedValueOnce({ items: [1, 2] }).mockRejectedValueOnce(new Error('second batch failed'));
+  const store = useDataStore();
+  const url = new URL('http://localhost/posts?offset=0&limit=2');
+  await store.fetchJson(url, false, undefined, load);
+  expect(await store.fetchJson(url, false, undefined, load)).toEqual({ items: [1, 2] });
+  expect(load).toHaveBeenCalledTimes(1);
+  await expect(store.fetchJson(url, true, undefined, load)).rejects.toThrow('second batch failed');
+  expect(await store.fetchJson(url, false, undefined, load)).toEqual({ items: [1, 2] });
+});
+
 test('JSON and slug caches evict oldest entries while callers retain visible values', async () => {
   const fetch = vi.fn(async (url: URL) => new Response(JSON.stringify({ title: url.search })));
   vi.stubGlobal('fetch', fetch);

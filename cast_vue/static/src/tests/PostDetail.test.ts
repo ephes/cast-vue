@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => {
   const fetchJson = vi.fn();
   return {
     fetchJson,
+    fetchUncached: vi.fn(),
     dataStore: {
       slugToPost: {},
       fetchJson,
@@ -15,6 +16,7 @@ const mocks = vi.hoisted(() => {
 vi.mock("@/config", () => ({
   default: {
     pageType: "cast.Episode",
+    postSlug: "test-episode",
     postListUrl: new URL("http://localhost:8000/api/v2/pages/?child_of=1"),
   },
 }));
@@ -30,6 +32,8 @@ vi.mock("vue-router", () => ({
 vi.mock("@/stores/dataStore", () => ({
   useDataStore: () => mocks.dataStore,
 }));
+
+vi.mock("@/helpers/fetchJson", () => ({ fetchJson: mocks.fetchUncached }));
 
 import PostDetail from "@/components/PostDetail.vue";
 
@@ -88,9 +92,13 @@ describe("PostDetail.vue", () => {
     expect(url.searchParams.get("render_for_feed")).toBe("false");
   });
 
-  test("looks up the page type first when none is known, so an episode is read as an episode", async () => {
-    const config = (await import("@/config")).default as { pageType: string };
-    config.pageType = "";
+  test.each([
+    ["the session started on the list", { pageType: "", postSlug: "" }],
+    ["the page was loaded for another post", { pageType: "cast.Post", postSlug: "written-post" }],
+  ])("looks up the page type first when %s, so an episode is read as an episode", async (_label, page) => {
+    const config = (await import("@/config")).default as { pageType: string; postSlug: string };
+    const { pageType, postSlug } = config;
+    Object.assign(config, page);
     mocks.fetchJson.mockImplementation(async (url: URL) => ({ items: [url.searchParams.get("fields") ? apiPost : { id: 1, title: "Test Episode", meta: { type: "cast.Episode", slug: "test-episode" } }] }));
     try {
       mount(PostDetail, { global: { stubs: { PreviewLink: { template: "<a><slot /></a>" }, "post-item": { template: "<article></article>", props: ["post", "detail"] } } } });
@@ -102,7 +110,21 @@ describe("PostDetail.vue", () => {
       expect(detail.searchParams.get("type")).toBe("cast.Episode");
       expect(detail.searchParams.get("fields")).toContain("comments_security_data");
     } finally {
-      config.pageType = "cast.Episode";
+      Object.assign(config, { pageType, postSlug });
     }
+  });
+
+  test("gives the comments a new signature of the displayed post without reloading it", async () => {
+    const wrapper = mount(PostDetail, { global: { stubs: { PreviewLink: { template: "<a><slot /></a>" }, "post-item": { name: "post-item", template: "<article></article>", props: ["post", "detail", "refreshSecurity"] } } } });
+    await flushPromises();
+    const fresh = { ...apiPost.comments_security_data, timestamp: "7300", security_hash: "fresh" };
+    mocks.fetchUncached.mockResolvedValue({ items: [{ ...apiPost, title: "Changed", comments_security_data: fresh }] });
+    const item = wrapper.getComponent({ name: "post-item" });
+
+    expect(await item.props("refreshSecurity")()).toEqual(fresh);
+    // The answer never reaches the shared store, not even after leaving the post.
+    expect(mocks.fetchJson).toHaveBeenCalledTimes(1);
+    expect((mocks.fetchUncached.mock.calls[0][0] as URL).href).toBe((mocks.fetchJson.mock.calls[0][0] as URL).href);
+    expect(item.props("post").title).toBe("Test Episode");
   });
 });

@@ -19,7 +19,7 @@
         <strong>Post not found.</strong>
         <span>It may have been moved or unpublished.</span>
       </div>
-      <post-item v-if="post" :post="post" :detail="true" @comment-posted="handleCommentPosted">
+      <post-item v-if="post" :post="post" :detail="true" :refresh-security="refreshSecurity" @comment-posted="handleCommentPosted">
         <template v-if="post.meta.type === 'cast.Episode'" #after-player>
           <subscribe-links episode :blog-title="blogTitle" />
         </template>
@@ -38,7 +38,8 @@ import PreviewLink from './PreviewLink.vue';
 import CvIcon from './CvIcon.vue';
 import { blogTitle, setPageTitle } from '../helpers/site';
 import { useDataStore } from '../stores/dataStore';
-import { Post, PostsFromApi } from './types';
+import { fetchJson } from '../helpers/fetchJson';
+import { CommentSecurityData, Post, PostsFromApi } from './types';
 import { ref, watch, nextTick, onBeforeUnmount } from 'vue';
 import { contentReadyToken, notifyContentReady, trackRenderedContent } from '../helpers/viewTransitions';
 
@@ -71,6 +72,7 @@ export default {
     let requestOwner: AbortController | undefined;
     onBeforeUnmount(() => { requestId += 1; requestOwner?.abort(); });
     let currentSlug: string | undefined;
+    let loadedDetailUrl: URL | undefined;
     const fetchPostFromAPI = async (invalidateCache: boolean = false) => {
       const id = ++requestId;
       requestOwner?.abort();
@@ -86,7 +88,9 @@ export default {
       // the page id instead of the slug and and either modify the API
       // to accept slugs or do a second request to get the page id. :/
       const postDetailUrl = new URL(wagtailApiUrl.href);
-      let pageType = config.pageType;
+      // The page names the type of its own post only. Any other post may have a
+      // different one, which decides on its audio and its comment target.
+      let pageType = postSlug === config.postSlug ? config.pageType : "";
       if (postSlug in dataStore.slugToPost) {
         // FIXME we could also just use the post detail url?
         pageType = dataStore.slugToPost[postSlug].meta.type;
@@ -97,9 +101,9 @@ export default {
 
       try {
         if (!pageType) {
-          // The page type is unknown (a session started on the list, slug not
-          // among the recently listed posts): ask which type the post has, so an
-          // episode is read as an episode (its audio, its comment target).
+          // The type is unknown (not the page's own post, slug not among the
+          // recently listed posts): ask which type the post has, so an episode
+          // is read as an episode (its audio, its comment target).
           const lookupUrl = new URL(wagtailApiUrl.href);
           lookupUrl.searchParams.set("type", "cast.Post");
           lookupUrl.searchParams.set("slug", postSlug);
@@ -118,6 +122,7 @@ export default {
           throw new Error('Invalid post');
         }
         post.value = item || null;
+        loadedDetailUrl = postDetailUrl;
         if (item) setPageTitle(item.title);
       } catch (cause) {
         if (id === requestId) {
@@ -134,8 +139,16 @@ export default {
       }
     }
 
+    // A new comment signature for the displayed post. It bypasses the store: an
+    // answer after leaving the post must not reach the shared cache.
+    const refreshSecurity = async (): Promise<CommentSecurityData | undefined> => {
+      if (!loadedDetailUrl) return undefined;
+      const posts = await fetchJson(loadedDetailUrl) as PostsFromApi;
+      return posts.items?.[0]?.comments_security_data;
+    };
+
     watch(() => route.params.slug, () => trackRenderedContent(fetchPostFromAPI()), { immediate: true });
-    return { dataStore, isLoading, error, post, visibleDate: visibleDateStr, fetchPostFromAPI, blogTitle };
+    return { dataStore, isLoading, error, post, visibleDate: visibleDateStr, fetchPostFromAPI, refreshSecurity, blogTitle };
   },
 }
 </script>

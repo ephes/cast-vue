@@ -24,11 +24,28 @@ import { defineComponent, PropType, ref, computed, watch, onBeforeUnmount, provi
 import CommentItem from './CommentItem.vue';
 import { buildCommentTree, commentTreeKey } from '../helpers/commentTree';
 import CommentForm from './CommentForm.vue';
-import { Comment, CommentMeta, CommentFormData, CommentInputData, CommentResponse } from './types';
+import { Comment, CommentMeta, CommentFormData, CommentInputData, CommentResponse, RefreshCommentSecurity } from './types';
 
 export const HELD_NOTICE = "Thank you. Your comment appears once it has been approved.";
 // Staff-only `is_moderated` is also true for a comment the spam filter removed, so it promises no approval.
 export const NOT_PUBLIC_NOTICE = "Your comment was saved but is not public.";
+
+// Django accepts a comment signature for two hours; renew it well before that.
+const SECURITY_MAX_AGE_SECONDS = 60 * 60;
+
+/** The comment target, with a new signature when the one from loading the post is old. */
+const withFreshSecurity = async (target: CommentMeta, refresh: RefreshCommentSecurity): Promise<CommentMeta> => {
+    try {
+        const fresh = await refresh();
+        // Only a signature for the same post may replace the one of this submission.
+        if (fresh && fresh.content_type === target.content_type && String(fresh.object_pk) === String(target.object_pk)) {
+            return { ...target, timestamp: fresh.timestamp, security_hash: fresh.security_hash };
+        }
+    } catch {
+        // Send with the signature at hand; the server decides.
+    }
+    return target;
+};
 
 export default defineComponent({
     components: {
@@ -43,6 +60,10 @@ export default defineComponent({
         commentMeta: {
             type: Object as PropType<CommentMeta>,
             required: true,
+        },
+        refreshSecurity: {
+            type: Function as PropType<RefreshCommentSecurity>,
+            default: undefined,
         },
     },
     setup(props, context) {
@@ -78,31 +99,40 @@ export default defineComponent({
                 complete(commentError.value);
                 return;
             }
-            const newComment: CommentFormData = {
-                content_type: target.content_type,
-                object_pk: target.object_pk,
-                comment: comment.comment,
-                name: comment.name,
-                email: comment.email,
-                title: comment.title,
-                security_hash: target.security_hash,
-                timestamp: target.timestamp,
-                parent: comment.parent ?? "",
-            }
-            const newCommentData = new URLSearchParams();
-            Object.keys(newComment).forEach(key => newCommentData.append(key, newComment[key]));
+            const send = (security: CommentMeta) => {
+                const newComment: CommentFormData = {
+                    content_type: target.content_type,
+                    object_pk: target.object_pk,
+                    comment: comment.comment,
+                    name: comment.name,
+                    email: comment.email,
+                    title: comment.title,
+                    security_hash: security.security_hash,
+                    timestamp: security.timestamp,
+                    parent: comment.parent ?? "",
+                }
+                const newCommentData = new URLSearchParams();
+                Object.keys(newComment).forEach(key => newCommentData.append(key, newComment[key]));
 
-            fetch(destination, {
-                redirect: "error",
-                credentials: "same-origin",
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/x-www-form-urlencoded",
-                    "X-CSRFToken": target.csrfToken,
-                    "X-Requested-With": "XMLHttpRequest",
-                },
-                body: newCommentData
-            })
+                return fetch(destination, {
+                    redirect: "error",
+                    credentials: "same-origin",
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded",
+                        "X-CSRFToken": target.csrfToken,
+                        "X-Requested-With": "XMLHttpRequest",
+                    },
+                    body: newCommentData
+                });
+            };
+
+            const age = Date.now() / 1000 - Number(target.timestamp);
+            const isOld = !Number.isFinite(age) || age > SECURITY_MAX_AGE_SECONDS;
+            const response = isOld && props.refreshSecurity
+                ? withFreshSecurity(target, props.refreshSecurity).then(send)
+                : send(target);
+            response
             .then(response => {
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 return response.json() as Promise<CommentResponse>

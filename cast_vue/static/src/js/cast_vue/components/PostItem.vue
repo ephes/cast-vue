@@ -75,6 +75,7 @@
       <comment-list
         :comments="post.comments"
         :commentMeta="commentMeta"
+        :refresh-security="refreshSecurity"
         @comment-posted="handleCommentPosted">
       </comment-list>
     </section>
@@ -125,7 +126,8 @@
 
 <script lang="ts">
 import config from '../config';
-import { Post, ModalImage, ModalSource, CommentMeta, ArticleData } from "./types";
+import type { PropType } from "vue";
+import { Post, ModalImage, ModalSource, CommentMeta, ArticleData, RefreshCommentSecurity } from "./types";
 import CommentList from "./CommentList.vue";
 import { resolveHttpUrl } from "../player/episode";
 import AudioPlayer from "./AudioPlayer.vue";
@@ -163,6 +165,10 @@ export default {
     detail: {
       type: Boolean,
       default: false,
+    },
+    refreshSecurity: {
+      type: Function as PropType<RefreshCommentSecurity>,
+      default: undefined,
     },
   },
   data() {

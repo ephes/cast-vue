@@ -1,12 +1,12 @@
 {% extends "./post.html" %}
 
 {% block social_meta %}
-  {# The player card needs django-cast's player, which plays the M4A file (podcast_audio_url). #}
+  {# podcast_audio_url is the stream django-cast's player starts with. Releases without podcast_audio_mime_type only name M4A files. #}
   {% if episode.podcast_audio and social_cover_image_url and podcast_audio_url %}
     {% include "cast/includes/post_social_meta.html" with twitter_card="player" structured_data_type="PodcastEpisode" %}
     <meta name="twitter:player" content="{{ player_url }}">
     <meta name="twitter:player:stream" content="{{ podcast_audio_url }}">
-    <meta name="twitter:player:stream:content_type" content="audio/mp4">
+    <meta name="twitter:player:stream:content_type" content="{{ podcast_audio_mime_type|default:"audio/mp4" }}">
     <meta name="twitter:player:width" content="480">
     <meta name="twitter:player:height" content="240">
   {% elif episode.podcast_audio %}

@@ -149,12 +149,11 @@ Post and episode pages carry a canonical link and the Open Graph and Twitter
 tags of django-cast's `cast/includes/post_social_meta.html`, plus JSON-LD
 (`BlogPosting`, or `PodcastEpisode` for episodes). An episode with podcast
 audio and a cover image (its own or the blog's) gets a Twitter player card
-(`twitter:card=player`) with django-cast's player URL and the stream, when the
-audio has an M4A file. Every episode with M4A audio names it as `og:audio`.
-Otherwise the card is `summary_large_image` with a cover and `summary` without
-one. The M4A condition keeps the card working on django-cast 0.2.67, whose
-player plays only the M4A file; from 0.2.70 on the player also plays other
-formats, but the theme still supports 0.2.67.
+(`twitter:card=player`) with django-cast's player URL and the stream with its
+media type, when django-cast names a stream (`podcast_audio_url`), which then
+also appears as `og:audio`. Otherwise the card is `summary_large_image` with a
+cover and `summary` without one. Up to 0.2.70 django-cast names only an M4A
+file; from 0.2.71 on an episode with only an MP3 has a stream as well.
 
 `post.html` adds these tags to the `meta` block and offers two inner blocks:
 `canonical` and `social_meta`. A site template that extends the theme's
@@ -467,6 +466,9 @@ npx npm-check-updates -u
 ### Comments and filtering
 
 Comment submissions retain their draft until the server confirms persistence.
+The signature that lets a comment through is valid for two hours; when the page
+has been open for more than one, the form gets a new one for the same post
+before it sends, so a comment written after a long episode is still accepted.
 Validation, moderation and transport failures appear beside the form so readers
 can correct or retry it. Pending forms disable duplicate submission, including replies.
 A comment that the site holds for approval is saved but not listed yet. When
@@ -482,9 +484,15 @@ Applying a filter resets the displayed page, route and post API offset to the
 first page. The facet catalog is loaded from the existing facet endpoint with
 no filter or pagination arguments.
 
+The list uses the blog's page size. If the Wagtail API caps requests below it
+(`WAGTAILAPI_LIMIT_MAX`, 20 by default), the page is assembled from several
+smaller requests and cached as one entry. Posts of the same date are ordered by
+their id, so consecutive requests do not overlap.
+
 The blog list follows filter and page query changes, including browser Back and
 Forward, updating its form and API requests together. Detail pages reload when
-the slug changes in the same mounted view; comment persistence still refreshes
+the slug changes in the same mounted view, and ask the API for the page type
+unless the page was loaded for that post or a list has shown it; comment persistence still refreshes
 the current detail from the server.
 
 Only the latest list request may publish its blog, facets, posts or transition
