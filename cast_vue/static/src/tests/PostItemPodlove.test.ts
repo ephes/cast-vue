@@ -210,4 +210,34 @@ describe("PostItem.vue players, cover and image viewer", () => {
     expect(document.activeElement).toBe(thumbnail.element);
     expect(document.documentElement.style.overflow).toBe("");
   });
+
+  // Like django-cast, which gives an image that appears twice the neighbours of its last place.
+  const galleryOf = (...ids: number[]) => `<div class="cast-gallery-container">${ids.map((id) => {
+    const last = ids.lastIndexOf(id);
+    const link = (at: number) => (ids[at] === undefined ? "" : `gallery-${ids[at]}`);
+    return `<picture><img id="gallery-image-${id}" alt="Image ${id}" src="/${id}.jpg" data-fullsrc="/full-${id}.jpg"
+      data-prev="${link(last - 1)}" data-next="${link(last + 1)}"></picture>`;
+  }).join("")}</div>`;
+
+  test.each([
+    ["buttons", "another gallery has the same image", [5, 1, 6]],
+    ["keyboard", "another gallery has the same image", [5, 1, 6]],
+    ["buttons", "an image appears twice in it", [5, 6, 5]],
+    ["keyboard", "an image appears twice in it", [5, 6, 5]],
+  ])("the image viewer (%s) stays in the opened gallery when %s", async (control, _case, ids) => {
+    const wrapper = mountPost(true, { html_detail: galleryOf(1, 2) + galleryOf(...ids) + galleryOf(7, 5) });
+    const shown = () => wrapper.get("#modal-image").attributes("src");
+    const step = async (direction: "Next" | "Previous") => {
+      if (control === "buttons") await wrapper.get(`[aria-label="${direction} image"]`).trigger("click");
+      else window.dispatchEvent(new KeyboardEvent("keydown", { key: direction === "Next" ? "ArrowRight" : "ArrowLeft" }));
+      await wrapper.vm.$nextTick();
+      return shown();
+    };
+    const full = ids.map((id) => `/full-${id}.jpg`);
+    await wrapper.findAll(".cast-gallery-container")[1].get("img").trigger("click");
+    expect([shown(), await step("Next"), await step("Next")]).toEqual(full);
+    expect(wrapper.find('[aria-label="Next image"]').exists()).toBe(false);
+    expect([shown(), await step("Previous"), await step("Previous")]).toEqual([...full].reverse());
+    expect(wrapper.find('[aria-label="Previous image"]').exists()).toBe(false);
+  });
 });

@@ -103,8 +103,6 @@ export interface ModalImage {
   sizes: string;
   height: string;
   width: string;
-  next: string;
-  prev: string;
 }
 
 export interface Form {

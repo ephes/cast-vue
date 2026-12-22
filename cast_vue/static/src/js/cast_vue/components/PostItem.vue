@@ -94,10 +94,10 @@
       <button type="button" class="cv-lightbox__button cv-lightbox__button--close" aria-label="Close image viewer" @click.stop="closeModal">
         <cv-icon name="close" />
       </button>
-      <button v-if="modalImage.prev" type="button" class="cv-lightbox__button cv-lightbox__button--prev" aria-label="Previous image" @click.stop="showNeighbour('prev')">
+      <button v-if="neighbours.prev" type="button" class="cv-lightbox__button cv-lightbox__button--prev" aria-label="Previous image" @click.stop="showNeighbour('prev')">
         <cv-icon name="left" />
       </button>
-      <button v-if="modalImage.next" type="button" class="cv-lightbox__button cv-lightbox__button--next" aria-label="Next image" @click.stop="showNeighbour('next')">
+      <button v-if="neighbours.next" type="button" class="cv-lightbox__button cv-lightbox__button--next" aria-label="Next image" @click.stop="showNeighbour('next')">
         <cv-icon name="right" />
       </button>
       <picture>
@@ -113,8 +113,6 @@
           :src="modalImage.src"
           :srcset="modalImage.srcset"
           :sizes="modalImage.sizes"
-          :next="modalImage.next"
-          :prev="modalImage.prev"
           :alt="modalImage.alt || 'Full-sized image'"
           title="Open the full-sized image in a new tab"
         />
@@ -176,6 +174,8 @@ export default {
       isModalOpen: false,
       modalImage: {} as ModalImage,
       modalSource: {} as ModalSource,
+      // Thumbnails before and after the displayed image in its gallery.
+      neighbours: {} as { prev?: HTMLImageElement; next?: HTMLImageElement },
       // Thumbnail that opened the viewer; focus returns to it on close.
       modalOpener: null as HTMLElement | null,
     };
@@ -222,9 +222,7 @@ export default {
       document.documentElement.style.overflow = locked ? "hidden" : "";
     },
     showNeighbour(direction: "prev" | "next") {
-      const target = this.modalImage[direction];
-      if (!target) return;
-      const image = document.getElementById("gallery-image-" + target.split("-")[1]) as HTMLImageElement | null;
+      const image = this.neighbours[direction];
       if (!image) return;
       this.setModalFromImage(image);
       // At either end the pressed button disappears: keep the focus in the dialog.
@@ -245,6 +243,12 @@ export default {
     setModalFromImage(clickedEl: HTMLImageElement) {
       const picture = clickedEl.parentNode as HTMLPictureElement;
       const source = picture.querySelector('source');
+      // By position in the gallery: the same image can appear in several galleries
+      // or more than once in one, so neither its id nor data-prev/data-next tell.
+      const gallery = clickedEl.closest<HTMLElement>(".cast-gallery-container") ?? (this.$refs.body as HTMLElement);
+      const thumbnails = Array.from(gallery.querySelectorAll<HTMLImageElement>('img[id^="gallery-image"]'));
+      const index = thumbnails.indexOf(clickedEl);
+      this.neighbours = { prev: thumbnails[index - 1], next: thumbnails[index + 1] };
       // An image may lack some modal attributes: never keep the previous image's values.
       this.modalImage = {} as ModalImage;
       this.modalSource = {} as ModalSource;
@@ -265,8 +269,6 @@ export default {
 
       const imgAttributes = [
         { attr: "alt", prop: "alt" },
-        { attr: "data-prev", prop: "prev" },
-        { attr: "data-next", prop: "next" },
         { attr: "data-fullsrc", prop: "src" },
         { attr: "data-modal-srcset", prop: "srcset" },
         { attr: "data-modal-sizes", prop: "sizes" },
@@ -276,9 +278,8 @@ export default {
 
       for (const { attr, prop } of imgAttributes) {
         const value = clickedEl.getAttribute(attr);
-        const isPrevNext = attr === "data-prev" || attr === "data-next";
-        if (value || isPrevNext) {
-          this.modalImage[prop as keyof ModalImage] = value ?? "";
+        if (value) {
+          this.modalImage[prop as keyof ModalImage] = value;
         }
       }
       if (!this.isModalOpen) {
@@ -301,27 +302,10 @@ export default {
       if (event.key === "Escape") {
         this.closeModal();
       } else if (event.key === "ArrowLeft") {
-        if (!this.isModalOpen || !this.modalImage.prev) {
-          return;
-        }
-        const imageId = this.modalImage.prev.split("-")[1]
-        const prevImage = document.getElementById("gallery-image-" + imageId) as HTMLImageElement;
-        if (!prevImage) {
-          return;
-        }
-        this.setModalFromImage(prevImage);
+        this.showNeighbour("prev");
       } else if (event.key === "ArrowRight") {
-        if (!this.isModalOpen || !this.modalImage.next) {
-          return;
-        }
-        const imageId = this.modalImage.next.split("-")[1]
-        const nextImage = document.getElementById("gallery-image-" + imageId) as HTMLImageElement;
-        if (!nextImage) {
-          return;
-        }
-        this.setModalFromImage(nextImage);
+        this.showNeighbour("next");
       }
-
     },
     handleModalClick(e: Event) {
       if (!e.target) {

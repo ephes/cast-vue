@@ -40,6 +40,12 @@ def test_theme_contract_check_reports_nothing_for_the_theme():
     assert warnings == []
 
 
+def test_theme_ships_no_htmx_paging_fragment():
+    # The app pages by itself. Without the fragment django-cast sends a tab still
+    # showing another theme to the full page (HX-Redirect).
+    assert not (THEME_DIR / "_list_of_posts_and_paging_controls.html").exists()
+
+
 @pytest.fixture
 def vue_request(db):
     site = Site.objects.get(is_default_site=True)

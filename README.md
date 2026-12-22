@@ -265,9 +265,11 @@ reduced motion get instant updates, and browsers without the API navigate as
 before. Back and Forward restore the saved scroll position after the destination
 has rendered, even when it takes longer than the animation timeout.
 
-The server-rendered `pagination.html` and `_list_of_posts_and_paging_controls.html`
-keep their htmx transition markup: they are part of django-cast's theme template
-contract, even though the single-page app does not render them.
+The server-rendered `pagination.html` keeps its htmx transition markup: it is
+part of django-cast's theme template contract, even though the single-page app
+does not render it. The theme ships no `_list_of_posts_and_paging_controls.html`.
+A tab opened before the visitor switched to this theme can still request that
+fragment; django-cast 0.2.71 or newer then opens the list page in this theme.
 
 ## Development
 
