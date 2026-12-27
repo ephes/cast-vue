@@ -1,4 +1,5 @@
 import type { Facet, FacetCounts, Form } from '../components/types';
+import { t } from './texts';
 
 export const TOP_FACETS = 8;
 export const FACET_SEARCH_LIMIT = 20;
@@ -98,21 +99,21 @@ export function facetName(facets: Facet[], slug: string): string {
 }
 
 export function orderLabel(order: string): string {
-  return order === 'visible_date' ? 'Oldest first' : `Order: ${order}`;
+  return order === 'visible_date' ? t('Oldest first') : t('Order: %(order)s', { order });
 }
 
 export function filterChips(form: Form, facets: FacetCounts, locale?: string) {
   const chips: { label: string; clear: Partial<Form> }[] = [];
-  if (form.search) chips.push({ label: `Search: ${form.search}`, clear: { search: '' } });
+  if (form.search) chips.push({ label: t('Search: %(query)s', { query: form.search }), clear: { search: '' } });
   if (form.category_facets) {
     chips.push({
-      label: `Category: ${facetName(facets.category_facets ?? [], form.category_facets)}`,
+      label: t('Category: %(name)s', { name: facetName(facets.category_facets ?? [], form.category_facets) }),
       clear: { category_facets: '' },
     });
   }
   if (form.tag_facets) {
     chips.push({
-      label: `Tag: ${facetName(facets.tag_facets ?? [], form.tag_facets)}`,
+      label: t('Tag: %(name)s', { name: facetName(facets.tag_facets ?? [], form.tag_facets) }),
       clear: { tag_facets: '' },
     });
   }
@@ -121,8 +122,8 @@ export function filterChips(form: Form, facets: FacetCounts, locale?: string) {
   }
   if (form.date_after || form.date_before) {
     const label = rangeYear(form) || (form.date_after && form.date_before
-      ? `${form.date_after} to ${form.date_before}`
-      : form.date_after ? `From ${form.date_after}` : `Until ${form.date_before}`);
+      ? t('%(from)s to %(until)s', { from: form.date_after, until: form.date_before })
+      : form.date_after ? t('From %(date)s', { date: form.date_after }) : t('Until %(date)s', { date: form.date_before }));
     chips.push({ label, clear: { date_after: '', date_before: '' } });
   }
   if (form.order && form.order !== '-visible_date') {

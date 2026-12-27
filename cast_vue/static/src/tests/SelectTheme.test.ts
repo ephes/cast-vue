@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import SelectTheme from '@/components/SelectTheme.vue';
+import { loadTexts } from '@/helpers/texts';
 
 const fetchJson = vi.hoisted(() => vi.fn());
 vi.mock('@/stores/dataStore', () => ({ useDataStore: () => ({ fetchJson }) }));
@@ -81,4 +82,31 @@ test('keeps focus on the select while pending and restores the rendered choice o
   expect(select.element.value).toBe('vue');
   expect(select.attributes('aria-disabled')).toBe('false');
   expect(document.activeElement).toBe(select.element);
+});
+
+test.each([
+  [{}, 'Das Theme konnte nicht gewechselt werden.'],
+  [{ error: 'Unavailable' }, 'Das Theme konnte nicht gewechselt werden: Unavailable'],
+])('explains a refused change in the language of the page', async (answer, expected) => {
+  const script = document.createElement('script');
+  script.id = 'cast-vue-texts';
+  script.type = 'application/json';
+  script.textContent = JSON.stringify({
+    'The theme could not be changed.': 'Das Theme konnte nicht gewechselt werden.',
+    'The theme could not be changed: %(reason)s': 'Das Theme konnte nicht gewechselt werden: %(reason)s',
+  });
+  document.head.append(script);
+  loadTexts();
+  try {
+    fetchJson.mockResolvedValueOnce({ items: [bootstrap, vue] });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(answer, { status: 403 })));
+    const wrapper = mount(SelectTheme);
+    await flushPromises();
+    await wrapper.get('select').setValue('bootstrap5');
+    await flushPromises();
+    expect(wrapper.get('[role="alert"]').text()).toBe(expected);
+  } finally {
+    script.remove();
+    loadTexts();
+  }
 });

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- German pages are German throughout: the theme ships a German catalog for its templates and for the Vue app, which receives its translations as JSON from `{% cast_vue_texts %}` in `base.html`. The texts of English pages stay as they were. Sites with their own copy of `base.html` need to add the tag and, without Django's i18n context processor, `{% get_current_language as LANGUAGE_CODE %}`; tests that assert English theme texts on German pages need the German wording. `just messages` updates the catalog, `just check-messages` checks it (README, "Languages").
+- `<html lang>` names the active language also on sites without Django's i18n context processor. Before, it always said `en` there.
+- Development tooling: Vite 7.3.8 and parse5 8.1.1 fix GHSA-p4f5-76q4-ffq7 and GHSA-wp8c-jm64-5g84.
 - Previous and Next in the image viewer stay in the opened gallery when an image appears in several galleries of the page or more than once in one. Before, the viewer continued at the first place of that image.
 - Remove the template `_list_of_posts_and_paging_controls.html`, which failed with a server error when a tab opened in another theme requested it. With django-cast 0.2.71+, paging in such a tab now opens the list page in this theme.
 - An episode no longer appears without its player and comments, and a written post no longer as "Post not found", when the page had been loaded for another post (for example after a reload followed by Back). The page's own type was used for every post no list had shown. Comments written on such an episode were saved for the wrong object type.

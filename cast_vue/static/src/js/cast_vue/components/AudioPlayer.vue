@@ -4,7 +4,7 @@
     <button
       type="button"
       class="cv-player__compact-button"
-      :aria-label="`${playing ? 'Pause' : 'Play'} ${title || 'episode'}`"
+      :aria-label="compactAction"
       @pointerenter="prefetch"
       @focus="prefetch"
       @click="onToggle"
@@ -27,14 +27,14 @@
     ref="root"
     class="cv-player cv-player--full"
     :class="{ 'is-current': current }"
-    :aria-label="`Audio player${title ? ': ' + title : ''}`"
+    :aria-label="title ? t('Audio player: %(title)s', { title }) : t('Audio player')"
     @keydown="onKeydown"
   >
     <div class="cv-player__transport">
       <button
         type="button"
         class="cv-player__play"
-        :aria-label="playing ? 'Pause' : 'Play'"
+        :aria-label="playing ? t('Pause') : t('Play')"
         :aria-keyshortcuts="'K'"
         @click="onToggle"
       >
@@ -42,10 +42,10 @@
         <cv-icon v-else :name="playing ? 'pause' : 'play'" />
       </button>
       <div class="cv-player__skips">
-        <button type="button" class="cv-icon-button cv-player__skip" aria-label="Back 15 seconds" @click="skipBy(-15)">
+        <button type="button" class="cv-icon-button cv-player__skip" :aria-label="t('Back 15 seconds')" @click="skipBy(-15)">
           <cv-icon name="back" /><span aria-hidden="true">15</span>
         </button>
-        <button type="button" class="cv-icon-button cv-player__skip" aria-label="Forward 30 seconds" @click="skipBy(30)">
+        <button type="button" class="cv-icon-button cv-player__skip" :aria-label="t('Forward 30 seconds')" @click="skipBy(30)">
           <cv-icon name="forward" /><span aria-hidden="true">30</span>
         </button>
       </div>
@@ -59,8 +59,8 @@
             step="1"
             :value="Math.floor(shownTime)"
             :disabled="duration <= 0"
-            aria-label="Seek"
-            :aria-valuetext="`${spoken(shownTime)} of ${spoken(duration)}`"
+            :aria-label="t('Seek')"
+            :aria-valuetext="t('%(time)s of %(duration)s', { time: spoken(shownTime), duration: spoken(duration) })"
             @input="onScrub"
             @change="onScrubCommit"
           />
@@ -76,7 +76,7 @@
       </div>
       <div class="cv-player__options">
         <label class="cv-player__rate">
-          <span class="cv-sr-only">Playback speed</span>
+          <span class="cv-sr-only">{{ t('Playback speed') }}</span>
           <select :value="player.rate" @change="onRate">
             <option v-for="rate in rates" :key="rate" :value="rate">{{ rate }}×</option>
           </select>
@@ -84,7 +84,7 @@
         <button
           type="button"
           class="cv-icon-button"
-          :aria-label="player.muted ? 'Unmute' : 'Mute'"
+          :aria-label="player.muted ? t('Unmute') : t('Mute')"
           :aria-pressed="player.muted"
           aria-keyshortcuts="M"
           @click="toggleMute"
@@ -95,15 +95,15 @@
     </div>
 
     <p v-if="currentChapter" class="cv-player__chapter">
-      <span class="cv-eyebrow">Chapter {{ currentChapter.number }}/{{ chapters.length }}</span>
+      <span class="cv-eyebrow">{{ t('Chapter %(number)s/%(total)s', { number: currentChapter.number, total: chapters.length }) }}</span>
       {{ currentChapter.title }}
     </p>
 
     <div class="cv-player__status" role="status" aria-live="polite">
-      <span v-if="metaLoading && !meta" class="cv-sr-only">Loading player...</span>
+      <span v-if="metaLoading && !meta" class="cv-sr-only">{{ t('Loading player...') }}</span>
     </div>
     <p v-if="error" class="cv-player__error" role="alert">
-      {{ error }} <button type="button" class="cv-button cv-button--small" @click="retry">Retry</button>
+      {{ error }} <button type="button" class="cv-button cv-button--small" @click="retry">{{ t('Retry') }}</button>
     </p>
 
     <div v-if="meta" class="cv-player__tabs">
@@ -115,7 +115,7 @@
         :aria-controls="ids.chapters"
         @click="togglePanel('chapters')"
       >
-        <cv-icon name="list" /> Chapters <span class="cv-player__tab-count">{{ chapters.length }}</span>
+        <cv-icon name="list" /> {{ t('Chapters') }} <span class="cv-player__tab-count">{{ chapters.length }}</span>
       </button>
       <button
         v-if="meta.cues.length > 0"
@@ -125,17 +125,17 @@
         :aria-controls="ids.transcript"
         @click="togglePanel('transcript')"
       >
-        <cv-icon name="transcript" /> Transcript
+        <cv-icon name="transcript" /> {{ t('Transcript') }}
       </button>
       <a v-if="download" class="cv-player__tab" :href="download.url" download target="_blank" rel="noopener">
-        <cv-icon name="download" /> Download<span v-if="download.label" class="cv-player__tab-count">{{ download.label }}</span>
+        <cv-icon name="download" /> {{ t('Download') }}<span v-if="download.label" class="cv-player__tab-count">{{ download.label }}</span>
       </a>
       <button
         type="button"
         class="cv-player__tab cv-player__tab--help"
         :aria-expanded="showShortcuts"
         :aria-controls="ids.shortcuts"
-        aria-label="Keyboard shortcuts"
+        :aria-label="t('Keyboard shortcuts')"
         @click="showShortcuts = !showShortcuts"
       >
         <cv-icon name="keyboard" />
@@ -144,12 +144,12 @@
 
     <div v-show="showShortcuts" :id="ids.shortcuts" class="cv-player__panel cv-player__shortcuts">
       <dl>
-        <div><dt><kbd>K</kbd></dt><dd>Play or pause</dd></div>
-        <div><dt><kbd>J</kbd> <kbd>L</kbd></dt><dd>Back 15 s, forward 30 s</dd></div>
-        <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Back or forward 5 s</dd></div>
-        <div><dt><kbd>M</kbd></dt><dd>Mute</dd></div>
+        <div><dt><kbd>K</kbd></dt><dd>{{ t('Play or pause') }}</dd></div>
+        <div><dt><kbd>J</kbd> <kbd>L</kbd></dt><dd>{{ t('Back 15 s, forward 30 s') }}</dd></div>
+        <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>{{ t('Back or forward 5 s') }}</dd></div>
+        <div><dt><kbd>M</kbd></dt><dd>{{ t('Mute') }}</dd></div>
       </dl>
-      <p>Shortcuts work while the focus is inside the player.</p>
+      <p>{{ t('Shortcuts work while the focus is inside the player.') }}</p>
     </div>
 
     <div v-if="meta && chapters.length > 0" v-show="panel === 'chapters'" :id="ids.chapters" class="cv-player__panel">
@@ -182,6 +182,7 @@ import TranscriptPanel from './TranscriptPanel.vue';
 import { absoluteApiUrl, loadEpisode, type EpisodeMeta } from '../player/episode';
 import { RATES, player, playEpisode, resume, savedPosition, seek, setRate, skip, toggle, toggleMute } from '../player/engine';
 import { formatDuration, formatTime, spokenTime } from '../helpers/time';
+import { t } from '../helpers/texts';
 
 // The theme's own lightweight audio player. It reads the episode from the
 // Podlove-format audio endpoint delivered in a post's `podlove_players` and
@@ -226,7 +227,7 @@ async function loadMeta(refresh = false) {
     const loaded = await loadEpisode(props.apiUrl, refresh);
     if (id === loadId) ownMeta.value = loaded;
   } catch {
-    if (id === loadId) metaError.value = 'Could not load the player. Please retry.';
+    if (id === loadId) metaError.value = t('Could not load the player. Please retry.');
   } finally {
     if (id === loadId) metaLoading.value = false;
   }
@@ -273,15 +274,20 @@ const download = computed(() => {
   return { url: source.url, label: source.size > 0 ? `${(source.size / 1048576).toFixed(source.size < 10485760 ? 1 : 0)} MB` : '' };
 });
 
+const compactAction = computed(() => {
+  if (playing.value) return props.title ? t('Pause %(title)s', { title: props.title }) : t('Pause episode');
+  return props.title ? t('Play %(title)s', { title: props.title }) : t('Play episode');
+});
+
 const compactLabel = computed(() => {
-  if (current.value && player.status === 'loading') return 'Loading…';
+  if (current.value && player.status === 'loading') return t('Loading…');
   if (current.value && player.status === 'ready') {
     const position = `${format(shownTime.value)}${duration.value > 0 ? ' / ' + format(duration.value) : ''}`;
-    return `${playing.value ? 'Playing' : 'Paused'}, ${position}`;
+    return `${playing.value ? t('Playing') : t('Paused')}, ${position}`;
   }
-  if (restingTime.value > 0) return `Resume at ${format(restingTime.value)}`;
+  if (restingTime.value > 0) return t('Resume at %(time)s', { time: format(restingTime.value) });
   const length = formatDuration(duration.value);
-  return length ? `Play episode, ${length}` : 'Play episode';
+  return length ? `${t('Play episode')}, ${length}` : t('Play episode');
 });
 
 const panel = ref<'chapters' | 'transcript' | null>(null);

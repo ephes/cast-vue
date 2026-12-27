@@ -1,6 +1,6 @@
 <template>
   <transition name="cv-bar">
-    <aside v-if="visible" ref="bar" class="cv-player-bar" aria-label="Now playing">
+    <aside v-if="visible" ref="bar" class="cv-player-bar" :aria-label="t('Now playing')">
       <div class="cv-player-bar__seek" :style="{ '--cv-progress': progress + '%' }">
         <input
           type="range"
@@ -9,8 +9,8 @@
           step="1"
           :value="Math.floor(shownTime)"
           :disabled="player.duration <= 0"
-          aria-label="Seek"
-          :aria-valuetext="`${spoken(shownTime)} of ${spoken(player.duration)}`"
+          :aria-label="t('Seek')"
+          :aria-valuetext="t('%(time)s of %(duration)s', { time: spoken(shownTime), duration: spoken(player.duration) })"
           @input="scrubTime = Number(($event.target as HTMLInputElement).value)"
           @change="commit"
         />
@@ -27,23 +27,23 @@
           <span v-else class="cv-player-bar__meta">{{ format(shownTime) }}<template v-if="player.duration > 0"> / {{ format(player.duration) }}</template><template v-if="chapter">, {{ chapter }}</template></span>
         </div>
         <div class="cv-player-bar__controls">
-          <button type="button" class="cv-icon-button cv-player__skip" aria-label="Back 15 seconds" @click="skip(-15)">
+          <button type="button" class="cv-icon-button cv-player__skip" :aria-label="t('Back 15 seconds')" @click="skip(-15)">
             <cv-icon name="back" /><span aria-hidden="true">15</span>
           </button>
-          <button type="button" class="cv-player__play" :aria-label="player.playing ? 'Pause' : 'Play'" @click="onToggle">
+          <button type="button" class="cv-player__play" :aria-label="player.playing ? t('Pause') : t('Play')" @click="onToggle">
             <span v-if="busy" class="cv-spinner"></span>
             <cv-icon v-else :name="player.playing ? 'pause' : 'play'" />
           </button>
-          <button type="button" class="cv-icon-button cv-player__skip cv-player-bar__wide" aria-label="Forward 30 seconds" @click="skip(30)">
+          <button type="button" class="cv-icon-button cv-player__skip cv-player-bar__wide" :aria-label="t('Forward 30 seconds')" @click="skip(30)">
             <cv-icon name="forward" /><span aria-hidden="true">30</span>
           </button>
           <label class="cv-player__rate cv-player-bar__wide">
-            <span class="cv-sr-only">Playback speed</span>
+            <span class="cv-sr-only">{{ t('Playback speed') }}</span>
             <select :value="player.rate" @change="setRate(Number(($event.target as HTMLSelectElement).value))">
               <option v-for="rate in rates" :key="rate" :value="rate">{{ rate }}×</option>
             </select>
           </label>
-          <button type="button" class="cv-icon-button" aria-label="Close player" @click="closePlayer">
+          <button type="button" class="cv-icon-button" :aria-label="t('Close player')" @click="closePlayer">
             <cv-icon name="close" />
           </button>
         </div>
@@ -59,6 +59,7 @@ import PreviewLink from './PreviewLink.vue';
 import CvIcon from './CvIcon.vue';
 import { RATES, closePlayer, player, resume, pause, seek, setRate, skip } from '../player/engine';
 import { formatTime, spokenTime } from '../helpers/time';
+import { t } from '../helpers/texts';
 
 // The bar at the bottom of the window that keeps the loaded episode at hand
 // while the reader browses. It hides while the episode's own full player is on
@@ -75,7 +76,7 @@ const visible = computed(() => player.key !== '' && player.inlineVisible === 0);
 const shownTime = computed(() => scrubTime.value ?? player.currentTime);
 const progress = computed(() => (player.duration > 0 ? Math.min(100, (shownTime.value / player.duration) * 100) : 0));
 const busy = computed(() => player.status === 'loading' || player.waiting);
-const title = computed(() => player.meta?.title || player.ref?.title || 'Episode');
+const title = computed(() => player.meta?.title || player.ref?.title || t('Episode'));
 // The styleguide has no post route: the title stays plain text there.
 const router = useRouter();
 const titleLink = computed(() => (player.ref?.slug && router.hasRoute('PostDetail') ? { name: 'PostDetail', params: { slug: player.ref.slug } } : null));

@@ -12,7 +12,7 @@
                 class="cv-button cv-button--ghost cv-button--small cv-comment__reply"
                 :aria-expanded="showReplyForm"
                 @click="showReplyForm = !showReplyForm"
-            ><cv-icon name="reply" /> Reply</button>
+            ><cv-icon name="reply" /> {{ t('Reply') }}</button>
             <div v-if="showReplyForm">
                 <comment-form :parent="comment.id" @comment-submitted="submitReply"></comment-form>
             </div>
@@ -31,6 +31,7 @@ import { Comment, CommentInputData } from './types';
 import CommentForm from './CommentForm.vue';
 import CvIcon from './CvIcon.vue';
 import { buildCommentTree, commentTreeKey } from '../helpers/commentTree';
+import { t } from '../helpers/texts';
 
 export default defineComponent({
     name: 'CommentItem',
@@ -87,6 +88,7 @@ export default defineComponent({
             submitReply,
             children,
             hasChildren,
+            t,
         };
     },
 });

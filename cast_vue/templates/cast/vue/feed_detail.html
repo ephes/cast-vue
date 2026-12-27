@@ -39,9 +39,9 @@
           {% for feed in podcast_feeds %}
             {% if feed.format == recommended %}
               <div class="cv-feed-recommended">
-                <h3>Recommended: {{ feed.format_label }}</h3>
+                <h3>{% blocktranslate with format=feed.format_label %}Recommended: {{ format }}{% endblocktranslate %}</h3>
                 {% if feed.format == "m4a" %}
-                  <p class="cv-feed-recommended__hint">AAC audio: better sound than MP3 at the same size, and it plays in every common podcast app.</p>
+                  <p class="cv-feed-recommended__hint">{% translate "AAC audio: better sound than MP3 at the same size, and it plays in every common podcast app." %}</p>
                 {% endif %}
                 <div class="cv-feed-recommended__copy" data-cv-feed-copy>
                   {% include "./feed_copy.html" with show_url=True %}
@@ -54,7 +54,7 @@
             {% endif %}
           {% endfor %}
           {% if cv_subscribe.podcastFormats|length > 1 %}
-            <h3 class="cv-feed-other-heading">Other formats</h3>
+            <h3 class="cv-feed-other-heading">{% translate "Other formats" %}</h3>
             <ul class="cv-feed-format-list" role="list">
               {% for feed in podcast_feeds %}
                 {% if feed.format != recommended and feed.format in cv_subscribe.podcastFormats %}
@@ -72,7 +72,7 @@
   {% cast_vue_newsletter_signup_form blog as cv_newsletter_form %}
   {% if cv_newsletter_form %}
     <section class="cv-feed-newsletter">
-      <h2>Newsletter</h2>
+      <h2>{% translate "Newsletter" %}</h2>
       {{ cv_newsletter_form }}
     </section>
   {% endif %}

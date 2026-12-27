@@ -313,7 +313,7 @@ def test_newsletter_pages_and_form_declare_the_newsletter_language(client, site_
     feeds = _get_vue(client, reverse("cast:feed_detail", kwargs={"slug": site_blog.slug}))
 
     assert '<html lang="de">' in signup
-    assert '<html lang="en">' in feeds
+    assert '<html lang="en-us">' in feeds
     assert '<div lang="de"><form class="cast-newsletter-form"' in feeds
 
 

@@ -37,3 +37,11 @@ js-coverage:
 # Preview built bundle
 js-preview:
     npx vite preview
+
+# Regenerate the German catalog (django.po) and compile django.mo; commit both (needs GNU gettext)
+messages:
+    uv run --extra test python scripts/messages.py
+
+# Fail if the committed catalog no longer matches the sources
+check-messages:
+    uv run --extra test python scripts/messages.py --check

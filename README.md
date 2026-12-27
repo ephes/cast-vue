@@ -249,6 +249,22 @@ When Django 6 provides `csp_nonce` in the template context, the inline appearanc
 script renders it even as the first consumer, so Django can include the same
 nonce in the Content-Security-Policy response header.
 
+### Languages
+
+Pages follow Django's active language. The theme ships a German catalog
+(`cast_vue/locale/de/`), so a site with `LANGUAGE_CODE = "de"` shows the whole theme in German.
+The texts are English and German; for other languages Django falls back to the
+site's `LANGUAGE_CODE`, else to English. To change a text, override it in a
+catalog under `LOCALE_PATHS`; the texts of the Vue app have the message
+context `cast-vue`.
+
+The Vue app carries its English texts itself. On pages in another language
+`base.html` hands the translations over as JSON (`{% cast_vue_texts %}`, element
+`#cast-vue-texts`). A site with its own copy of `base.html` needs that tag before the
+`vite_asset` line, and `{% get_current_language as LANGUAGE_CODE %}` before
+`<html lang>` when the site does not use Django's i18n context processor: dates
+and the label "Current" in the theme chooser follow `<html lang>`. The styleguide for theme developers stays English.
+
 ## Route transitions
 
 In browsers with the View Transitions API, navigating between the post list and
@@ -388,6 +404,20 @@ configuration; the Vue theme adds no client-side sanitizer (and no dependency
 for one). PostItem removes server-rendered audio blocks before rendering
 because the theme's own audio player supplies those players.
 
+### Translations
+
+Mark new texts with `{% translate %}` in templates and `t("…")` (`helpers/texts.ts`)
+in the app, always with a literal text, and list the app's texts in
+`cast_vue/texts.py`. The label "Current" in the theme chooser is CSS and has its
+German text in `content.css`. Then update and compile the German catalog; it needs
+[GNU gettext](https://www.gnu.org/software/gettext/). Commit `django.po` and
+`django.mo` together.
+
+```shell
+just messages        # update django.po, then fill in the empty translations and run it again
+just check-messages  # fail if the committed catalog is stale
+```
+
 ### Type check
 
 TypeScript and `vue-tsc` are not project dependencies. Run the check on demand:
@@ -414,6 +444,7 @@ npx vitest run -r cast_vue/static/src/tests/
 npm run coverage
 npm run build
 npm run audit
+just check-messages
 ```
 
 The Django tests use an in-memory SQLite database. Besides the integration

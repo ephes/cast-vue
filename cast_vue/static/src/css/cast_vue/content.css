@@ -473,6 +473,12 @@
   transform: none;
 }
 
+/* The buttons are django-cast's markup, so this word cannot come from the catalog. */
+.cast-select-theme:lang(de) input[name="template_base_dir"][value="vue"] ~ .btn-primary::after {
+  content: "Aktuell";
+  content: "✓ Aktuell" / "Aktuell";
+}
+
 .cv-transcript-page .cv-back {
   margin-bottom: 1rem;
 }

@@ -1,5 +1,6 @@
 import { reactive } from "vue";
 import { absoluteApiUrl, loadEpisode, type EpisodeMeta } from "./episode";
+import { t } from "../helpers/texts";
 
 // One audio element for the whole single-page app. Inline players (post list,
 // post detail) and the player bar are views on this state, so playback
@@ -137,7 +138,7 @@ function ensureAudio(): HTMLAudioElement {
     player.playing = false;
     player.waiting = false;
     player.status = "error";
-    player.error = "The audio could not be played.";
+    player.error = t("The audio could not be played.");
   });
   audio = element;
   return element;
@@ -183,7 +184,7 @@ async function startPlayback(element: HTMLAudioElement): Promise<void> {
     player.playing = false;
     if (cause instanceof DOMException && cause.name === "NotSupportedError") {
       player.status = "error";
-      player.error = "The audio could not be played.";
+      player.error = t("The audio could not be played.");
     }
   }
 }
@@ -226,7 +227,7 @@ export async function playEpisode(ref: EpisodeRef, startAt?: number, refresh = f
   } catch {
     if (id !== generation) return;
     player.status = "error";
-    player.error = "Could not load the episode. Please retry.";
+    player.error = t("Could not load the episode. Please retry.");
     return;
   }
   if (id !== generation) return;

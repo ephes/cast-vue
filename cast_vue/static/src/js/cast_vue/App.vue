@@ -1,15 +1,15 @@
 <template>
   <div class="cv-app">
-    <a class="cv-skip" href="#cv-main" @click.prevent="focusMain">Skip to content</a>
+    <a class="cv-skip" href="#cv-main" @click.prevent="focusMain">{{ t("Skip to content") }}</a>
     <header class="cv-header">
       <div class="cv-container cv-header__inner">
         <preview-link class="cv-brand" to="/">
           <span class="cv-brand__mark" aria-hidden="true"></span>
-          <span class="cv-brand__name">{{ blogTitle || 'Home' }}</span>
+          <span class="cv-brand__name">{{ blogTitle || t('Home') }}</span>
         </preview-link>
         <div class="cv-header__actions">
           <a v-if="subscribe" class="cv-header__subscribe cv-button" :href="subscribe.feedPageUrl">
-            <cv-icon name="rss" /> {{ subscribe.isPodcast ? 'Subscribe' : 'Feeds' }}
+            <cv-icon name="rss" /> {{ subscribe.isPodcast ? t('Subscribe') : t('Feeds') }}
           </a>
           <appearance-menu />
         </div>
@@ -24,8 +24,8 @@
       <div class="cv-container cv-footer__inner">
         <div v-if="blogTitle || subscribe" class="cv-footer__site">
           <span v-if="blogTitle" class="cv-footer__title">{{ blogTitle }}</span>
-          <nav v-if="subscribe" class="cv-footer__links" aria-label="Follow and subscribe">
-            <a :href="subscribe.feedPageUrl">Feeds</a>
+          <nav v-if="subscribe" class="cv-footer__links" :aria-label="t('Follow and subscribe')">
+            <a :href="subscribe.feedPageUrl">{{ t('Feeds') }}</a>
             <a v-for="link in subscribe.followLinks" :key="link.label" :href="link.url" :rel="link.rel">{{ link.label }}</a>
           </nav>
         </div>
@@ -47,6 +47,7 @@ import PlayerBar from './components/PlayerBar.vue';
 import SelectTheme from './components/SelectTheme.vue';
 import { useDataStore } from './stores/dataStore';
 import { blogTitle, setBlogTitle } from './helpers/site';
+import { t } from './helpers/texts';
 
 const router = useRouter();
 const main = ref<HTMLElement | null>(null);

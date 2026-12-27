@@ -1,11 +1,12 @@
 {% extends "./base.html" %}
+{% load i18n %}
 
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock robots %}
 
-{% block title %}Bad request{% endblock %}
+{% block title %}{% translate "Bad request" %}{% endblock %}
 
 {% block content %}
-  <h1>Bad request</h1>
+  <h1>{% translate "Bad request" %}</h1>
 
-  <p>Something in your request was just not right.</p>
+  <p>{% translate "Something in your request was just not right." %}</p>
 {% endblock content %}

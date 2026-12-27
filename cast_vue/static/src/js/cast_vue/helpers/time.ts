@@ -1,4 +1,5 @@
 // Time helpers shared by the audio player, chapters and transcript.
+import { t } from "./texts";
 
 // "01:02:03.500", "2:03", "75.5" or 75.5 -> seconds; anything else -> null.
 export function parseClock(value: unknown): number | null {
@@ -22,13 +23,14 @@ export function formatTime(value: number): string {
 // 3723 -> "1 hour 2 minutes 3 seconds" (for screen readers)
 export function spokenTime(value: number): string {
   const total = Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
-  const units: [number, string][] = [
-    [Math.floor(total / 3600), "hour"],
-    [Math.floor((total % 3600) / 60), "minute"],
-    [total % 60, "second"],
-  ];
-  const spoken = units.filter(([count]) => count > 0).map(([count, unit]) => `${count} ${unit}${count === 1 ? "" : "s"}`);
-  return spoken.length > 0 ? spoken.join(" ") : "0 seconds";
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  const spoken: string[] = [];
+  if (hours > 0) spoken.push(hours === 1 ? t("1 hour") : t("%(count)s hours", { count: hours }));
+  if (minutes > 0) spoken.push(minutes === 1 ? t("1 minute") : t("%(count)s minutes", { count: minutes }));
+  if (seconds > 0 || total === 0) spoken.push(seconds === 1 ? t("1 second") : t("%(count)s seconds", { count: seconds }));
+  return spoken.join(" ");
 }
 
 // 754 -> "13 min", 4663 -> "1 h 18 min"

@@ -1,6 +1,6 @@
 <template>
   <div v-if="themes.length > 1" class="cv-theme-select">
-    <label class="cv-label" :for="selectId">Site theme</label>
+    <label class="cv-label" :for="selectId">{{ t('Site theme') }}</label>
     <span class="cv-select-wrap">
       <select :id="selectId" class="cv-select" :value="selectedTheme" :aria-disabled="updating" @change="changeTheme">
         <option v-for="theme in themes" :key="theme.slug" :value="theme.slug">
@@ -16,7 +16,7 @@
       :aria-disabled="updating"
       @click="updateTheme(renderedTheme)"
     >
-      Keep this theme
+      {{ t('Keep this theme') }}
     </button>
     <span v-if="errorMessage" class="cv-form-error" role="alert">{{ errorMessage }}</span>
   </div>
@@ -28,12 +28,13 @@ import CvIcon from './CvIcon.vue';
 import config from '../config';
 import { useDataStore } from '../stores/dataStore';
 import { Theme } from './types';
+import { t } from '../helpers/texts';
 
 // Switches the django-cast theme of the site for this visitor.
 export default {
   components: { CvIcon },
   setup() {
-    return { selectId: useId() };
+    return { selectId: useId(), t };
   },
   data(): { selectedTheme: string; themes: Theme[]; errorMessage: string; updating: boolean } {
     return {
@@ -104,9 +105,11 @@ export default {
           return;
         }
         const result = await response.json().catch(() => ({}));
-        this.errorMessage = `The theme could not be changed${result?.error ? ": " + result.error : "."}`;
+        this.errorMessage = result?.error
+          ? t("The theme could not be changed: %(reason)s", { reason: result.error })
+          : t("The theme could not be changed.");
       } catch {
-        this.errorMessage = "The theme could not be changed.";
+        this.errorMessage = t("The theme could not be changed.");
       }
       this.selectedTheme = this.renderedTheme;
       this.updating = false;

@@ -2,17 +2,17 @@
   <div class="cv-filters">
     <div class="cv-filters__top">
       <form class="cv-search" role="search" @submit.prevent="apply({ search })">
-        <label for="id_search" class="cv-sr-only">Search posts</label>
+        <label for="id_search" class="cv-sr-only">{{ t('Search posts') }}</label>
         <input
           v-model="search"
           id="id_search"
           class="cv-input"
           type="search"
-          placeholder="Search posts"
+          :placeholder="t('Search posts')"
           enterkeyhint="search"
           autocomplete="off"
         />
-        <button type="submit" class="cv-icon-button" aria-label="Search posts" title="Search posts">
+        <button type="submit" class="cv-icon-button" :aria-label="t('Search posts')" :title="t('Search posts')">
           <cv-icon name="search" />
         </button>
       </form>
@@ -23,40 +23,38 @@
         :aria-controls="panelId"
         @click="open = !open"
       >
-        <cv-icon name="filter" /> Filters
-        <span v-if="activeCount" class="cv-count" :aria-label="`${activeCount} active`">{{ activeCount }}</span>
+        <cv-icon name="filter" /> {{ t('Filters') }}
+        <span v-if="activeCount" class="cv-count" :aria-label="t('%(count)s active', { count: activeCount })">{{ activeCount }}</span>
       </button>
     </div>
 
     <div :id="panelId" class="cv-filters__panel" :hidden="!open">
       <label class="cv-field">
-        <span class="cv-label">Sort by</span>
+        <span class="cv-label">{{ t('Sort by') }}</span>
         <span class="cv-select-wrap">
           <select :value="order" name="order" id="id_o" class="cv-select" @change="changeOrder">
-            <option value="">Newest first</option>
-            <option value="visible_date">Oldest first</option>
+            <option value="">{{ t('Newest first') }}</option>
+            <option value="visible_date">{{ t('Oldest first') }}</option>
             <option v-if="order && order !== 'visible_date'" :value="order">{{ orderLabel(order) }}</option>
           </select>
           <cv-icon name="down" />
         </span>
       </label>
       <facet-options
-        label="Categories"
-        find-label="Find a category"
+        kind="categories"
         :facets="facetCounts.category_facets ?? []"
         :selected="form.category_facets || ''"
         @select="apply({ category_facets: $event })"
       />
       <facet-options
-        label="Tags"
-        find-label="Find a tag"
+        kind="tags"
         :facets="facetCounts.tag_facets ?? []"
         :selected="form.tag_facets || ''"
         always-show-finder
         @select="apply({ tag_facets: $event })"
       />
       <fieldset v-if="years.length || dateRangeEnabled">
-        <legend class="cv-label">Archive</legend>
+        <legend class="cv-label">{{ t('Archive') }}</legend>
         <ul v-if="years.length" ref="yearList" class="cv-facet-list cv-archive__years" role="list">
           <li v-for="entry in years" :key="entry.year">
             <button
@@ -73,8 +71,8 @@
           </li>
         </ul>
         <div v-if="activeMonths?.length" :id="monthsId" class="cv-archive__months">
-          <p class="cv-label">Months in {{ activeYear }}</p>
-          <ul class="cv-facet-list" :aria-label="`Months in ${activeYear}`" role="list">
+          <p class="cv-label">{{ t('Months in %(year)s', { year: activeYear }) }}</p>
+          <ul class="cv-facet-list" :aria-label="t('Months in %(year)s', { year: activeYear })" role="list">
             <li v-for="month in activeMonths" :key="month.slug">
               <button
                 type="button"
@@ -88,17 +86,17 @@
           </ul>
         </div>
         <details v-if="dateRangeEnabled" class="cv-filter-disclosure" :open="hasCustomRange">
-          <summary>Custom range</summary>
+          <summary>{{ t('Custom range') }}</summary>
           <form class="cv-filters__dates" @submit.prevent="apply(rangeFilter(from, until))">
             <label class="cv-field">
-              <span>From</span>
+              <span>{{ t('From') }}</span>
               <input id="id_date_0" v-model="from" type="date" :max="until || undefined" class="cv-input" />
             </label>
             <label class="cv-field">
-              <span>Until</span>
+              <span>{{ t('Until') }}</span>
               <input id="id_date_1" v-model="until" type="date" :min="from || undefined" class="cv-input" />
             </label>
-            <button type="submit" class="cv-button cv-button--small">Apply range</button>
+            <button type="submit" class="cv-button cv-button--small">{{ t('Apply range') }}</button>
           </form>
         </details>
       </fieldset>
@@ -115,6 +113,7 @@ import {
   archiveYears, emptyDateFilters, expandedYear, filterChips, monthFilter, monthLabel, orderLabel,
   rangeFilter, rangeYear, yearFilter,
 } from '../helpers/filters';
+import { t } from '../helpers/texts';
 
 const props = defineProps<{ form: Form; facetCounts: FacetCounts; dateRangeEnabled: boolean }>();
 const emit = defineEmits<{ submitFilterForm: [form: Form] }>();

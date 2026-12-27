@@ -1,6 +1,6 @@
 <template>
   <fieldset v-if="facets.length || selected">
-    <legend class="cv-label">{{ label }}</legend>
+    <legend class="cv-label">{{ texts.label }}</legend>
     <ul class="cv-chips" role="list">
       <li v-for="facet in chips" :key="facet.slug">
         <button type="button" class="cv-chip" :aria-pressed="selected === facet.slug" @click="choose(facet.slug)">
@@ -12,14 +12,14 @@
     </ul>
     <template v-if="showFinder">
       <label class="cv-facet-finder">
-        <span class="cv-sr-only">{{ findLabel }}</span>
-        <input ref="finder" v-model="query" type="search" class="cv-input" :placeholder="findLabel" autocomplete="off" />
+        <span class="cv-sr-only">{{ texts.find }}</span>
+        <input ref="finder" v-model="query" type="search" class="cv-input" :placeholder="texts.find" autocomplete="off" />
       </label>
       <div v-if="query.trim()" class="cv-facet-results">
         <p :class="matches.length ? 'cv-sr-only' : 'cv-facet-empty'" role="status">
-          {{ matches.length ? `${matches.length} matching ${label.toLowerCase()} shown.` : `No matching ${label.toLowerCase()}.` }}
+          {{ matches.length ? texts.shown(matches.length) : texts.none }}
         </p>
-        <ul v-if="matches.length" class="cv-facet-list cv-facet-list--scroll" :aria-label="`Matching ${label.toLowerCase()}`" role="list">
+        <ul v-if="matches.length" class="cv-facet-list cv-facet-list--scroll" :aria-label="texts.matching" role="list">
           <li v-for="facet in matches" :key="facet.slug">
             <button type="button" class="cv-facet-option" :aria-pressed="selected === facet.slug" @click="choose(facet.slug)">
               {{ facet.name }} <span class="cv-chip__count">{{ facet.count }}</span>
@@ -45,22 +45,41 @@
 import { computed, nextTick, ref } from 'vue';
 import type { Facet } from './types';
 import { alphabeticalFacets, TOP_FACETS, searchFacets, topFacets } from '../helpers/filters';
+import { t } from '../helpers/texts';
 
 const props = defineProps<{
-  label: string;
-  findLabel: string;
+  kind: 'categories' | 'tags';
   facets: Facet[];
   selected: string;
   alwaysShowFinder?: boolean;
 }>();
 const emit = defineEmits<{ select: [slug: string] }>();
+// Whole sentences per kind: other languages cannot insert the noun into one sentence.
+const texts = {
+  categories: {
+    label: t('Categories'),
+    find: t('Find a category'),
+    matching: t('Matching categories'),
+    none: t('No matching categories.'),
+    shown: (count: number) => t('%(count)s matching categories shown.', { count }),
+    all: (count: number) => t('All %(count)s categories', { count }),
+  },
+  tags: {
+    label: t('Tags'),
+    find: t('Find a tag'),
+    matching: t('Matching tags'),
+    none: t('No matching tags.'),
+    shown: (count: number) => t('%(count)s matching tags shown.', { count }),
+    all: (count: number) => t('All %(count)s tags', { count }),
+  },
+}[props.kind];
 const query = ref('');
 const finder = ref<HTMLInputElement>();
 const alphabetical = computed(() => alphabeticalFacets(props.facets));
 const popular = computed(() => topFacets(props.facets));
 const matches = computed(() => searchFacets(props.facets, query.value));
 const showFinder = computed(() => props.facets.length > 0 && (props.alwaysShowFinder || props.facets.length > TOP_FACETS));
-const allLabel = computed(() => `All ${props.facets.length} ${props.label.toLowerCase()}`);
+const allLabel = computed(() => texts.all(props.facets.length));
 const chips = computed(() => {
   const selected = props.selected;
   if (!selected || popular.value.some((facet) => facet.slug === selected)) return popular.value;

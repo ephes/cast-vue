@@ -1,7 +1,10 @@
 import { afterEach, expect, test, describe, vi } from "vitest";
 import { flushPromises, mount } from '@vue/test-utils'
-import CommentList, { HELD_NOTICE, NOT_PUBLIC_NOTICE } from "@/components/CommentList.vue";
+import CommentList from "@/components/CommentList.vue";
 import { Comment, CommentMeta } from "@/components/types";
+
+const HELD_NOTICE = "Thank you. Your comment appears once it has been approved.";
+const NOT_PUBLIC_NOTICE = "Your comment was saved but is not public.";
 
 
 describe("CommentList.vue", () => {

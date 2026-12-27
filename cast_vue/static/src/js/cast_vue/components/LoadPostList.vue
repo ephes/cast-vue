@@ -1,7 +1,7 @@
 <template>
     <div class="cv-list">
         <div v-if="isLoading && !hasLoaded" class="cv-skeleton" role="status">
-          <span class="cv-sr-only">Loading data...</span>
+          <span class="cv-sr-only">{{ t('Loading data...') }}</span>
           <div class="cv-skeleton__item" aria-hidden="true">
             <div class="cv-skeleton__line cv-skeleton__line--title"></div>
             <div class="cv-skeleton__line cv-skeleton__line--medium"></div>
@@ -22,7 +22,7 @@
             <follow-links />
           </header>
           <div :class="{ 'cv-list-layout': hasLoaded }">
-            <aside v-if="hasLoaded" class="cv-list-layout__aside" aria-label="Search and filters">
+            <aside v-if="hasLoaded" class="cv-list-layout__aside" :aria-label="t('Search and filters')">
               <filter-form
                   @submit-filter-form="handleSubmitFilterForm"
                   :form="form"
@@ -33,26 +33,26 @@
             <div class="cv-list-layout__main" :class="{ 'is-refreshing': isLoading }" :aria-busy="isLoading">
               <div v-if="error" class="cv-alert" role="alert">
                 <p>{{ error }}</p>
-                <button ref="retryButton" type="button" class="cv-button" @click="fetchData(true)">Retry</button>
+                <button ref="retryButton" type="button" class="cv-button" @click="fetchData(true)">{{ t('Retry') }}</button>
               </div>
               <div v-if="!error || isFiltered" class="cv-list-summary">
                 <p v-if="!error" ref="summaryStatus" class="cv-eyebrow" role="status" tabindex="-1">{{ summary }}</p>
-                <div v-if="isFiltered" ref="activeFilters" class="cv-active-filters" role="group" aria-label="Active filters">
+                <div v-if="isFiltered" ref="activeFilters" class="cv-active-filters" role="group" :aria-label="t('Active filters')">
                   <ul class="cv-chips" role="list">
                     <li v-for="(chip, index) in activeChips" :key="chip.label">
-                      <button type="button" class="cv-chip" :aria-label="`Remove filter: ${chip.label}`" @click="removeFilter(chip.clear, index)">
+                      <button type="button" class="cv-chip" :aria-label="t('Remove filter: %(filter)s', { filter: chip.label })" @click="removeFilter(chip.clear, index)">
                         {{ chip.label }} <cv-icon name="close" />
                       </button>
                     </li>
                   </ul>
                   <button type="button" class="cv-button cv-button--ghost cv-button--small" @click="clearFilters">
-                    Clear all
+                    {{ t('Clear all') }}
                   </button>
                 </div>
               </div>
               <div v-if="!error && postsFromApi.items.length === 0" class="cv-empty">
-                <strong>No posts found.</strong>
-                <span v-if="isFiltered">Try a different search or remove a filter.</span>
+                <strong>{{ t('No posts found.') }}</strong>
+                <span v-if="isFiltered">{{ t('Try a different search or remove a filter.') }}</span>
               </div>
               <post-list v-if="!error" :blog="blog" :posts="postsFromApi" :lead="!isFiltered && currentPage <= 1" />
               <pagination-buttons v-if="!error && totalPages > 0" :currentPage="currentPage" :totalPages="totalPages" @change-page="changePage">
@@ -82,6 +82,7 @@ import { contentReadyToken, notifyContentReady, trackRenderedContent, withViewTr
 import { Form } from './types';
 import { setBlogTitle, setPageTitle } from '../helpers/site';
 import { filterChips } from '../helpers/filters';
+import { t } from '../helpers/texts';
 
 
 export default {
@@ -207,7 +208,7 @@ export default {
             } catch (cause) {
                 if (id !== requestId) return;
                 console.error('Could not load posts:', cause);
-                error.value = 'Could not load posts. Please retry.';
+                error.value = t('Could not load posts. Please retry.');
             } finally {
                 owner.abort();
                 if (id === requestId) {
@@ -256,9 +257,11 @@ export default {
         const isFiltered = computed(() => activeChips.value.length > 0);
         const summary = computed(() => {
             const count = postsFromApi.value.meta.total_count;
-            const noun = count === 1 ? 'post' : 'posts';
-            const page = totalPages.value > 1 ? `, page ${currentPage.value} of ${totalPages.value}` : '';
-            return `${count} ${noun}${isFiltered.value ? ' found' : ''}${page}`;
+            const posts = isFiltered.value
+                ? (count === 1 ? t('1 post found') : t('%(count)s posts found', { count }))
+                : (count === 1 ? t('1 post') : t('%(count)s posts', { count }));
+            if (totalPages.value <= 1) return posts;
+            return t('%(posts)s, page %(page)s of %(total)s', { posts, page: currentPage.value, total: totalPages.value });
         });
 
         let initialLoad = true;
@@ -291,7 +294,8 @@ export default {
             retryButton,
             isFiltered,
             summary,
-            changePage
+            changePage,
+            t,
         };
     }
 };

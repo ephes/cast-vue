@@ -1,7 +1,7 @@
 <template>
-    <nav class="pagination cv-pagination" aria-label="Pagination">
+    <nav class="pagination cv-pagination" :aria-label="t('Pagination')">
         <button type="button" class="cv-button cv-button--small" @click="prevPage" :disabled="isFirstPage">
-            <cv-icon name="arrowLeft" /> Prev
+            <cv-icon name="arrowLeft" /> {{ t('Prev') }}
         </button>
         <ol class="cv-pagination__pages">
             <li v-for="(page, index) in pages" :key="index">
@@ -10,15 +10,15 @@
                     v-else
                     type="button"
                     class="cv-pagination__page"
-                    :aria-label="`Page ${page}`"
+                    :aria-label="t('Page %(page)s', { page })"
                     :aria-current="page === currentPage ? 'page' : undefined"
                     @click="goTo(page)"
                 >{{ page }}</button>
             </li>
         </ol>
-        <span class="cv-pagination__status">Page {{ currentPage }} of {{ totalPages }}</span>
+        <span class="cv-pagination__status">{{ t('Page %(page)s of %(total)s', { page: currentPage, total: totalPages }) }}</span>
         <button type="button" class="cv-button cv-button--small" @click="nextPage" :disabled="isLastPage">
-            Next <cv-icon name="arrowRight" />
+            {{ t('Next') }} <cv-icon name="arrowRight" />
         </button>
     </nav>
 </template>
@@ -26,6 +26,7 @@
 <script lang="ts">
 import { defineComponent } from 'vue';
 import CvIcon from './CvIcon.vue';
+import { t } from '../helpers/texts';
 
 export default defineComponent({
     name: 'PaginationButtons',
@@ -63,6 +64,7 @@ export default defineComponent({
         },
     },
     methods: {
+        t,
         prevPage() {
             if (!this.isFirstPage) {
                 this.$emit('change-page', -1);

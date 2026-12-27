@@ -14,7 +14,7 @@
       <p class="cv-post__meta">
         <time v-if="dateLabel" :datetime="articleData.articleDateTime || post.visible_date">{{ dateLabel }}</time>
         {{ ' ' }}
-        <span v-if="articleData.articleAuthor" class="cv-post__byline">by <span class="author">{{ articleData.articleAuthor }}</span></span>
+        <span v-if="articleData.articleAuthor" class="cv-post__byline">{{ t('by') }} <span class="author">{{ articleData.articleAuthor }}</span></span>
       </p>
       <h1 v-if="detail" class="cv-post__title">{{ post.title }}</h1>
       <h2 v-else class="cv-post__title">
@@ -70,7 +70,7 @@
     <!-- Comments -->
     <section v-if="post.comments" class="comments cv-comments" aria-labelledby="cv-comments-title">
       <h2 id="cv-comments-title" class="cv-comments__title">
-        Comments<template v-if="post.comments.length > 0"> ({{ post.comments.length }})</template>
+        {{ t('Comments') }}<template v-if="post.comments.length > 0"> ({{ post.comments.length }})</template>
       </h2>
       <comment-list
         :comments="post.comments"
@@ -87,17 +87,17 @@
       class="cv-lightbox"
       role="dialog"
       aria-modal="true"
-      aria-label="Image viewer"
+      :aria-label="t('Image viewer')"
       @click="handleModalClick"
       @keydown.tab="trapFocus"
     >
-      <button type="button" class="cv-lightbox__button cv-lightbox__button--close" aria-label="Close image viewer" @click.stop="closeModal">
+      <button type="button" class="cv-lightbox__button cv-lightbox__button--close" :aria-label="t('Close image viewer')" @click.stop="closeModal">
         <cv-icon name="close" />
       </button>
-      <button v-if="neighbours.prev" type="button" class="cv-lightbox__button cv-lightbox__button--prev" aria-label="Previous image" @click.stop="showNeighbour('prev')">
+      <button v-if="neighbours.prev" type="button" class="cv-lightbox__button cv-lightbox__button--prev" :aria-label="t('Previous image')" @click.stop="showNeighbour('prev')">
         <cv-icon name="left" />
       </button>
-      <button v-if="neighbours.next" type="button" class="cv-lightbox__button cv-lightbox__button--next" aria-label="Next image" @click.stop="showNeighbour('next')">
+      <button v-if="neighbours.next" type="button" class="cv-lightbox__button cv-lightbox__button--next" :aria-label="t('Next image')" @click.stop="showNeighbour('next')">
         <cv-icon name="right" />
       </button>
       <picture>
@@ -113,8 +113,8 @@
           :src="modalImage.src"
           :srcset="modalImage.srcset"
           :sizes="modalImage.sizes"
-          :alt="modalImage.alt || 'Full-sized image'"
-          title="Open the full-sized image in a new tab"
+          :alt="modalImage.alt || t('Full-sized image')"
+          :title="t('Open the full-sized image in a new tab')"
         />
       </picture>
       <p v-if="modalImage.alt" class="cv-lightbox__caption">{{ modalImage.alt }}</p>
@@ -131,6 +131,7 @@ import { resolveHttpUrl } from "../player/episode";
 import AudioPlayer from "./AudioPlayer.vue";
 import PreviewLink from './PreviewLink.vue';
 import CvIcon from "./CvIcon.vue";
+import { t } from "../helpers/texts";
 
 
 export default {
@@ -181,6 +182,7 @@ export default {
     };
   },
   methods: {
+    t,
     handleCommentPosted(target: Pick<CommentMeta, 'content_type' | 'object_pk'>) {
       if (target.content_type !== this.commentMeta.content_type || target.object_pk !== this.commentMeta.object_pk) return;
       this.$emit("comment-posted", this.post.id);
@@ -215,7 +217,7 @@ export default {
         if (image.tabIndex === 0) return;
         image.tabIndex = 0;
         image.setAttribute("role", "button");
-        image.setAttribute("aria-label", `View image${image.alt ? ": " + image.alt : ""}`);
+        image.setAttribute("aria-label", image.alt ? t("View image: %(description)s", { description: image.alt }) : t("View image"));
       });
     },
     lockScroll(locked: boolean) {
@@ -390,7 +392,7 @@ export default {
       return new Intl.DateTimeFormat(document.documentElement.lang || undefined, { dateStyle: "medium" }).format(date);
     },
     moreLabel(): string {
-      return this.podlovePlayers.length > 0 ? "Show notes" : "Read more";
+      return this.podlovePlayers.length > 0 ? t("Show notes") : t("Read more");
     },
     apiPodlovePlayerConfigUrl() {
       return config.apiPodlovePlayerConfigUrl;

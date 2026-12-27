@@ -3,6 +3,8 @@
 {% wagtail_site as cv_site %}
 {% cast_vue_date_range_enabled as cv_date_range_enabled %}
 {% cast_vue_subscribe as cv_subscribe %}
+{# Without Django's i18n context processor the page would claim to be English. #}
+{% get_current_language as LANGUAGE_CODE %}
 <!DOCTYPE html>
 <html lang="{% block html_lang %}{{ LANGUAGE_CODE|default:"en" }}{% endblock html_lang %}">
   <head>
@@ -46,6 +48,7 @@
             {% endblock vuejs-data %}
     >
     </script>
+    {% cast_vue_texts %}
     {% vite_hmr_client app="cast_vue" %}
     {% vite_asset 'js/cast_vue/main.ts' app="cast_vue" %}
     {% block head %}{% endblock head %}

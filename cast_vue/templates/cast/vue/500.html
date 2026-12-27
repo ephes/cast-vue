@@ -1,11 +1,12 @@
 {% extends "./base.html" %}
+{% load i18n %}
 
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock robots %}
 
-{% block title %}Server error{% endblock %}
+{% block title %}{% translate "Server error" %}{% endblock %}
 
 {% block content %}
-  <h1>Server error</h1>
+  <h1>{% translate "Server error" %}</h1>
 
-  <p>We track these errors automatically, but if the problem persists feel free to contact us. In the meantime, try refreshing.</p>
+  <p>{% translate "We track these errors automatically, but if the problem persists feel free to contact us. In the meantime, try refreshing." %}</p>
 {% endblock content %}

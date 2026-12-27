@@ -15,7 +15,7 @@
     >
       <cv-icon :name="options[colorScheme].icon" />
     </button>
-    <div :id="menuId" ref="menu" class="cv-appearance__menu" role="menu" aria-label="Appearance" :hidden="!isOpen">
+    <div :id="menuId" ref="menu" class="cv-appearance__menu" role="menu" :aria-label="t('Appearance')" :hidden="!isOpen">
       <button
         v-for="(option, scheme, index) in options"
         :key="scheme"
@@ -47,11 +47,12 @@ const openMenuId = ref<string | null>(null);
 import { computed, nextTick, onBeforeUnmount, onMounted } from 'vue';
 import CvIcon from './CvIcon.vue';
 import { colorScheme, setColorScheme, type ColorScheme } from '../helpers/colorScheme';
+import { t } from '../helpers/texts';
 
 const options = {
-  light: { label: 'Light', icon: 'sun' },
-  dark: { label: 'Dark', icon: 'moon' },
-  system: { label: 'System', icon: 'system' },
+  light: { label: t('Light'), icon: 'sun' },
+  dark: { label: t('Dark'), icon: 'moon' },
+  system: { label: t('System'), icon: 'system' },
 };
 const schemes = Object.keys(options) as ColorScheme[];
 const menuId = `cv-appearance-${++nextMenuId}`;
@@ -59,7 +60,7 @@ const root = ref<HTMLElement | null>(null);
 const trigger = ref<HTMLButtonElement | null>(null);
 const menu = ref<HTMLElement | null>(null);
 const isOpen = computed(() => openMenuId.value === menuId);
-const triggerLabel = computed(() => `Appearance: ${options[colorScheme.value].label}`);
+const triggerLabel = computed(() => t('Appearance: %(scheme)s', { scheme: options[colorScheme.value].label }));
 
 function focusItem(index: number) {
   menu.value?.querySelectorAll('button')[index]?.focus();

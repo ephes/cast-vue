@@ -1,7 +1,7 @@
 <template>
   <div class="cv-detail">
     <div v-if="isLoading" class="cv-skeleton" role="status">
-      <span class="cv-sr-only">Loading data...</span>
+      <span class="cv-sr-only">{{ t('Loading data...') }}</span>
       <div class="cv-skeleton__item" aria-hidden="true">
         <div class="cv-skeleton__line cv-skeleton__line--short"></div>
         <div class="cv-skeleton__line cv-skeleton__line--title"></div>
@@ -12,12 +12,12 @@
     </div>
     <div v-else>
       <div v-if="error" class="cv-alert" role="alert">
-        <p>{{ error }}</p><button type="button" class="cv-button" @click="fetchPostFromAPI(true)">Retry</button>
+        <p>{{ error }}</p><button type="button" class="cv-button" @click="fetchPostFromAPI(true)">{{ t('Retry') }}</button>
       </div>
-      <preview-link class="cv-back" to="/"><cv-icon name="arrowLeft" /> {{ blogTitle || 'Back to Blog' }}</preview-link>
+      <preview-link class="cv-back" to="/"><cv-icon name="arrowLeft" /> {{ blogTitle || t('Back to Blog') }}</preview-link>
       <div v-if="!post && !error" class="cv-empty">
-        <strong>Post not found.</strong>
-        <span>It may have been moved or unpublished.</span>
+        <strong>{{ t('Post not found.') }}</strong>
+        <span>{{ t('It may have been moved or unpublished.') }}</span>
       </div>
       <post-item v-if="post" :post="post" :detail="true" :refresh-security="refreshSecurity" @comment-posted="handleCommentPosted">
         <template v-if="post.meta.type === 'cast.Episode'" #after-player>
@@ -37,6 +37,7 @@ import SubscribeLinks from './SubscribeLinks.vue';
 import PreviewLink from './PreviewLink.vue';
 import CvIcon from './CvIcon.vue';
 import { blogTitle, setPageTitle } from '../helpers/site';
+import { t } from '../helpers/texts';
 import { useDataStore } from '../stores/dataStore';
 import { fetchJson } from '../helpers/fetchJson';
 import { CommentSecurityData, Post, PostsFromApi } from './types';
@@ -127,7 +128,7 @@ export default {
       } catch (cause) {
         if (id === requestId) {
           console.error('Could not load post:', cause);
-          error.value = 'Could not load post. Please retry.';
+          error.value = t('Could not load post. Please retry.');
         }
       } finally {
         owner.abort();
@@ -148,7 +149,7 @@ export default {
     };
 
     watch(() => route.params.slug, () => trackRenderedContent(fetchPostFromAPI()), { immediate: true });
-    return { dataStore, isLoading, error, post, visibleDate: visibleDateStr, fetchPostFromAPI, refreshSecurity, blogTitle };
+    return { dataStore, isLoading, error, post, visibleDate: visibleDateStr, fetchPostFromAPI, refreshSecurity, blogTitle, t };
   },
 }
 </script>

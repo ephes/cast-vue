@@ -1,11 +1,11 @@
-{% load cast_vue_filters %}
+{% load cast_vue_filters i18n %}
 {% cast_vue_absolute_link feed.rss_url as absolute_url %}
 {% if absolute_url %}
   <input class="cv-input cv-feed-copy__url" type="text" value="{{ absolute_url }}"
-         aria-label="{{ feed.format_label }} RSS feed URL" spellcheck="false" readonly data-cv-copy-url{% if not show_url %} hidden{% endif %}>
+         aria-label="{% blocktranslate with format=feed.format_label %}{{ format }} RSS feed URL{% endblocktranslate %}" spellcheck="false" readonly data-cv-copy-url{% if not show_url %} hidden{% endif %}>
   <button class="cv-button cv-button--small cv-feed-copy__button" type="button" data-cv-copy-button hidden>
-    <span data-cv-copy-label>Copy</span><span class="cv-sr-only"> {{ feed.format_label }} RSS</span>
+    <span data-cv-copy-label>{% translate "Copy" %}</span><span class="cv-sr-only"> {{ feed.format_label }} RSS</span>
   </button>
   <span class="cv-feed-copy__status cv-sr-only" role="status" data-cv-copy-status
-        data-copied="Copied" data-selected="URL selected. Copy it using your device."></span>
+        data-copied="{% translate 'Copied' %}" data-selected="{% translate 'URL selected. Copy it using your device.' %}"></span>
 {% endif %}

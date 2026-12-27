@@ -2,30 +2,30 @@
   <div class="cv-transcript">
     <div class="cv-transcript__toolbar">
       <label class="cv-search">
-        <span class="cv-sr-only">Search the transcript</span>
+        <span class="cv-sr-only">{{ t('Search the transcript') }}</span>
         <cv-icon name="search" />
         <input
           v-model.trim="query"
           class="cv-input"
           type="search"
-          placeholder="Search the transcript"
+          :placeholder="t('Search the transcript')"
           autocomplete="off"
           @keydown.stop
         />
       </label>
       <p class="cv-transcript__count" role="status" aria-live="polite">
-        <template v-if="query">{{ matchCount }} {{ matchCount === 1 ? 'match' : 'matches' }}</template>
+        <template v-if="query">{{ matchCount === 1 ? t('1 match') : t('%(count)s matches', { count: matchCount }) }}</template>
       </p>
     </div>
     <p v-if="query && visibleRuns.length === 0" class="cv-transcript__empty">
-      Nothing in the transcript matches “{{ query }}”.
+      {{ t('Nothing in the transcript matches “%(query)s”.', { query }) }}
     </p>
     <ol
       v-else
       ref="scroller"
       class="cv-transcript__runs"
       tabindex="0"
-      aria-label="Transcript"
+      :aria-label="t('Transcript')"
       @wheel.passive="userScrolled"
       @touchmove.passive="userScrolled"
       @keydown="userScrolled"
@@ -43,7 +43,7 @@
           <button
             type="button"
             class="cv-transcript__time"
-            :aria-label="`Play from ${spoken(run.start)}${run.speaker ? ', ' + run.speaker : ''}`"
+            :aria-label="playFrom(run.start) + (run.speaker ? ', ' + run.speaker : '')"
             @click="$emit('seek', run.start)"
           >{{ format(run.start) }}</button>
         </div>
@@ -54,7 +54,7 @@
               :class="{ 'is-active': cue.index === activeCue }"
               :role="cue.hit ? 'button' : undefined"
               :tabindex="cue.hit ? 0 : undefined"
-              :aria-label="cue.hit ? `Play from ${spoken(cue.start)}: ${cue.text}` : undefined"
+              :aria-label="cue.hit ? `${playFrom(cue.start)}: ${cue.text}` : undefined"
               @click="$emit('seek', cue.start)"
               @keydown.enter.prevent.stop="cue.hit && $emit('seek', cue.start)"
               @keydown.space.prevent.stop="cue.hit && $emit('seek', cue.start)"
@@ -71,6 +71,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import CvIcon from './CvIcon.vue';
 import type { Cue } from '../player/episode';
 import { formatTime, spokenTime } from '../helpers/time';
+import { t } from '../helpers/texts';
 
 // Readable transcript: consecutive cues of one speaker form a paragraph with a
 // single heading row. Clicking text (or the time button, for keyboards) plays
@@ -92,7 +93,7 @@ const scroller = ref<HTMLElement | null>(null);
 let lastUserScroll = 0;
 
 const format = formatTime;
-const spoken = spokenTime;
+const playFrom = (start: number) => t('Play from %(time)s', { time: spokenTime(start) });
 
 function split(text: string, needle: string): Part[] {
   if (!needle) return [{ text, hit: false }];

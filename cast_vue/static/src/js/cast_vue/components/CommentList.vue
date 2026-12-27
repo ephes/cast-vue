@@ -1,6 +1,6 @@
 <template>
     <div class="comment-list" :key="targetIdentity">
-        <p v-if="commentTree.error" class="cv-form-error" role="alert">Comments could not be displayed.</p>
+        <p v-if="commentTree.error" class="cv-form-error" role="alert">{{ t('Comments could not be displayed.') }}</p>
         <ul v-if="rootComments.length > 0" class="cv-comment-list">
             <li v-for="comment in rootComments" :key="comment.id">
                 <comment-item
@@ -12,7 +12,7 @@
             </li>
         </ul>
         <p v-else-if="!commentTree.error" class="cv-comments__notice">
-            {{ commentMeta.commentsAreEnabled ? 'No comments yet. Start the conversation.' : 'No comments.' }}
+            {{ commentMeta.commentsAreEnabled ? t('No comments yet. Start the conversation.') : t('No comments.') }}
         </p>
         <p class="cv-comments__held" role="status">{{ commentNotice }}</p>
         <comment-form v-if="commentMeta.commentsAreEnabled" @comment-submitted="submitComment"></comment-form>
@@ -23,12 +23,9 @@
 import { defineComponent, PropType, ref, computed, watch, onBeforeUnmount, provide } from 'vue';
 import CommentItem from './CommentItem.vue';
 import { buildCommentTree, commentTreeKey } from '../helpers/commentTree';
+import { t } from '../helpers/texts';
 import CommentForm from './CommentForm.vue';
 import { Comment, CommentMeta, CommentFormData, CommentInputData, CommentResponse, RefreshCommentSecurity } from './types';
-
-export const HELD_NOTICE = "Thank you. Your comment appears once it has been approved.";
-// Staff-only `is_moderated` is also true for a comment the spam filter removed, so it promises no approval.
-export const NOT_PUBLIC_NOTICE = "Your comment was saved but is not public.";
 
 // Django accepts a comment signature for two hours; renew it well before that.
 const SECURITY_MAX_AGE_SECONDS = 60 * 60;
@@ -95,7 +92,7 @@ export default defineComponent({
                     throw new Error('Invalid comment destination');
                 }
             } catch {
-                commentError.value = "Could not save your comment. Please retry.";
+                commentError.value = t("Could not save your comment. Please retry.");
                 complete(commentError.value);
                 return;
             }
@@ -144,8 +141,9 @@ export default defineComponent({
                     commentError.value = "";
                     // A held comment is saved but not shown until a moderator approves it.
                     if (submission === latestSubmission) {
-                        if (json.awaiting_approval) commentNotice.value = HELD_NOTICE;
-                        else if (json.is_moderated) commentNotice.value = NOT_PUBLIC_NOTICE;
+                        if (json.awaiting_approval) commentNotice.value = t("Thank you. Your comment appears once it has been approved.");
+                        // Staff-only `is_moderated` is also true for a comment the spam filter removed, so it promises no approval.
+                        else if (json.is_moderated) commentNotice.value = t("Your comment was saved but is not public.");
                     }
                     complete();
                     if (owner === generation) context.emit("comment-posted", { content_type: target.content_type, object_pk: target.object_pk });
@@ -153,9 +151,9 @@ export default defineComponent({
                     // comment not successfully saved
                     const errorMessage = JSON.stringify(json.errors);
                     if (json.is_moderated) {
-                        commentError.value = `Your comment was moderated: ${errorMessage}`
+                        commentError.value = t("Your comment was moderated: %(errors)s", { errors: errorMessage })
                     } else {
-                        commentError.value = `Some other error occurred saving comment: ${errorMessage}`
+                        commentError.value = t("Some other error occurred saving comment: %(errors)s", { errors: errorMessage })
                     }
                     complete(commentError.value);
                 }
@@ -163,7 +161,7 @@ export default defineComponent({
             })
             .catch(() => {
                 if (owner !== generation) return;
-                commentError.value = "Could not save your comment. Please retry.";
+                commentError.value = t("Could not save your comment. Please retry.");
                 complete(commentError.value);
             });
         };
@@ -175,7 +173,7 @@ export default defineComponent({
             submitComment,
             rootComments,
             commentTree,
-
+            t,
         }
     }
 });

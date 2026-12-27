@@ -9,8 +9,10 @@ from django.http import Http404
 from django.template import TemplateDoesNotExist
 from django.template.loader import get_template
 from django.urls import NoReverseMatch, reverse
-from django.utils.html import format_html
+from django.utils.html import format_html, json_script
 from django.utils.translation import gettext, gettext_noop
+
+from cast_vue.texts import translated_texts
 
 try:
     from cast.blog_index import public_posts
@@ -63,6 +65,13 @@ def cast_vue_api_limit_max() -> str:
     """
     limit_max = getattr(settings, "WAGTAILAPI_LIMIT_MAX", 20)
     return str(int(limit_max)) if limit_max else ""
+
+
+@register.simple_tag
+def cast_vue_texts():
+    """The app's texts in the page's language as JSON, or "" on an English page."""
+    texts = translated_texts()
+    return json_script(texts, "cast-vue-texts") if texts else ""
 
 
 def safe_link(value, request, *, allow_mailto=False):

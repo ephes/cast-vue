@@ -1,11 +1,12 @@
 {% extends "./base.html" %}
+{% load i18n %}
 
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock robots %}
 
-{% block title %}Page not found{% endblock %}
+{% block title %}{% translate "Page not found" %}{% endblock %}
 
 {% block content %}
-  <h1>Page not found</h1>
+  <h1>{% translate "Page not found" %}</h1>
 
-  <p>This is not the page you were looking for.</p>
+  <p>{% translate "This is not the page you were looking for." %}</p>
 {% endblock content %}
