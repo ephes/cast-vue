@@ -66,6 +66,10 @@ msgstr "Startseite"
 msgid "Skip to content"
 msgstr "Zum Inhalt springen"
 
+#: templates/cast/vue/base.html
+msgid "Site"
+msgstr "Website"
+
 #: templates/cast/vue/base.html templates/cast/vue/feed_detail.html
 msgid "Subscribe"
 msgstr "Abonnieren"
@@ -231,6 +235,16 @@ msgstr "Archiv"
 
 #: templates/cast/vue/filters.html
 msgctxt "cast-vue"
+msgid "Posts per year and month"
+msgstr "Beiträge nach Jahr und Monat"
+
+#: templates/cast/vue/filters.html
+msgctxt "cast-vue"
+msgid "Year"
+msgstr "Jahr"
+
+#: templates/cast/vue/filters.html
+msgctxt "cast-vue"
 msgid "From"
 msgstr "Von"
 
@@ -338,13 +352,18 @@ msgstr "Kleinere Dateien mit Opus-Audio."
 
 #: templates/cast/vue/post_entry.html
 msgctxt "cast-vue"
+msgid "Overview"
+msgstr "Überblick"
+
+#: templates/cast/vue/post_entry.html
+msgctxt "cast-vue"
 msgid "Show notes"
 msgstr "Shownotes"
 
 #: templates/cast/vue/post_entry.html
 msgctxt "cast-vue"
-msgid "Read more"
-msgstr "Weiterlesen"
+msgid "Read the whole post"
+msgstr "Ganzen Beitrag lesen"
 
 #: templates/cast/vue/select_theme.html
 msgid "Site theme"

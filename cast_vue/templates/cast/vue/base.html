@@ -36,6 +36,13 @@
             <span class="cv-brand__mark" aria-hidden="true"></span>
             <span class="cv-brand__name">{% firstof blog.title cv_site.site_name _("Home") %}</span>
           </a>
+          {% if root_nav_links %}
+            <nav class="cv-nav" aria-label="{% translate 'Site' %}">
+              {% for url, label in root_nav_links %}
+                {% if url %}<a href="{{ url }}"{% if url == blog.url %} aria-current="{% if page.pk == blog.pk %}page{% else %}true{% endif %}"{% endif %}>{{ label }}</a>{% endif %}
+              {% endfor %}
+            </nav>
+          {% endif %}
           <div class="cv-header__actions">
             {% if cv_subscribe.feedPageUrl %}
               <a class="cv-header__subscribe" href="{{ cv_subscribe.feedPageUrl }}"{% block subscribe_current %}{% endblock subscribe_current %}>

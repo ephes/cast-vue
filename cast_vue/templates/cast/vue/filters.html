@@ -26,16 +26,25 @@
       <details class="cv-facet" name="cv-facet">
         <summary class="cv-facet__summary">{% translate "Archive" context "cast-vue" %}</summary>
         <div class="cv-facet__panel">
-          {% for year in list.years %}
-            <section class="cv-year">
-              <p class="cv-year__title">{% if year.url %}<a href="{{ year.url }}"{% if year.selected %} aria-current="true"{% endif %}>{{ year.year }}</a>{% else %}{{ year.year }}{% endif %} <span class="cv-count">{{ year.count }}</span></p>
-              <ul class="cv-year__months" role="list">
-                {% for month in year.months %}
-                  <li><a href="{{ month.url }}"{% if month.selected %} aria-current="true"{% endif %}>{{ month.name }} <span class="cv-count">{{ month.count }}</span></a></li>
+          {% if list.years %}
+            <table class="cv-archive">
+              <caption class="cv-sr-only">{% translate "Posts per year and month" context "cast-vue" %}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{% translate "Year" context "cast-vue" %}</th>
+                  {% for month in list.months %}<th scope="col"><abbr title="{{ month }}">{{ month|first }}</abbr></th>{% endfor %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for year in list.years %}
+                  <tr>
+                    <th scope="row">{% if year.url %}<a href="{{ year.url }}"{% if year.selected %} aria-current="true"{% endif %}>{{ year.year }}</a>{% else %}{{ year.year }}{% endif %}</th>
+                    {% for month in year.months %}<td>{% if month %}<a href="{{ month.url }}" aria-label="{{ month.name }} {{ year.year }}: {{ month.count }}"{% if month.selected %} aria-current="true"{% endif %}>{{ month.count }}</a>{% endif %}</td>{% endfor %}
+                  </tr>
                 {% endfor %}
-              </ul>
-            </section>
-          {% endfor %}
+              </tbody>
+            </table>
+          {% endif %}
           {% if list.has_range %}
             <form class="cv-range" action="{{ list.action }}" method="get">
               {% for name, value in list.range_hidden %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}

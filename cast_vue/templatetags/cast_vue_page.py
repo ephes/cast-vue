@@ -47,6 +47,12 @@ def cast_vue_props(value) -> str:
     return json.dumps(value, cls=DjangoJSONEncoder, ensure_ascii=False, separators=(",", ":"))
 
 
+@register.filter
+def cast_vue_longest_word(text) -> int:
+    """Characters of the longest word, for a title that fills the line it stands on."""
+    return max(map(len, str(text).split()), default=1)
+
+
 @register.simple_tag(takes_context=True)
 def cast_vue_link(context, url) -> str:
     """A page of the blog, also in a ``?theme=vue`` preview, which every link has to carry on."""
@@ -352,22 +358,17 @@ def archive_years(filterset, links: ListLinks, *, whole_years: bool) -> list[dic
         if count <= 0:
             continue
         slug = f"{month.year:04d}-{month.month:02d}"
-        year = years.setdefault(month.year, {"year": f"{month.year:04d}", "count": 0, "months": [], "open": False})
-        year["count"] += count
+        year = years.setdefault(month.year, {"year": f"{month.year:04d}", "months": [None] * 12})
         is_selected = slug == selected
-        year["open"] = year["open"] or is_selected
-        year["months"].append(
-            {
-                "name": date_format(month, "F"),
-                "count": count,
-                "selected": is_selected,
-                "url": links.url(**{**no_dates, "date_facets": "" if is_selected else slug}),
-            }
-        )
+        year["months"][month.month - 1] = {
+            "name": date_format(month, "F"),
+            "count": count,
+            "selected": is_selected,
+            "url": links.url(**{**no_dates, "date_facets": "" if is_selected else slug}),
+        }
     for number, year in years.items():
         whole = year_range(number)
         year["selected"] = not selected and current_range == whole
-        year["open"] = year["open"] or year["selected"]
         year["url"] = links.url(**({**no_dates, **({} if year["selected"] else whole)})) if whole_years else ""
     return list(years.values())
 
@@ -436,7 +437,6 @@ def cast_vue_list(context):
         )
     )
     oldest_first = links.get("o") == "visible_date"
-    whole_year = links.get("date_after")[4:] == "-01-01" and links.get("date_before")[4:] == "-12-31"
     return {
         "action": links.path,
         "has_search": "search" in names,
@@ -448,9 +448,9 @@ def cast_vue_list(context):
         "oldest_url": links.url(o="visible_date"),
         "categories": facet_entries(filterset, "category_facets", links),
         "tags": facet_entries(filterset, "tag_facets", links),
+        "months": [date_format(date(2000, month, 1), "F") for month in range(1, 13)],
         "years": archive_years(filterset, links, whole_years=date_range),
         "has_range": date_range,
-        "range_open": date_range and bool(links.get("date_after") or links.get("date_before")) and not whole_year,
         "date_after": links.get("date_after"),
         "date_before": links.get("date_before"),
         "range_hidden": links.without("date_after", "date_before", "date_facets"),
