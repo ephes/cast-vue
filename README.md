@@ -54,80 +54,52 @@ for [`django-cast`](https://github.com/ephes/django-cast).
 
 ## Design
 
-The theme is plain Vue with its own CSS and no component or CSS framework. It
-looks like a printed journal: one serif typeface for everything, white paper,
-ink rules instead of boxes, nearly square corners, and spruce green as the only
-colour. A yellow highlighter marks what is active right now (the chapter and
-transcript sentence being played, the playing episode in the list, applied
-filters). All colours, fonts, radii and widths are custom properties at the
-top of `cast_vue/static/src/css/cast_vue/styles.css` (`--cv-*`); a site can
-restyle the theme by overriding them in its own stylesheet, for example
-`:root { --cv-accent: #7a1f3d; }`.
+The theme is a line map. One line runs down every page at the same place: each
+post is a stop on the list, each section a stop in a post, each chapter a stop
+of an episode, and replies branch off. The green sign at the top carries the
+name, the black display everything that plays. Yellow marks only where the
+reader is: the playing episode, the chapter and sentence being heard, the
+current page, an active filter.
 
-- **Typeface:** [Literata](https://github.com/googlefonts/literata) (SIL Open
-  Font License 1.1) for headings, text and controls. The font files ship with
-  the theme and are served from the site's static files, so no request leaves
-  the site. See [Fonts](#fonts) for serving them from another host and for
-  using a different typeface.
-- **Layout:** a page grid with three columns on wide screens: a narrow margin
-  for the date and author, the reading column, and a slim column for cover
-  pictures. The post list opens with a masthead (title, description, podcast
-  apps and follow links, with the podcast cover beside them) and features the
-  newest post on the first unfiltered page as the lead story. Post pages and
-  Django-rendered pages use the same columns. Below 62rem the margin folds
-  into the reading column and the date moves above the title.
-  Search stays visible above the posts; the other controls open from the
-  "Filters" button at every width (two columns on wide screens). Removable
-  chips above the posts show the applied filters and provide a "Clear all"
-  action.
-- **Post covers** appear as a thumbnail beside the title in lists and on post
-  pages. When the shown body starts with the post's own cover image after
-  the theme removes the original audio blocks,
-  `post_body.html` marks it (`data-leads-with-cover`) and the theme leaves the
-  thumbnail out, so the picture appears once.
-- For public blogs, the header links to the Django subscribe page: **Subscribe**
-  for podcasts, **Feeds** for written blogs (whose page is titled "Feeds").
-  Configured follow links (Mastodon, LinkedIn, ...) appear below the podcast
-  apps in the masthead, in a "Follow the show" section on the subscribe page
-  ("Follow" on the feeds page of a written blog) and in the footer. Podcast archives and episodes offer
-  direct app links. When more than three apps are available, phones show the
-  first three alongside "More options". Written blogs offer a feed link.
-  The subscribe page shows all available apps, including Castro, and recommends
-  the format that the most published, public episodes have, so subscribers get
-  the whole back catalogue. Among equally complete formats it prefers M4A, then
-  MP3, Ogg (OGA), and Opus: AAC sounds better than MP3 at the same file size and
-  every common podcast app plays it. Its RSS URL is selectable on a single line. Other
-  available formats appear in a compact list. RSS and Atom links for available
-  formats and written posts work without JavaScript. The copy buttons copy RSS
-  URLs and select the URL for manual copying if clipboard access is unavailable.
-- **Theme switching:** the footer's native "Site theme" select shows Vue when
-  it renders the page, including during a request-only preview. Use "Keep this
-  theme" to save Vue when the session or site default selects a different theme.
-  Choosing a theme saves it to the session and reloads the page with that
-  choice. The full-page selector aligns its choices to the site grid and marks
-  Vue as current when rendered in Vue. Internal archive and detail links keep
-  the request-only `theme` and `template_base_dir` parameters when present,
-  including when a shared detail URL is opened directly.
-- **Filters:** the eight most-used tags appear first with counts. "Find a tag"
-  ignores case and accents and shows up to twenty matches. Exact matches come
-  first, then prefix matches, then other substring matches. Each group sorts
-  by count (highest first) and then by name. "All tags" opens a scrollable
-  alphabetical list. Categories get the same finder when there are more than
-  eight. The archive groups available months by year. Selecting a month
-  applies that month filter. When `CAST_FILTERSET_FACETS` includes `date`
-  (the django-cast default), selecting a year filters to that year and reveals
-  its months, and readers can also apply a custom range.
-  When the facet endpoint returns months and `date` is disabled, year controls
-  expand or collapse those months. A new date selection replaces the previous
-  one. Facet counts describe the full blog archive. If the facet endpoint fails,
-  the post list still shows posts and the available filters. "Sort by" sits
-  above the facets and uses newest first by default. Sorting and filtering
-  keep a theme preview in the URL so the list can be reloaded in the same theme.
-- **States:** loading placeholders, error messages with Retry, and empty
-  results are styled. Active filters can still be removed or cleared when
-  a post list request fails. Clearing the last filter restores keyboard focus
-  to the results summary or Retry. The gallery image viewer is a
-  keyboard-operable dialog.
+The theme is plain Vue with its own CSS and no component or CSS framework. All
+colours, fonts and distances are custom properties at the top of
+`cast_vue/static/src/css/cast_vue/styles.css` (`--cv-*`). Two of them make it a
+site's own, `--cv-line` and `--cv-link` (the line and the links, which are
+darker on white and lighter in the dark), for example
+`:root:root { --cv-line: #7a1f3d; --cv-link: #64142f; }`. White text has to stay
+readable on `--cv-line`.
+
+- **Typeface:** [Sofia Sans](https://github.com/lettersoup/Sofia-Sans) (SIL Open
+  Font License 1.1) for everything. See [Fonts](#fonts).
+- **Layout:** on wide screens the date, the length and the way back stand left
+  of the line, the text right of it, pictures and code may run wider than the
+  text. Below 48rem the line moves to the edge and the date above the title.
+- **List:** a teaser per post; "Overview" opens the overview of the post in
+  place. The stop of an episode is its play button. The ink on the line shows
+  how far it has been played, also on a later visit.
+- **Player:** the seek bar is the same line laid flat, with the chapters as
+  stops. Below it the chapters stand on the line of the page, further apart the
+  longer they are. On wide screens the transcript opens beside them when the
+  episode starts to play; "Transcript" closes it and opens it on phones.
+- **Search and filters** stand in the sign: categories and tags with counts, a
+  table of years and months, a date range where `CAST_FILTERSET_FACETS`
+  includes `date`, and the order. With more than twelve tags, a field finds them. Active filters appear as yellow signs that remove them.
+- **Subscribing:** public blogs link the Django subscribe page from the header,
+  **Subscribe** for podcasts and **Feeds** for written blogs. Podcast lists name
+  the podcast apps directly. The page recommends the format that the most
+  published, public episodes have, so subscribers get the whole back catalogue.
+  Among equally complete formats it prefers M4A, then MP3, Ogg (OGA), and Opus:
+  AAC sounds better than MP3 at the same file size and every common podcast app
+  plays it. RSS and Atom links work without JavaScript. The copy buttons copy
+  RSS URLs and select the URL for manual copying if clipboard access is
+  unavailable. Configured follow links (Mastodon, LinkedIn, ...) stand on this
+  page and in the footer.
+- **Theme switching:** "Site theme" in the footer is a plain form. It saves the
+  choice to the session and returns to the page. Links keep the request-only
+  `theme` and `template_base_dir` parameters of a preview; choosing a theme
+  drops them.
+- **Post covers** stand beside the teaser in the list and above the text of a
+  post, unless the text starts with that picture.
 - **Accessibility:** skip link, visible focus, labelled controls, text contrast
   of at least 4.5:1 and control outlines of at least 3:1 in both colour
   schemes, states that never rely on colour alone, and no motion for readers
@@ -136,9 +108,11 @@ restyle the theme by overriding them in its own stylesheet, for example
 Django pages can extend `cast/vue/base.html` and fill the `content` block.
 They get the same header, colour scheme and reading typography as the post
 views, plus a footer with a link to the theme selector. The base also offers
-`title`, `description`, `meta`, `head`, `page` (everything inside `<main>`) and
-`navigation` blocks, and the empty `site_links` block in the footer for links of
-the site itself, such as an imprint. The theme ships
+`title`, `description`, `meta`, `head`, `page` (everything inside `<main>`),
+`page_header` (the sign above `content`) and `navigation` blocks, and the empty
+`site_links` block in the footer for links of the site itself, such as an
+imprint. A page that starts its `content` with an `<h1>` needs no `page_header`:
+the heading becomes the sign. The theme ships
 `feed_detail.html`, `transcript.html` and error page templates that use this
 shell. The full-page theme selector uses the shell through django-cast's
 `select_theme_page.html`.
@@ -210,23 +184,21 @@ primary buttons (`.cast-newsletter-form`, `.cast-newsletter`).
 
 ### Fonts
 
-The bundle contains Literata as four WOFF2 files (upright with the optical-size
-axis and italic, each for Latin and Latin Extended; about 300 kB together, of
-which a browser loads only the parts a page uses). Until the font has loaded,
-text is set in Georgia where the device has it, scaled to Literata's average
-width so the layout shifts as little as possible when the font arrives.
-The licence text is in `cast_vue/static/src/fonts/literata/OFL.txt`.
+The bundle contains Sofia Sans as three WOFF2 files, cut down to the characters
+of Western and Central European languages: Latin with the weights 400 to 900 in
+one file (24 kB), Latin Extended and italic (13 kB each). `base.html` preloads
+the first, a browser loads the others only when a page uses them. Until the font
+has loaded, text is set in Arial, scaled to the metrics of Sofia Sans so nothing
+moves when it arrives. The licence text is in
+`cast_vue/static/src/fonts/sofia-sans/OFL.txt`.
 
 - The stylesheet refers to the fonts with relative URLs, so they work under any
   `STATIC_URL`. If static files are served from a different origin than the
   pages (a CDN or bucket), that host must send `Access-Control-Allow-Origin`
   for the font files, and a Content-Security-Policy needs that origin in
-  `font-src`. Without either the theme still works and uses the fallback
-  serif.
+  `font-src`. Without either the theme still works and uses the fallback.
 - To use another typeface, load it in the site's stylesheet and set
-  `--cv-font-serif` (headings) and `--cv-font-sans` (text and controls; it
-  defaults to the serif), for example
-  `:root { --cv-font-sans: system-ui, sans-serif; }`.
+  `--cv-font`, for example `:root:root { --cv-font: system-ui, sans-serif; }`.
 
 ### Appearance
 
@@ -335,7 +307,8 @@ not loaded. `player.html` renders the title, the chapters and the download link
 and passes the same data to the component, so the player needs no request to
 appear. Lists fetch an episode from django-cast's Podlove-format endpoint when
 the reader points at or presses its play button (`player/episode.ts`), and the
-player fetches the transcript when it is opened.
+player fetches the transcript when it is opened, which wide screens do on
+their own when the episode starts to play.
 
 - **Post page:** a full player below the title: play/pause, back 15 s and
   forward 30 s, seek bar, playback speed, mute, the chapter list, a searchable
@@ -440,8 +413,7 @@ one). Comments, names, chapters and transcripts are always printed as text.
 
 Mark new texts with `{% translate %}` in templates and `t("…")` (`helpers/texts.ts`)
 in the app, always with a literal text, and list the app's texts in
-`cast_vue/texts.py`. The label "Current" in the theme chooser is CSS and has its
-German text in `content.css`. Then update and compile the German catalog; it needs
+`cast_vue/texts.py`. Then update and compile the German catalog; it needs
 [GNU gettext](https://www.gnu.org/software/gettext/). Commit `django.po` and
 `django.mo` together.
 
@@ -509,7 +481,7 @@ just js-build-sync
 This produces:
 - `cast_vue/static/cast_vue/main-*.js`
 - `cast_vue/static/cast_vue/main-*.css`
-- `cast_vue/static/cast_vue/literata-*.woff2` (the fonts the stylesheet refers to)
+- `cast_vue/static/cast_vue/sofia-sans-*.woff2` (the fonts the stylesheet refers to)
 - `cast_vue/static/cast_vue/manifest.json`
 
 Commit the updated files in `cast_vue/static/cast_vue/` so deploys and

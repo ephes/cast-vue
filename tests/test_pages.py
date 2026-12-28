@@ -7,6 +7,7 @@ from base64 import b64encode
 from datetime import datetime, timedelta
 from datetime import timezone as tz
 from hashlib import sha256
+from types import SimpleNamespace
 
 import pytest
 from cast.models import Audio, Blog, Episode, Podcast, Post
@@ -14,11 +15,13 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.urls import reverse
+from django.utils import translation
 from wagtail.images import get_image_model
 from wagtail.models import Page, Site
 
 from cast_vue.csp import COLOR_SCHEME_SCRIPT_HASH
 from cast_vue.page_html import load_images, nest_headings
+from cast_vue.templatetags.cast_vue_page import cast_vue_people
 
 # Page HTML
 
@@ -185,6 +188,21 @@ def test_list_renders_posts_with_play_buttons_and_no_full_player(client, podcast
     assert f'<h3 class="cv-entry__title"><a href="{episode.url}?theme=vue">' in content  # a preview stays one
     assert_no_heading_gap(content)
     assert f'<link rel="canonical" href="{podcast.full_url}">' in content
+
+
+def test_people_of_an_episode_read_as_a_sentence():
+    people = [SimpleNamespace(display_name=name) for name in ("Ada", "Ben", "Cleo <b>")]
+    assert cast_vue_people([]) == cast_vue_people(None) == ""
+    assert cast_vue_people(people[:1]) == "With Ada"
+    assert cast_vue_people(people) == "With Ada, Ben and Cleo <b>"  # a plain string, the template escapes it
+    with translation.override("de"):
+        assert cast_vue_people(people[:2]) == "Mit Ada und Ben"
+
+
+def test_a_podcast_counts_episodes_and_a_blog_posts(client, podcast, blog):
+    assert "0 episodes" in get_page(client, podcast.url)
+    empty = get_page(client, blog.url, search="nothing")
+    assert "0 posts" in empty and 'class="cv-end"' in empty and "Clear all filters" in empty
 
 
 def test_feed_keeps_django_casts_own_markup(client, podcast, owner, make_audio):
