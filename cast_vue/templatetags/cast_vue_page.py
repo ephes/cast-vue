@@ -26,6 +26,8 @@ register = template.Library()
 PREVIEW_PARAMETERS = ("theme", "template_base_dir")
 MAX_COMMENT_DEPTH = 32
 COVER_RENDITION = "fill-512x512|format-webp"
+# Often the largest picture on a phone, so lighter than django-cast's poster of the same size.
+POST_COVER_RENDITION = "max-512x512|format-webp|webpquality-65"
 # From this many tags or categories on, a field narrows the list.
 SEARCHABLE_FACETS = 12
 
@@ -248,12 +250,12 @@ def cast_vue_is_audio(value, audio_id) -> bool:
     return audio_id is not None and getattr(value, "pk", value) == audio_id
 
 
-@register.simple_tag(takes_context=True)
-def cast_vue_cover_url(context, page):
+@register.simple_tag
+def cast_vue_cover_url(page):
     """The post's own cover image; the blog's cover is not repeated on every post."""
     if not getattr(page, "cover_image_id", None):
         return ""
-    return page.get_cover_image_poster_url(request=context.get("request"), blog=None)
+    return page.cover_image.get_rendition(POST_COVER_RENDITION).url
 
 
 @register.simple_tag

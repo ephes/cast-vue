@@ -1,5 +1,5 @@
-import { expect, test } from "vitest";
-import { mount } from "@vue/test-utils";
+import { expect, test, vi } from "vitest";
+import { flushPromises, mount } from "@vue/test-utils";
 import TranscriptPanel from "@/components/TranscriptPanel.vue";
 
 const cues = [
@@ -49,4 +49,20 @@ test("transcripts without speakers are split into paragraphs", () => {
   const wrapper = mount(TranscriptPanel, { props: { cues: plain, currentTime: 0, active: false } });
   expect(wrapper.findAll(".cv-transcript__run")).toHaveLength(3);
   expect(wrapper.find(".cv-transcript__speaker").exists()).toBe(false);
+});
+
+test("opens at the words being spoken and returns there after a search", async () => {
+  const scrolled = vi.fn();
+  HTMLElement.prototype.scrollTo = scrolled as typeof HTMLElement.prototype.scrollTo;
+  const wrapper = mount(TranscriptPanel, { props: { cues, currentTime: 15, active: true } });
+  await flushPromises();
+  expect(scrolled).toHaveBeenCalledTimes(1);
+  expect(scrolled.mock.calls[0][0].behavior).toBe("auto");
+  await wrapper.find("input").setValue("boring");
+  await flushPromises();
+  expect(scrolled).toHaveBeenCalledTimes(1);
+  await wrapper.find("input").setValue("");
+  await flushPromises();
+  expect(scrolled).toHaveBeenCalledTimes(2);
+  Reflect.deleteProperty(HTMLElement.prototype, "scrollTo");
 });

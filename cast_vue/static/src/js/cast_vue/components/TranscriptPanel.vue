@@ -65,7 +65,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import type { Cue } from '../player/episode';
 import { formatTime, spokenTime } from '../helpers/time';
 import { t } from '../helpers/texts';
@@ -154,14 +154,26 @@ function userScrolled() {
   lastUserScroll = Date.now();
 }
 
-watch(activeRun, async (index) => {
-  if (index < 0 || query.value || Date.now() - lastUserScroll < FOLLOW_PAUSE_MS) return;
+async function follow(behavior: ScrollBehavior) {
+  if (activeRun.value < 0 || query.value) return;
   await nextTick();
+  const index = activeRun.value;
   const container = scroller.value;
   const element = container?.querySelector<HTMLElement>(`[data-run="${index}"]`);
   if (!container || !element || typeof container.scrollTo !== 'function') return;
   const top = element.offsetTop - container.offsetTop - container.clientHeight / 4;
+  container.scrollTo({ top: Math.max(0, top), behavior });
+}
+
+watch(activeRun, () => {
+  if (Date.now() - lastUserScroll < FOLLOW_PAUSE_MS) return;
   const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  container.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
+  void follow(reduced ? 'auto' : 'smooth');
 });
+
+// Opened, or back from a search: show the words being spoken, not the beginning.
+const showCurrent = () => void follow('auto');
+onMounted(showCurrent);
+watch(query, (now) => { if (!now) showCurrent(); });
+defineExpose({ showCurrent });
 </script>

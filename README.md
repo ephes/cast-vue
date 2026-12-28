@@ -318,14 +318,15 @@ their own when the episode starts to play.
 
 - **Post page:** a full player below the title: play/pause, back 15 s and
   forward 30 s, seek bar, playback speed, mute, the chapter list, a searchable
-  transcript that follows playback, and a download link. An episode shows its
+  transcript that opens at the words being spoken and follows playback, and a
+  download link. An episode shows its
   own audio there once; other audio blocks play where they stand in the text.
 - **Post list:** the stop on the line plays the episode, or the first audio of
   a post. Further audio stands below the teaser with its title and its own
   button. The stop shows whether it plays and how far it has been heard, also on a later visit.
 - **Player bar:** one audio element serves the whole page. A bar at the bottom
-  of the window shows the running episode whenever its full player is not on
-  screen.
+  of the window shows the running episode whenever the display of its full
+  player is not on screen.
 - Playback speed and the position per episode are remembered in
   `localStorage` (`cast-vue:player`); an episode resumes where it stopped.
 - Keyboard, while the focus is inside the player: `K` play/pause, `J`/`L`

@@ -6,7 +6,7 @@
     :aria-label="title ? t('Audio player: %(title)s', { title }) : t('Audio player')"
     @keydown="onKeydown"
   >
-    <div class="cv-player__display">
+    <div ref="display" class="cv-player__display">
       <span class="cv-player__time">{{ format(shownTime) }}</span>
       <span class="cv-player__total">{{ duration > 0 ? '−' + format(duration - shownTime) : '' }}</span>
       <p class="cv-player__chapter">{{ currentChapter?.title ?? title }}</p>
@@ -112,7 +112,7 @@
           {{ transcriptError }} <button type="button" class="cv-button" @click="loadTranscript(true)">{{ t('Retry') }}</button>
         </p>
         <p v-else-if="transcriptOpened && cues.length === 0" class="cv-transcript__empty" role="status">{{ t('Loading…') }}</p>
-        <transcript-panel v-else-if="transcriptOpened" :cues="cues" :current-time="shownTime" :active="current" @seek="jumpTo" />
+        <transcript-panel v-else-if="transcriptOpened" ref="panel" :cues="cues" :current-time="shownTime" :active="current" @seek="jumpTo" />
       </div>
 
       <ol v-if="chapters.length > 0" class="cv-stops" :aria-label="t('Chapters')">
@@ -139,7 +139,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
 import CvIcon from './CvIcon.vue';
 import TranscriptPanel from './TranscriptPanel.vue';
 import { absoluteApiUrl, loadEpisode, pageEpisode, type Cue, type EpisodeMeta } from '../player/episode';
@@ -168,6 +168,8 @@ const spoken = spokenTime;
 const rateLabel = formatRate;
 
 const root = ref<HTMLElement | null>(null);
+const display = ref<HTMLElement | null>(null);
+const panel = ref<InstanceType<typeof TranscriptPanel> | null>(null);
 const uid = useId();
 const ids = { transcript: `${uid}-transcript`, shortcuts: `${uid}-shortcuts` };
 
@@ -266,7 +268,11 @@ async function loadTranscript(refresh = false) {
 
 function toggleTranscript() {
   showTranscript.value = !showTranscript.value;
-  if (!showTranscript.value || transcriptOpened.value) return;
+  if (!showTranscript.value) return;
+  if (transcriptOpened.value) {
+    void nextTick(() => panel.value?.showCurrent());
+    return;
+  }
   transcriptOpened.value = true;
   if (cues.value.length === 0) void loadTranscript();
 }
@@ -341,7 +347,8 @@ function onKeydown(event: KeyboardEvent) {
   event.preventDefault();
 }
 
-// The player bar hides while a full player of the loaded episode is on screen.
+// The player bar hides while the display of the loaded episode is on screen. Down
+// at the chapters the bar shows where a tap leads.
 const onScreen = ref(false);
 const countedVisible = ref(false);
 let observer: IntersectionObserver | undefined;
@@ -359,11 +366,11 @@ watch(current, (isNowCurrent) => {
 onMounted(() => {
   readRestingTime();
   if (!ownMeta.value) void loadMeta();
-  if (root.value && typeof IntersectionObserver === 'function') {
+  if (display.value && typeof IntersectionObserver === 'function') {
     observer = new IntersectionObserver((entries) => {
       onScreen.value = entries.some((entry) => entry.isIntersecting);
     });
-    observer.observe(root.value);
+    observer.observe(display.value);
   } else {
     onScreen.value = true;
   }
