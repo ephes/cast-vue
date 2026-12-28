@@ -4,7 +4,7 @@
     type="button"
     class="cv-play"
     :class="{ 'is-current': current }"
-    :aria-label="action"
+    :aria-label="current ? action : `${action}, ${label}`"
     @pointerenter="prefetch"
     @focus="prefetch"
     @click="toggle(episode)"
@@ -49,7 +49,8 @@ onMounted(readSaved);
 watch(current, (isCurrent) => { if (!isCurrent) readSaved(); });
 
 // The stop of this episode in the list shows how far it has been played. Django
-// rendered that element, so its state is written to it from here.
+// rendered that element, so its state is written to it from here. Further audio
+// of the same post stands in the text and leaves the stop alone.
 const button = ref<HTMLButtonElement>();
 const passed = computed(() => {
   const duration = (current.value && player.duration) || props.duration;
@@ -57,7 +58,7 @@ const passed = computed(() => {
   return duration > 0 ? Math.min(1, time / duration) : 0;
 });
 watchEffect(() => {
-  const stop = button.value?.closest<HTMLElement>('.cv-stream__item');
+  const stop = button.value?.closest('.cv-entry__actions')?.closest<HTMLElement>('.cv-stream__item');
   if (!stop) return;
   stop.classList.toggle('is-current', current.value);
   stop.classList.toggle('is-playing', playing.value);

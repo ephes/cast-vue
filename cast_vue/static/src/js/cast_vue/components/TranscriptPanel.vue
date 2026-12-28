@@ -41,7 +41,7 @@
           <button
             type="button"
             class="cv-transcript__time"
-            :aria-label="playFrom(run.start) + (run.speaker ? ', ' + run.speaker : '')"
+            :aria-label="[format(run.start), t('Play'), run.speaker].filter(Boolean).join(', ')"
             @click="$emit('seek', run.start)"
           >{{ format(run.start) }}</button>
         </div>

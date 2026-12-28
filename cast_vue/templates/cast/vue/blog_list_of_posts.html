@@ -45,7 +45,7 @@
         {% include "./pagination.html" %}
       {% else %}
         <div class="cv-end">
-          <strong>{% translate "No posts found." context "cast-vue" %}</strong>
+          <strong>{% if cv_subscribe.isPodcast %}{% translate "No episodes found." context "cast-vue" %}{% else %}{% translate "No posts found." context "cast-vue" %}{% endif %}</strong>
           {% if cv_list.active %}<p>{% translate "Try another word or fewer filters." context "cast-vue" %}</p>
           <a href="{{ cv_list.clear_url }}">{% translate "Clear all filters" context "cast-vue" %}</a>{% endif %}
         </div>

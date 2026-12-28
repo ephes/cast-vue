@@ -96,6 +96,11 @@ msgstr "Seite %(number)s von %(total)s"
 
 #: templates/cast/vue/blog_list_of_posts.html
 msgctxt "cast-vue"
+msgid "No episodes found."
+msgstr "Keine Folgen gefunden."
+
+#: templates/cast/vue/blog_list_of_posts.html
+msgctxt "cast-vue"
 msgid "No posts found."
 msgstr "Keine Beiträge gefunden."
 
@@ -262,6 +267,11 @@ msgstr "Alle Filter zurücksetzen"
 msgctxt "cast-vue"
 msgid "Archive"
 msgstr "Archiv"
+
+#: templates/cast/vue/filters.html
+msgctxt "cast-vue"
+msgid "Episodes per year and month"
+msgstr "Folgen nach Jahr und Monat"
 
 #: templates/cast/vue/filters.html
 msgctxt "cast-vue"
@@ -584,6 +594,11 @@ msgstr "Player wird geladen …"
 msgctxt "cast-vue"
 msgid "Retry"
 msgstr "Erneut versuchen"
+
+#: texts.py
+msgctxt "cast-vue"
+msgid "Loading…"
+msgstr "Wird geladen …"
 
 #: texts.py
 msgctxt "cast-vue"

@@ -23,7 +23,7 @@ test("loads nothing until asked, then plays and shows the state", async () => {
   const wrapper = mount(PlayButton, { props: { apiUrl: "/api/1/", title: "Episode", url: "/show/episode/", duration: 754 } });
   const button = wrapper.get("button");
   expect(fetch).not.toHaveBeenCalled();
-  expect(button.attributes("aria-label")).toBe("Play Episode");
+  expect(button.attributes("aria-label")).toBe("Play Episode, 13 min");
   expect(button.text()).toBe("13 min");
   await button.trigger("click");
   await flushPromises();
@@ -49,8 +49,11 @@ test("offers to resume where the episode stopped", async () => {
 test("the stop of the episode in the list follows playback", async () => {
   const item = document.createElement("li");
   item.className = "cv-stream__item";
+  const actions = item.appendChild(document.createElement("p"));
+  actions.className = "cv-entry__actions";
   document.body.append(item);
-  const wrapper = mount(PlayButton, { attachTo: item, props: { apiUrl: "/api/1/", duration: 754 } });
+  const wrapper = mount(PlayButton, { attachTo: actions, props: { apiUrl: "/api/1/", duration: 754 } });
+  const extra = mount(PlayButton, { attachTo: item, props: { apiUrl: "/api/2/", duration: 60 } });
   await flushPromises();
   expect(item.classList.contains("is-current")).toBe(false);
   await wrapper.get("button").trigger("click");
@@ -63,6 +66,7 @@ test("the stop of the episode in the list follows playback", async () => {
   await wrapper.get("button").trigger("click");
   await flushPromises();
   expect(item.className).toBe("cv-stream__item is-current");
+  extra.unmount();
   wrapper.unmount();
   item.remove();
 });

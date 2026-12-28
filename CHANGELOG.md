@@ -7,6 +7,7 @@
 - Sofia Sans (SIL Open Font License 1.1) is the one typeface, served from the site's static files: 24 kB for a usual page, preloaded. `--cv-font` replaces `--cv-font-serif` and `--cv-font-sans`. A static host on another origin needs CORS headers for fonts, see "Fonts" in the README.
 - The custom properties changed: `--cv-line` and `--cv-link` replace `--cv-accent`, and there are no radii any more. Sites that restyled the theme need the new names (README, "Design").
 - The transcript opens beside the chapters when an episode starts to play on a wide screen.
+- A list entry with more than one audio names the further ones and gives each its own button; the stop on the line plays the episode itself.
 - Lists of a podcast speak of episodes instead of posts, and an episode names its hosts and guests below the title.
 - `base.html` has a `page_header` block for the sign of a page. Pages that start their `content` with an `<h1>` need no change.
 - `cast_vue.csp.COLOR_SCHEME_SCRIPT_HASH` names the Content-Security-Policy hash of the theme's one inline script. It also fits pages from a cache, which a nonce does not.

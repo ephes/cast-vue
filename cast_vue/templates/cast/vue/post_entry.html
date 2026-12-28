@@ -12,11 +12,11 @@
   {% endif %}
   {% if page.teaser %}<p class="cv-entry__teaser">{{ page.teaser }}</p>{% endif %}
   {% if cv_buttons %}
-    <p class="cv-entry__actions">
-      {% for button in cv_buttons %}
-        <span class="cv-play-slot" data-cv-island="play" data-cv-props="{{ button.props|cast_vue_props }}">{{ button.length }}</span>
-      {% endfor %}
-    </p>
+    {% for button in cv_buttons %}{% if forloop.first %}
+      <p class="cv-entry__actions"><span class="cv-play-slot" data-cv-island="play" data-cv-props="{{ button.props|cast_vue_props }}">{{ button.length }}</span></p>
+    {% else %}
+      <p class="cv-entry__audio"><span class="cv-play-slot" data-cv-island="play" data-cv-props="{{ button.props|cast_vue_props }}">{{ button.length }}</span> {{ button.title }}</p>
+    {% endif %}{% endfor %}
   {% endif %}
   <details class="cv-overview">
     <summary class="cv-overview__summary">{% translate "Overview" context "cast-vue" %}<span class="cv-sr-only">: {{ page.title }}</span></summary>

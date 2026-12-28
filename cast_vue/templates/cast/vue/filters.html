@@ -28,7 +28,7 @@
         <div class="cv-facet__panel">
           {% if list.years %}
             <table class="cv-archive">
-              <caption class="cv-sr-only">{% translate "Posts per year and month" context "cast-vue" %}</caption>
+              <caption class="cv-sr-only">{% if list.is_podcast %}{% translate "Episodes per year and month" context "cast-vue" %}{% else %}{% translate "Posts per year and month" context "cast-vue" %}{% endif %}</caption>
               <thead>
                 <tr>
                   <th scope="col">{% translate "Year" context "cast-vue" %}</th>

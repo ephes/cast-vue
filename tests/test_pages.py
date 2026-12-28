@@ -20,7 +20,7 @@ from wagtail.images import get_image_model
 from wagtail.models import Page, Site
 
 from cast_vue.csp import COLOR_SCHEME_SCRIPT_HASH
-from cast_vue.page_html import load_images, nest_headings
+from cast_vue.page_html import load_images, nest_headings, scrollable_code
 from cast_vue.templatetags.cast_vue_page import cast_vue_people
 
 # Page HTML
@@ -100,6 +100,12 @@ def podcast(root):
 @pytest.fixture
 def blog(root):
     return root.add_child(instance=Blog(title="Synthetic blog", slug="blog"))
+
+
+def test_code_is_reachable_by_keyboard():
+    assert scrollable_code('<pre class="shell">a</pre><pre>b</pre><pre tabindex="-1">c</pre>') == (
+        '<pre tabindex="0" class="shell">a</pre><pre tabindex="0">b</pre><pre tabindex="-1">c</pre>'
+    )
 
 
 def get_page(client, url, **params):
@@ -183,11 +189,25 @@ def test_list_renders_posts_with_play_buttons_and_no_full_player(client, podcast
     }
     assert set(buttons) == {"Synthetic episode", "Synthetic post"}
     assert islands(content, "player") == []
+    assert "No episodes found." in get_page(client, podcast.url, search="nothing")
     assert "Topics" in content and "About it" in content
     assert "Only on the page" not in content
     assert f'<h3 class="cv-entry__title"><a href="{episode.url}?theme=vue">' in content  # a preview stays one
     assert_no_heading_gap(content)
     assert f'<link rel="canonical" href="{podcast.full_url}">' in content
+
+
+def test_further_audio_of_a_listed_post_carries_its_own_name(client, podcast, owner, make_audio):
+    main, bonus = make_audio("Main"), make_audio("Bonus")
+    episode = podcast.add_child(
+        instance=Episode(
+            title="Two", slug="two", owner=owner, podcast_audio=main, body=body(("audio", main.pk), ("audio", bonus.pk))
+        )
+    )
+    episode.save(sync_media=True)
+    content = get_page(client, podcast.url)
+    assert [button["title"] for button in islands(content, "play")] == ["Two", "Bonus"]
+    assert content.count('class="cv-entry__actions"') == content.count('class="cv-entry__audio"') == 1
 
 
 def test_people_of_an_episode_read_as_a_sentence():

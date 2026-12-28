@@ -40,6 +40,7 @@ TEXTS = (
     pgettext("cast-vue", "Chapters"),
     pgettext("cast-vue", "Transcript"),
     pgettext("cast-vue", "Download"),
+    pgettext("cast-vue", "Loading…"),
     pgettext("cast-vue", "Keyboard shortcuts"),
     pgettext("cast-vue", "Play or pause"),
     pgettext("cast-vue", "Back 15 s, forward 30 s"),

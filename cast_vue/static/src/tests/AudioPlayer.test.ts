@@ -79,6 +79,7 @@ describe("AudioPlayer.vue full player", () => {
     respond = () => new Response("gone", { status: 500 });
     const button = wrapper.findAll(".cv-player__tool").find((tool) => tool.text().includes("Transcript"))!;
     await button.trigger("click");
+    expect(wrapper.find('.cv-player__panel [role="status"]').text()).toBe("Loading…");
     await flushPromises();
     expect(wrapper.find('[role="alert"]').text()).toContain("Could not load the transcript");
     respond = () => new Response(JSON.stringify(podlove()));

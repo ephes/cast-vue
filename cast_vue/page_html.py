@@ -13,6 +13,7 @@ _FRAME = re.compile(r"<iframe(?=\s)([^>]*)>", re.IGNORECASE)
 _OPENING_CHARACTERS = 300
 _TAG = re.compile(r"<[^>]*>")
 _SIDES = re.compile(r'\s(width|height)="(\d+)"')
+_CODE = re.compile(r"<pre(?=[\s>])(?![^>]*\stabindex)", re.IGNORECASE)
 _LOADING = re.compile(r"\s(?:loading|fetchpriority)\s*=", re.IGNORECASE)
 
 
@@ -74,3 +75,8 @@ def load_images(html: str, *, first_is_prominent: bool) -> str:
         return match.group(0) if _LOADING.search(attributes) else f'<iframe loading="lazy"{attributes}>'
 
     return _FRAME.sub(frame, _IMAGE.sub(image, html))
+
+
+def scrollable_code(html: str) -> str:
+    """Make code blocks reachable by keyboard: long lines scroll sideways."""
+    return _CODE.sub('<pre tabindex="0"', html)

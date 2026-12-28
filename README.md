@@ -64,10 +64,16 @@ current page, an active filter.
 The theme is plain Vue with its own CSS and no component or CSS framework. All
 colours, fonts and distances are custom properties at the top of
 `cast_vue/static/src/css/cast_vue/styles.css` (`--cv-*`). Two of them make it a
-site's own, `--cv-line` and `--cv-link` (the line and the links, which are
-darker on white and lighter in the dark), for example
-`:root:root { --cv-line: #7a1f3d; --cv-link: #64142f; }`. White text has to stay
-readable on `--cv-line`.
+site's own, `--cv-line` (the line, with white text on it) and `--cv-link` (links, which
+have to be light in the dark scheme). In a stylesheet added in the `head` block:
+
+```css
+:root { --cv-line: #7a1f3d; --cv-link: #64142f; }
+:root[data-theme="dark"] { --cv-line: #a02a52; --cv-link: #ffb3c9; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --cv-line: #a02a52; --cv-link: #ffb3c9; }
+}
+```
 
 - **Typeface:** [Sofia Sans](https://github.com/lettersoup/Sofia-Sans) (SIL Open
   Font License 1.1) for everything. See [Fonts](#fonts).
@@ -198,7 +204,7 @@ moves when it arrives. The licence text is in
   for the font files, and a Content-Security-Policy needs that origin in
   `font-src`. Without either the theme still works and uses the fallback.
 - To use another typeface, load it in the site's stylesheet and set
-  `--cv-font`, for example `:root:root { --cv-font: system-ui, sans-serif; }`.
+  `--cv-font`, for example `:root { --cv-font: system-ui, sans-serif; }`.
 
 ### Appearance
 
@@ -314,8 +320,9 @@ their own when the episode starts to play.
   forward 30 s, seek bar, playback speed, mute, the chapter list, a searchable
   transcript that follows playback, and a download link. An episode shows its
   own audio there once; other audio blocks play where they stand in the text.
-- **Post list:** one play button per audio. The stop of the episode on the line
-  shows whether it plays and how far it has been heard, also on a later visit.
+- **Post list:** the stop on the line plays the episode, or the first audio of
+  a post. Further audio stands below the teaser with its title and its own
+  button. The stop shows whether it plays and how far it has been heard, also on a later visit.
 - **Player bar:** one audio element serves the whole page. A bar at the bottom
   of the window shows the running episode whenever its full player is not on
   screen.

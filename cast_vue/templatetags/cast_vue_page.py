@@ -18,7 +18,7 @@ from django.utils.text import get_text_list
 from django.utils.timezone import is_aware, localtime
 from django.utils.translation import pgettext
 
-from cast_vue.page_html import load_images, nest_headings
+from cast_vue.page_html import load_images, nest_headings, scrollable_code
 from cast_vue.templatetags.cast_vue_filters import cover_url
 
 register = template.Library()
@@ -40,6 +40,12 @@ def cast_vue_headings(html, level):
 def cast_vue_images(html, lead=False):
     """Load images late, except one at the start when ``lead`` says nothing stands above the text."""
     return mark_safe(load_images(str(html), first_is_prominent=bool(lead)))
+
+
+@register.filter(is_safe=True)
+def cast_vue_code(html):
+    """Let the keyboard scroll the code blocks of a rendered body."""
+    return mark_safe(scrollable_code(str(html)))
 
 
 @register.filter
@@ -183,7 +189,10 @@ def body_audios(page) -> dict[int, Any]:
 
 @register.simple_tag(takes_context=True)
 def cast_vue_play_buttons(context, page):
-    """One play button per audio of a listed post; the episode itself is loaded on demand."""
+    """One play button per audio of a listed post; the episode itself is loaded on demand.
+
+    The first belongs to the stop on the line, the others carry the name of their audio.
+    """
     if getattr(page, "pk", None) is None:
         return []
     audios = body_audios(page)
@@ -193,12 +202,14 @@ def cast_vue_play_buttons(context, page):
     buttons = []
     for audio in audios.values():
         seconds = duration_seconds(audio)
+        title = audio.title if buttons and audio.title else page.title
         buttons.append(
             {
+                "title": title,
                 "length": length_label(seconds),
                 "props": {
                     "apiUrl": audio.get_podlove_url(page.pk),
-                    "title": page.title,
+                    "title": title,
                     "url": page_link(context, page),
                     "duration": seconds,
                 },

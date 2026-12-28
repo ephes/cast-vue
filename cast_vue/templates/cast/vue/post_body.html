@@ -10,7 +10,7 @@
   {% endif %}
 {% endblock episode_contributors %}
 {% with cv_level=heading_level|default:2 cv_lead=lead_image|default:"" %}
-{% filter cast_vue_headings:cv_level|cast_vue_images:cv_lead %}
+{% filter cast_vue_headings:cv_level|cast_vue_images:cv_lead|cast_vue_code %}
   {% for block in page.body %}
     {% if block.block_type != "detail" or render_detail %}
       <section class="block-{{ block.block_type }}">
