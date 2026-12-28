@@ -17,6 +17,7 @@ from django.utils.safestring import mark_safe
 from django.utils.text import get_text_list
 from django.utils.timezone import is_aware, localtime
 from django.utils.translation import pgettext
+from wagtail.images.models import SourceImageIOError
 
 from cast_vue.page_html import load_images, nest_headings, scrollable_code
 from cast_vue.templatetags.cast_vue_filters import cover_url
@@ -255,7 +256,11 @@ def cast_vue_cover_url(page):
     """The post's own cover image; the blog's cover is not repeated on every post."""
     if not getattr(page, "cover_image_id", None):
         return ""
-    return page.cover_image.get_rendition(POST_COVER_RENDITION).url
+    try:
+        return page.cover_image.get_rendition(POST_COVER_RENDITION).url
+    except SourceImageIOError:
+        # The original is gone; django-cast's poster was probably made while it was there.
+        return page.get_cover_image_poster_url(request=None, blog=None)
 
 
 @register.simple_tag

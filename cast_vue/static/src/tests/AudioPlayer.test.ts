@@ -64,6 +64,26 @@ describe("AudioPlayer.vue full player", () => {
     vi.unstubAllGlobals();
   });
 
+  test("hands over to the player bar when its display leaves the screen", async () => {
+    let report: (entries: { isIntersecting: boolean }[]) => void = () => {};
+    const observed: Element[] = [];
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(callback: typeof report) { report = callback; }
+      observe(element: Element) { observed.push(element); }
+      disconnect() {}
+    });
+    const wrapper = render();
+    await flushPromises();
+    expect(observed).toEqual([wrapper.find(".cv-player__display").element]);
+    report([{ isIntersecting: true }]);
+    await wrapper.find(".cv-player__play").trigger("click");
+    await flushPromises();
+    expect(player.inlineVisible).toBe(1);
+    report([{ isIntersecting: false }]);
+    await flushPromises();
+    expect(player.inlineVisible).toBe(0);
+  });
+
   test("shows the episode from the page without a request and loads only the transcript on demand", async () => {
     const { transcripts: _, ...page } = podlove();
     const wrapper = render({ episode: { ...page, duration: 96, transcript: true } });

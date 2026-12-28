@@ -17,11 +17,12 @@ from django.core.files.base import ContentFile
 from django.urls import reverse
 from django.utils import translation
 from wagtail.images import get_image_model
+from wagtail.images.models import SourceImageIOError
 from wagtail.models import Page, Site
 
 from cast_vue.csp import COLOR_SCHEME_SCRIPT_HASH
 from cast_vue.page_html import load_images, nest_headings, scrollable_code
-from cast_vue.templatetags.cast_vue_page import cast_vue_people
+from cast_vue.templatetags.cast_vue_page import cast_vue_cover_url, cast_vue_people
 
 # Page HTML
 
@@ -388,3 +389,15 @@ def test_a_gallery_links_its_large_images_with_captions(client, blog, owner):
     post.save(sync_media=True)
     content = get_page(client, post.url)
     assert re.search(r'<a class="cv-photo" href="[^"]+" data-cv-image>', content)
+
+
+def test_a_cover_without_its_original_falls_back_to_the_poster():
+    def missing(spec):
+        raise SourceImageIOError
+
+    page = SimpleNamespace(
+        cover_image_id=1,
+        cover_image=SimpleNamespace(get_rendition=missing),
+        get_cover_image_poster_url=lambda request, blog: "/poster.webp",
+    )
+    assert cast_vue_cover_url(page) == "/poster.webp"
