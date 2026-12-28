@@ -10,7 +10,7 @@ beforeAll(() => {
 afterEach(() => { document.body.innerHTML = ""; });
 
 const photo = (name: string) => `<a href="/large-${name}.jpg" data-cv-image><picture>
-  <source type="image/avif" data-modal-srcset="/${name}.avif 1x"><img alt="${name}" src="/${name}.jpg" data-fullsrc="/large-${name}.jpg"></picture></a>`;
+  <source type="image/avif" data-modal-srcset="/${name}.avif 1x"><img alt="${name}" src="/${name}.jpg"></picture></a>`;
 
 test("opens a thumbnail in the viewer and steps only through its own gallery", async () => {
   document.body.innerHTML = `
@@ -22,7 +22,7 @@ test("opens a thumbnail in the viewer and steps only through its own gallery", a
   second.dispatchEvent(click);
   await flushPromises();
   expect(click.defaultPrevented).toBe(true);
-  const image = () => wrapper.get(".cv-viewer__image").attributes("src");
+  const image = () => new URL(wrapper.get(".cv-viewer__image").attributes("src")!).pathname;
   expect(image()).toBe("/large-b.jpg");
   expect(wrapper.get(".cv-viewer__step--prev").attributes("disabled")).toBeDefined();
   await wrapper.get("dialog").trigger("keydown", { key: "ArrowRight" });

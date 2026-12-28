@@ -1,34 +1,11 @@
+{# A gallery can hold a hundred pictures: no indentation and nothing twice, the large JPEG is the link itself. #}
 <div class="cast-gallery-container">
-  {% for entry in gallery_entries %}
-    {% with image=entry.image %}
-      {% if entry.caption %}<figure class="cv-photo-figure">{% endif %}
-      <a class="cv-photo" href="{{ image.modal.src.jpeg }}" data-cv-image>
-        <picture>
-          <source
-            srcset="{{ image.thumbnail.srcset.avif }}"
-            type="image/avif"
-            sizes="{{ image.thumbnail.sizes }}"
-            data-modal-src="{{ image.modal.src.avif }}"
-            data-modal-srcset="{{ image.modal.srcset.avif }}"
-            data-modal-sizes="{{ image.modal.sizes }}"
-          >
-          <img
-            class="cast-gallery-thumbnail"
-            alt="{{ image.default_alt_text }}"
-            src="{{ image.thumbnail.src.jpeg }}"
-            srcset="{{ image.thumbnail.srcset.jpeg }}"
-            sizes="{{ image.thumbnail.sizes }}"
-            width="{{ image.thumbnail.width }}"
-            height="{{ image.thumbnail.height }}"
-            data-fullsrc="{{ image.modal.src.jpeg }}"
-            data-modal-srcset="{{ image.modal.srcset.jpeg }}"
-            data-modal-sizes="{{ image.modal.sizes }}"
-            data-modal-width="{{ image.modal.width }}"
-            data-modal-height="{{ image.modal.height }}"
-          >
-        </picture>
-      </a>
-      {% if entry.caption %}<figcaption>{{ entry.caption }}</figcaption></figure>{% endif %}
-    {% endwith %}
-  {% endfor %}
+{% for entry in gallery_entries %}{% with image=entry.image %}
+{% if entry.caption %}<figure class="cv-photo-figure">{% endif %}
+<a class="cv-photo" href="{{ image.modal.src.jpeg }}" data-cv-image><picture>
+<source srcset="{{ image.thumbnail.srcset.avif }}" type="image/avif" sizes="{{ image.thumbnail.sizes }}" data-modal-srcset="{{ image.modal.srcset.avif }}">
+<img class="cast-gallery-thumbnail" alt="{{ image.default_alt_text }}" src="{{ image.thumbnail.src.jpeg }}" srcset="{{ image.thumbnail.srcset.jpeg }}" sizes="{{ image.thumbnail.sizes }}" width="{{ image.thumbnail.width }}" height="{{ image.thumbnail.height }}" data-modal-srcset="{{ image.modal.srcset.jpeg }}" data-modal-sizes="{{ image.modal.sizes }}" data-modal-width="{{ image.modal.width }}" data-modal-height="{{ image.modal.height }}">
+</picture></a>
+{% if entry.caption %}<figcaption>{{ entry.caption }}</figcaption></figure>{% endif %}
+{% endwith %}{% endfor %}
 </div>

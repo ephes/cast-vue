@@ -252,15 +252,23 @@ def cast_vue_is_audio(value, audio_id) -> bool:
 
 
 @register.simple_tag
-def cast_vue_cover_url(page):
-    """The post's own cover image; the blog's cover is not repeated on every post."""
+def cast_vue_cover(page) -> dict:
+    """The post's own cover image with its real size; the blog's cover is not repeated on every post."""
     if not getattr(page, "cover_image_id", None):
-        return ""
+        return {}
     try:
-        return page.cover_image.get_rendition(POST_COVER_RENDITION).url
+        cover = page.cover_image.get_rendition(POST_COVER_RENDITION)
     except SourceImageIOError:
         # The original is gone; django-cast's poster was probably made while it was there.
-        return page.get_cover_image_poster_url(request=None, blog=None)
+        url = page.get_cover_image_poster_url(request=None, blog=None)
+        return {"url": url} if url else {}
+    return {"url": cover.url, "width": cover.width, "height": cover.height}
+
+
+@register.simple_tag
+def cast_vue_cover_url(page) -> str:
+    """Only the address of the cover image, for templates of sites."""
+    return cast_vue_cover(page).get("url", "")
 
 
 @register.simple_tag

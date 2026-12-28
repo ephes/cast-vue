@@ -15,7 +15,8 @@ function viewerImage(image: HTMLImageElement): ViewerImage {
   const source = image.closest("picture")?.querySelector("source");
   const alt = image.getAttribute("alt") ?? "";
   return {
-    src: image.dataset.fullsrc || image.dataset.modalSrc || image.src,
+    // The link is the large picture; sites with an older template may name it on the image.
+    src: image.dataset.fullsrc || image.closest("a")?.href || image.src,
     srcset: image.dataset.modalSrcset ?? "",
     avif: source?.dataset.modalSrcset ?? "",
     sizes: image.dataset.modalSizes ?? "",

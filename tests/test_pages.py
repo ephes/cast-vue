@@ -371,7 +371,9 @@ def test_an_image_that_opens_the_post_loads_at_once(client, blog, owner, cover):
         )
     )
     post.save(sync_media=True)
-    text = get_page(client, post.url).split('class="cv-post__body', 1)[1]
+    before, text = get_page(client, post.url).split('class="cv-post__body', 1)
+    # The real size, so that the text below does not move when the cover arrives.
+    assert ('width="512" height="384"' in before) == cover
     assert text.count("<img") == 2
     assert text.count('fetchpriority="high"') == (0 if cover else 1)
     assert text.count('loading="lazy"') == (2 if cover else 1)

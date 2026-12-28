@@ -1,5 +1,5 @@
 {% load i18n cast_vue_filters cast_vue_page %}
-{% cast_vue_cover_url page as cv_cover %}
+{% cast_vue_cover page as cv_cover %}
 {% cast_vue_link page.page_url as cv_url %}
 {% cast_vue_play_buttons page as cv_buttons %}
 <article class="cv-entry{% if first %} cv-entry--lead{% endif %}{% if cv_cover %} cv-entry--cover{% endif %}{% if cv_buttons %} cv-entry--audio{% endif %}">
@@ -8,7 +8,7 @@
     <h3 class="cv-entry__title"><a href="{{ cv_url }}">{{ page.title }}</a></h3>
   </header>
   {% if cv_cover %}
-    <a class="cv-entry__media" href="{{ cv_url }}" tabindex="-1" aria-hidden="true"><img class="cv-entry__cover" src="{{ cv_cover }}" alt="" width="512" height="512"{% if first %} fetchpriority="high"{% else %} loading="lazy" decoding="async"{% endif %}></a>
+    <a class="cv-entry__media" href="{{ cv_url }}" tabindex="-1" aria-hidden="true"><img class="cv-entry__cover" src="{{ cv_cover.url }}" alt=""{% if cv_cover.width %} width="{{ cv_cover.width }}" height="{{ cv_cover.height }}"{% endif %}{% if first %} fetchpriority="high"{% else %} loading="lazy" decoding="async"{% endif %}></a>
   {% endif %}
   {% if page.teaser %}<p class="cv-entry__teaser">{{ page.teaser }}</p>{% endif %}
   {% if cv_buttons %}
