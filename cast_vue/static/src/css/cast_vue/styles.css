@@ -1533,10 +1533,12 @@ pre { margin: 0; padding: 1.125rem 1rem; overflow-x: auto; background: var(--cv-
 
 .cv-transcript__count { margin: .5rem 0 0; color: var(--cv-ink-2); font-size: 1.0625rem; }
 .cv-transcript__empty { padding: 1rem; }
-/* The browser's own cross is blue. */
-.cv-input::-webkit-search-cancel-button { appearance: none; width: 1.25rem; height: 1.25rem; margin-left: .5rem; background: linear-gradient(45deg, #0000 45%, currentColor 45% 55%, #0000 55%), linear-gradient(-45deg, #0000 45%, currentColor 45% 55%, #0000 55%); cursor: pointer; }
+/* The browser's own cross is blue. High contrast mode drops the gradients and keeps it. */
+@media (forced-colors: none) {
+  .cv-input::-webkit-search-cancel-button { appearance: none; width: 1.25rem; height: 1.25rem; margin-left: .5rem; background: linear-gradient(45deg, #0000 45%, currentColor 45% 55%, #0000 55%), linear-gradient(-45deg, #0000 45%, currentColor 45% 55%, #0000 55%); cursor: pointer; }
+}
 /* Hits are green: yellow is kept for the words being spoken. */
-.cv-transcript__cue mark { background: var(--cv-line); color: var(--cv-on-line); box-shadow: 0 0 0 .125rem var(--cv-line); }
+.cv-transcript__cue mark { background: var(--cv-line); color: var(--cv-on-line); box-shadow: 0 .125rem var(--cv-line), 0 -.125rem var(--cv-line); }
 
 .cv-photo-figure { margin: 0; }
 .cv-photo-figure figcaption { font-size: 1rem; }

@@ -178,7 +178,12 @@ watch(query, async (now) => {
   if (!now) return showCurrent();
   // Every further letter makes another list, which starts with its first hit.
   await nextTick();
-  if (scroller.value) scroller.value.scrollTop = 0;
+  const container = scroller.value;
+  if (!container) return;
+  container.scrollTop = 0;
+  // The hit may stand at the end of a long paragraph.
+  const hidden = (container.querySelector('mark')?.getBoundingClientRect().bottom ?? 0) - container.getBoundingClientRect().bottom;
+  if (hidden > 0) container.scrollTop = hidden + container.clientHeight / 4;
 });
 defineExpose({ showCurrent });
 </script>

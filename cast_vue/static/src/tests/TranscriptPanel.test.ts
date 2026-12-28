@@ -50,7 +50,16 @@ test("shows the first hit whenever the search changes", async () => {
   wrapper.get(".cv-transcript__runs").element.scrollTop = 400;
   await wrapper.find("input").setValue("bo");
   await flushPromises();
-  expect(wrapper.get(".cv-transcript__runs").element.scrollTop).toBe(0);
+  const list = wrapper.get(".cv-transcript__runs").element;
+  expect(list.scrollTop).toBe(0);
+
+  // The hit stands 77 pixels below the visible part of the list.
+  list.getBoundingClientRect = () => ({ bottom: 500 }) as DOMRect;
+  const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ bottom: 577 } as DOMRect);
+  await wrapper.find("input").setValue("bor");
+  await flushPromises();
+  expect(list.scrollTop).toBe(77);
+  rect.mockRestore();
 });
 
 test("transcripts without speakers are split into paragraphs", () => {
