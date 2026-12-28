@@ -158,7 +158,11 @@ def test_episode_page_brings_player_chapters_and_show_notes(client, podcast, own
     assert bonus["apiUrl"] == other.get_podlove_url(episode.pk)
     assert "Second &lt;b&gt;part&lt;/b&gt;" in content
     assert "6:40" in content and "12:34" in content
-    assert content.index("Synthetic episode</h1>") < content.index('data-cv-island="player"') < content.index("Topics</h2>")
+    assert (
+        content.index("Synthetic episode</h1>")
+        < content.index('data-cv-island="player"')
+        < content.index("Topics</h2>")
+    )
     assert_no_heading_gap(content)
     assert "podlove-player" not in content
 
@@ -201,7 +205,11 @@ def test_further_audio_of_a_listed_post_carries_its_own_name(client, podcast, ow
     main, bonus = make_audio("Main"), make_audio("Bonus")
     episode = podcast.add_child(
         instance=Episode(
-            title="Two", slug="two", owner=owner, podcast_audio=main, body=body(("audio", main.pk), ("audio", bonus.pk))
+            title="Two",
+            slug="two",
+            owner=owner,
+            podcast_audio=main,
+            body=body(("audio", main.pk), ("audio", bonus.pk)),
         )
     )
     episode.save(sync_media=True)
@@ -236,7 +244,9 @@ def test_feed_keeps_django_casts_own_markup(client, podcast, owner, make_audio):
 def test_search_filters_and_archive_are_links_that_keep_each_other(client, blog, owner):
     for title, month, tag in [("One", 3, "python"), ("Two", 3, "css"), ("Three", 5, "python")]:
         post = blog.add_child(
-            instance=Post(title=title, slug=title.lower(), owner=owner, visible_date=datetime(2024, month, 2, tzinfo=tz.utc))
+            instance=Post(
+                title=title, slug=title.lower(), owner=owner, visible_date=datetime(2024, month, 2, tzinfo=tz.utc)
+            )
         )
         post.tags.add(tag)
         post.save()
@@ -282,12 +292,15 @@ def test_comments_are_nested_in_the_page_and_handed_to_the_component(client, blo
     content = get_page(client, post.url)
 
     [props] = islands(content, "comments")
-    assert [(comment["user"], comment["parent"]) for comment in props["comments"]] == [("Ada", None), ("Bob", first.pk)]
+    assert [(comment["user"], comment["parent"]) for comment in props["comments"]] == [
+        ("Ada", None),
+        ("Bob", first.pk),
+    ]
     assert props["commentMeta"]["commentsAreEnabled"] is True
     assert props["commentMeta"]["object_pk"] == str(post.pk)
     assert props["commentMeta"]["security_hash"]
     assert "&lt;i&gt;First&lt;/i&gt;</div>" in content
-    assert content.index('cv-comment__children') < content.index("Answer</div>")
+    assert content.index("cv-comment__children") < content.index("Answer</div>")
 
     answer = client.get(props["apiUrl"]).json()["items"]
     assert [comment["user"] for comment in answer[0]["comments"]] == ["Ada", "Bob"]
@@ -346,7 +359,10 @@ def test_an_image_that_opens_the_post_loads_at_once(client, blog, owner, cover):
     image = get_image_model().objects.create(title="Synthetic image", file=get_test_image_file(size=(800, 600)))
     post = blog.add_child(
         instance=Post(
-            title="Post", slug="post", owner=owner, cover_image=image if cover else None,
+            title="Post",
+            slug="post",
+            owner=owner,
+            cover_image=image if cover else None,
             body=body(("paragraph", "<p>Short.</p>"), ("image", image.pk), ("image", image.pk)),
         )
     )

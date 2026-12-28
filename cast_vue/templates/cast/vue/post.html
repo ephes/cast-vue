@@ -12,33 +12,33 @@
 {% block page %}
   {% cast_vue_cover_url page as cv_cover %}
   {% with render_detail=True %}{% cast_vue_leads_with_cover as cv_leads_with_cover %}
-  <article class="cv-post{% if page.podcast_audio %} cv-post--episode{% endif %}">
-    <header class="cv-sign cv-post__header">
-      <p class="cv-post__meta">
-        <a class="cv-back" href="{% cast_vue_link blog.url %}">{% include "./subscribe_icon.html" with icon="arrowLeft" only %} {% if cv_subscribe.isPodcast %}{% translate "All episodes" context "cast-vue" %}{% else %}{% translate "All posts" context "cast-vue" %}{% endif %}</a>
-        <time datetime="{{ page.visible_date|date:'c' }}"><b>{{ page.visible_date|date:"MONTH_DAY_FORMAT" }}</b> {{ page.visible_date|date:"Y" }}</time>
-      </p>
-      <h1 class="cv-post__title">{{ page.title }}</h1>
-      {% cast_vue_people episode_contributors as cv_people %}
-      {% if cv_people %}
-        <p class="cv-post__author">{{ cv_people }}</p>
-      {% elif page.owner %}
-        <p class="cv-post__author">{{ page.owner.username|title }}</p>
+    <article class="cv-post{% if page.podcast_audio %} cv-post--episode{% endif %}">
+      <header class="cv-sign cv-post__header">
+        <p class="cv-post__meta">
+          <a class="cv-back" href="{% cast_vue_link blog.url %}">{% include "./subscribe_icon.html" with icon="arrowLeft" only %} {% if cv_subscribe.isPodcast %}{% translate "All episodes" context "cast-vue" %}{% else %}{% translate "All posts" context "cast-vue" %}{% endif %}</a>
+          <time datetime="{{ page.visible_date|date:'c' }}"><b>{{ page.visible_date|date:"MONTH_DAY_FORMAT" }}</b> {{ page.visible_date|date:"Y" }}</time>
+        </p>
+        <h1 class="cv-post__title">{{ page.title }}</h1>
+        {% cast_vue_people episode_contributors as cv_people %}
+        {% if cv_people %}
+          <p class="cv-post__author">{{ cv_people }}</p>
+        {% elif page.owner %}
+          <p class="cv-post__author">{{ page.owner.username|title }}</p>
+        {% endif %}
+      </header>
+      {% block player %}{% endblock player %}
+      {% if cv_cover and not cv_leads_with_cover %}
+        <img class="cv-post__cover" src="{{ cv_cover }}" alt="{{ page.cover_alt_text }}" width="512" height="512" fetchpriority="high">
       {% endif %}
-    </header>
-    {% block player %}{% endblock player %}
-    {% if cv_cover and not cv_leads_with_cover %}
-      <img class="cv-post__cover" src="{{ cv_cover }}" alt="{{ page.cover_alt_text }}" width="512" height="512" fetchpriority="high">
-    {% endif %}
-    <div class="cv-post__body cv-prose">
+      <div class="cv-post__body cv-prose">
       {# Without a player or cover above, an image at the start of the text is the first thing to see. #}
-      {% if page.podcast_audio or cv_cover and not cv_leads_with_cover %}
-        {% include "./post_body.html" with heading_level=2 %}
-      {% else %}
-        {% include "./post_body.html" with heading_level=2 lead_image=True %}
-      {% endif %}
-    </div>
-    {% include "./comments.html" %}
-  </article>
+        {% if page.podcast_audio or cv_cover and not cv_leads_with_cover %}
+          {% include "./post_body.html" with heading_level=2 %}
+        {% else %}
+          {% include "./post_body.html" with heading_level=2 lead_image=True %}
+        {% endif %}
+      </div>
+      {% include "./comments.html" %}
+    </article>
   {% endwith %}
 {% endblock page %}

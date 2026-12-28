@@ -67,8 +67,10 @@ def test_a_german_page_hands_its_texts_to_the_app():
 @pytest.mark.django_db
 @pytest.mark.parametrize(
     ("language", "expected", "absent"),
-    [("de", ["Abonnieren", "Zum Inhalt springen", "Blog-Feeds"], ["Subscribe", "Skip to content"]),
-     ("en", ["Subscribe", "Skip to content", "Blog feeds"], ["Abonnieren", "cast-vue-texts"])],
+    [
+        ("de", ["Abonnieren", "Zum Inhalt springen", "Blog-Feeds"], ["Subscribe", "Skip to content"]),
+        ("en", ["Subscribe", "Skip to content", "Blog feeds"], ["Abonnieren", "cast-vue-texts"]),
+    ],
 )
 def test_feed_page_in_the_language_of_the_site(client, settings, language, expected, absent):
     settings.LANGUAGE_CODE = language

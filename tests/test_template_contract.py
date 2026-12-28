@@ -10,11 +10,7 @@ from pathlib import Path
 
 import pytest
 from cast.checks import check_theme_contract
-from cast.models.theme import (
-    TemplateBaseDirectory,
-    get_required_template_names,
-    get_template_base_dir_choices,
-)
+from cast.models.theme import TemplateBaseDirectory, get_required_template_names, get_template_base_dir_choices
 from cast.views.defaults import page_not_found, server_error
 from django.http import Http404
 from django.test import RequestFactory

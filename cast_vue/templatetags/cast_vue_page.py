@@ -424,7 +424,9 @@ def active_filters(filterset, links: ListLinks) -> list[dict[str, str]]:
     """The filters in use, each with the address of the list without it."""
     chips = []
     if search := links.get("search"):
-        chips.append({"label": pgettext("cast-vue", "Search: %(query)s") % {"query": search}, "url": links.url(search="")})
+        chips.append(
+            {"label": pgettext("cast-vue", "Search: %(query)s") % {"query": search}, "url": links.url(search="")}
+        )
     if (slug := links.get("category_facets")) and "category_facets" in filterset.filters:
         label = pgettext("cast-vue", "Category: %(name)s") % {"name": facet_name(filterset, "category_facets", slug)}
         chips.append({"label": label, "url": links.url(category_facets="")})
@@ -442,7 +444,10 @@ def active_filters(filterset, links: ListLinks) -> list[dict[str, str]]:
         if after and before and after[4:] == "-01-01" and before == f"{after[:4]}-12-31":
             label = after[:4]
         elif after and before:
-            label = pgettext("cast-vue", "%(from)s to %(until)s") % {"from": day_label(after), "until": day_label(before)}
+            label = pgettext("cast-vue", "%(from)s to %(until)s") % {
+                "from": day_label(after),
+                "until": day_label(before),
+            }
         elif after:
             label = pgettext("cast-vue", "From %(date)s") % {"date": day_label(after)}
         else:

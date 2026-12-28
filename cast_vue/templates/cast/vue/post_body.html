@@ -10,25 +10,25 @@
   {% endif %}
 {% endblock episode_contributors %}
 {% with cv_level=heading_level|default:2 cv_lead=lead_image|default:"" %}
-{% filter cast_vue_headings:cv_level|cast_vue_images:cv_lead|cast_vue_code %}
-  {% for block in page.body %}
-    {% if block.block_type != "detail" or render_detail %}
-      <section class="block-{{ block.block_type }}">
-        {% if render_for_feed %}
-          {% include_block block %}
-        {% else %}
-          {% for block in block.value %}
+  {% filter cast_vue_headings:cv_level|cast_vue_images:cv_lead|cast_vue_code %}
+    {% for block in page.body %}
+      {% if block.block_type != "detail" or render_detail %}
+        <section class="block-{{ block.block_type }}">
+          {% if render_for_feed %}
+            {% include_block block %}
+          {% else %}
+            {% for block in block.value %}
             {# The player of an episode stands above its show notes, the play button of a listed post below the text. #}
-            {% if block.block_type != "audio" %}
-              <div class="block-{{ block.block_type }}">{% include_block block %}</div>
-            {% elif render_detail and not block.value|cast_vue_is_audio:cv_episode_audio %}
-              <div class="block-audio">{% include_block block %}</div>
-            {% endif %}
-          {% endfor %}
-        {% endif %}
-      </section>
-      {% block detail_link %}{% endblock %}
-    {% endif %}
-  {% endfor %}
-{% endfilter %}
+              {% if block.block_type != "audio" %}
+                <div class="block-{{ block.block_type }}">{% include_block block %}</div>
+              {% elif render_detail and not block.value|cast_vue_is_audio:cv_episode_audio %}
+                <div class="block-audio">{% include_block block %}</div>
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+        </section>
+        {% block detail_link %}{% endblock %}
+      {% endif %}
+    {% endfor %}
+  {% endfilter %}
 {% endwith %}
