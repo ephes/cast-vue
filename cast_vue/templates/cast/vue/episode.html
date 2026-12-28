@@ -21,12 +21,5 @@
 {% block player %}
   {% cast_vue_player page.podcast_audio as cv_player %}
   {% if cv_player %}{% include "./player.html" with player=cv_player only %}{% endif %}
-  {% if cv_subscribe.feedPageUrl %}
-    <nav class="cv-listen" aria-label="{% translate 'Subscribe to the podcast' %}">
-      {% for link in cv_subscribe.platformLinks %}
-        <a href="{{ link.url }}">{% include "./subscribe_icon.html" with icon=link.icon only %} {{ link.label }}</a>
-      {% endfor %}
-      <a href="{{ cv_subscribe.feedPageUrl }}">{% include "./subscribe_icon.html" with icon="rss" only %} {% translate "All ways to subscribe" %}</a>
-    </nav>
-  {% endif %}
+  {% include "./listen.html" %}
 {% endblock player %}

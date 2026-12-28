@@ -18,11 +18,13 @@ from django.utils.timezone import is_aware, localtime
 from django.utils.translation import pgettext
 
 from cast_vue.page_html import load_images, nest_headings
+from cast_vue.templatetags.cast_vue_filters import cover_url
 
 register = template.Library()
 
 PREVIEW_PARAMETERS = ("theme", "template_base_dir")
 MAX_COMMENT_DEPTH = 32
+COVER_RENDITION = "fill-512x512|format-webp"
 # From this many tags or categories on, a field narrows the list.
 SEARCHABLE_FACETS = 12
 
@@ -216,6 +218,15 @@ def cast_vue_cover_url(context, page):
     if not getattr(page, "cover_image_id", None):
         return ""
     return page.get_cover_image_poster_url(request=context.get("request"), blog=None)
+
+
+@register.simple_tag
+def cast_vue_blog_cover(blog):
+    """The podcast's cover in screen size; the artwork itself is made for podcast directories."""
+    cover = getattr(blog, "cover_image", None)
+    if cover is None:
+        return cover_url(blog)
+    return cover.get_rendition(COVER_RENDITION).url
 
 
 # Comments

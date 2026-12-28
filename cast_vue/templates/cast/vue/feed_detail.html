@@ -1,13 +1,14 @@
 {% extends "./base.html" %}
-{% load i18n wagtailcore_tags cast_vue_filters %}
+{% load i18n wagtailcore_tags cast_vue_filters cast_vue_page %}
 
 {% block title %}{% if is_podcast %}{% translate "Subscribe" %}{% else %}{% translate "Feeds" %}{% endif %} · {{ blog.title }}{% endblock title %}
 {% block subscribe_current %} aria-current="page"{% endblock subscribe_current %}
 
 {% block content %}
   <header class="cv-feed-intro">
-    {% if is_podcast and blog.itunes_artwork.original %}
-      <img class="cv-feed-intro__cover" src="{{ blog.itunes_artwork.original.url }}" alt="" width="96" height="96" decoding="async">
+    {% cast_vue_blog_cover blog as cv_blog_cover %}
+    {% if is_podcast and cv_blog_cover %}
+      <img class="cv-feed-intro__cover" src="{{ cv_blog_cover }}" alt="" width="512" height="512">
     {% endif %}
     <div>
       <h1>{% if is_podcast %}{% translate "Subscribe" %}{% else %}{% translate "Feeds" %}{% endif %}</h1>

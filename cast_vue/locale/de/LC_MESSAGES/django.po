@@ -71,7 +71,7 @@ msgid "Subscribe"
 msgstr "Abonnieren"
 
 #: templates/cast/vue/base.html templates/cast/vue/feed_detail.html
-#: templates/cast/vue/follow_links.html
+#: templates/cast/vue/follow_links.html templates/cast/vue/listen.html
 msgid "Feeds"
 msgstr "Feeds"
 
@@ -104,14 +104,6 @@ msgstr "Kommentare"
 msgctxt "cast-vue"
 msgid "No comments yet. Start the conversation."
 msgstr "Noch keine Kommentare. Schreib den ersten!"
-
-#: templates/cast/vue/episode.html
-msgid "Subscribe to the podcast"
-msgstr "Podcast abonnieren"
-
-#: templates/cast/vue/episode.html
-msgid "All ways to subscribe"
-msgstr "Alle Wege zum Abo"
 
 #: templates/cast/vue/facet.html
 msgctxt "cast-vue"
@@ -290,6 +282,18 @@ msgstr "Zurück"
 #: templates/cast/vue/gallery_modal.html templates/cast/vue/pagination.html
 msgid "Next"
 msgstr "Weiter"
+
+#: templates/cast/vue/listen.html
+msgid "Subscribe to the podcast"
+msgstr "Podcast abonnieren"
+
+#: templates/cast/vue/listen.html
+msgid "All ways to subscribe"
+msgstr "Alle Wege zum Abo"
+
+#: templates/cast/vue/listen.html
+msgid "Follow in a feed reader"
+msgstr "Im Feedreader folgen"
 
 #: templates/cast/vue/pagination.html
 msgid "Page navigation"

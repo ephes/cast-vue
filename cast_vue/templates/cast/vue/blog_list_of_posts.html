@@ -17,6 +17,7 @@
       <h1 class="cv-masthead__title">{{ blog.title }}</h1>
       {% if blog.subtitle %}<p class="cv-masthead__subtitle">{{ blog.subtitle }}</p>{% endif %}
       {% if blog.description %}<div class="cv-masthead__description cv-prose">{{ blog.description|richtext|cast_vue_headings:2 }}</div>{% endif %}
+      {% include "./listen.html" %}
     </header>
     {% if cv_list %}{% include "./filters.html" with list=cv_list %}{% endif %}
     <section class="cv-results" id="cv-results" aria-labelledby="cv-results-title">
