@@ -4,30 +4,25 @@
 {% block title %}{% if is_podcast %}{% translate "Subscribe" %}{% else %}{% translate "Feeds" %}{% endif %} · {{ blog.title }}{% endblock title %}
 {% block subscribe_current %} aria-current="page"{% endblock subscribe_current %}
 
-{% block content %}
-  <header class="cv-feed-intro">
-    {% cast_vue_blog_cover blog as cv_blog_cover %}
-    {% if is_podcast and cv_blog_cover %}
-      <img class="cv-feed-intro__cover" src="{{ cv_blog_cover }}" alt="" width="512" height="512">
-    {% endif %}
-    <div>
-      <h1>{% if is_podcast %}{% translate "Subscribe" %}{% else %}{% translate "Feeds" %}{% endif %}</h1>
-      <p class="cv-feed-intro__title">{{ blog.title }}</p>
-      {% if blog.description %}<div class="cv-feed-intro__description">{{ blog.description|richtext }}</div>{% endif %}
-    </div>
+{% block page_header %}
+  <header class="cv-sign">
+    <p class="cv-post__meta"><a class="cv-back" href="{% cast_vue_link blog.url %}">{% include "./subscribe_icon.html" with icon="arrowLeft" only %} {% if is_podcast %}{% translate "All episodes" context "cast-vue" %}{% else %}{% translate "All posts" context "cast-vue" %}{% endif %}</a></p>
+    <h1 class="cv-post__title">{% if is_podcast %}{% translate "Subscribe" %}{% else %}{% translate "Feeds" %}{% endif %}</h1>
+    {% if blog.description %}<div class="cv-masthead__description">{{ blog.description|richtext|cast_vue_headings:2 }}</div>{% endif %}
   </header>
+{% endblock page_header %}
+
+{% block content %}
 
   {% if is_podcast %}
     {% if cv_subscribe.platformLinks %}
       <section>
         <h2>{% translate "Listen in your podcast app" %}</h2>
-        <div class="cv-feed-links">
+        <ul class="cv-directory" role="list">
           {% for link in cv_subscribe.platformLinks %}
-            <a class="cv-button" href="{{ link.url }}">
-              {% include "./subscribe_icon.html" with icon=link.icon only %} {{ link.label }}
-            </a>
+            <li><a href="{{ link.url }}">{% include "./subscribe_icon.html" with icon=link.icon only %} {{ link.label }}</a></li>
           {% endfor %}
-        </div>
+        </ul>
       </section>
     {% endif %}
     {% block podlove_subscribe_button %}{% endblock podlove_subscribe_button %}
@@ -44,7 +39,7 @@
                 {% if feed.format == "m4a" %}
                   <p class="cv-feed-recommended__hint">{% translate "AAC audio: better sound than MP3 at the same size, and it plays in every common podcast app." %}</p>
                 {% endif %}
-                <div class="cv-feed-recommended__copy" data-cv-feed-copy>
+                <div class="cv-feed-copy" data-cv-feed-copy>
                   {% include "./feed_copy.html" with show_url=True %}
                 </div>
                 <div class="cv-feed-format__links">
@@ -82,7 +77,7 @@
     <section class="cv-feed-follow">
       <h2>{% if is_podcast %}{% translate "Follow the show" %}{% else %}{% translate "Follow" %}{% endif %}</h2>
       <p>{% if is_podcast %}{% translate "News, episode announcements and conversation with the hosts." %}{% else %}{% translate "News and conversation beyond the feed." %}{% endif %}</p>
-      <ul class="cv-follow__links" role="list">
+      <ul class="cv-directory" role="list">
         {% for link in cv_subscribe.followLinks %}
           <li><a href="{{ link.url }}"{% if link.rel %} rel="{{ link.rel }}"{% endif %}>{{ link.label }}</a></li>
         {% endfor %}
@@ -93,9 +88,9 @@
   <section>
     <h2>{% translate "Blog feeds" %}</h2>
     <p class="cv-feed-blog-description">{% translate "Follow the written posts in a feed reader." %}</p>
-    <div class="cv-feed-links">
-      <a class="cv-button" href="{{ blog_feed_url }}">{% include "./subscribe_icon.html" with icon="rss" only %} RSS</a>
-      <a class="cv-button" href="{{ blog_atom_feed_url }}">Atom</a>
-    </div>
+    <ul class="cv-directory" role="list">
+      <li><a href="{{ blog_feed_url }}">{% include "./subscribe_icon.html" with icon="rss" only %} RSS</a></li>
+      <li><a href="{{ blog_atom_feed_url }}">{% include "./subscribe_icon.html" with icon="rss" only %} Atom</a></li>
+    </ul>
   </section>
 {% endblock content %}

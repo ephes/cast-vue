@@ -10,33 +10,46 @@
   {% if cv_canonical %}<meta property="og:url" content="{{ cv_canonical }}">{% endif %}
 {% endblock meta %}
 
+{% block brand %}{% endblock brand %}
+
 {% block page %}
   {% cast_vue_list as cv_list %}
   <div class="cv-list">
     <div class="cv-sign">
-    <header class="cv-masthead">
-      <h1 class="cv-masthead__title" style="--cv-chars: {{ blog.title|cast_vue_longest_word }}">{{ blog.title }}</h1>
-      {% if blog.subtitle %}<p class="cv-masthead__subtitle">{{ blog.subtitle }}</p>{% endif %}
-      {% if blog.description %}<div class="cv-masthead__description cv-prose">{{ blog.description|richtext|cast_vue_headings:2 }}</div>{% endif %}
-      {% include "./listen.html" %}
-    </header>
-    {% if cv_list %}{% include "./filters.html" with list=cv_list %}{% endif %}
+      <header class="cv-masthead">
+        <h1 class="cv-masthead__title" style="--cv-chars: {{ blog.title|cast_vue_longest_word }}; --cv-total: {{ blog.title|length }}">{{ blog.title }}</h1>
+        {# The cover of a podcast is its mark; that of a blog is made for link previews. #}
+        {% if cv_subscribe.isPodcast %}{% cast_vue_blog_cover blog as cv_blog_cover %}{% endif %}
+        {% if cv_blog_cover %}<img class="cv-masthead__cover" src="{{ cv_blog_cover }}" alt="" width="512" height="512">{% endif %}
+        {# Many sites repeat the subtitle in the description. #}
+        {% if blog.subtitle or blog.description %}
+          <div class="cv-masthead__description">
+            {% if blog.subtitle and blog.subtitle not in blog.description %}<p>{{ blog.subtitle }}</p>{% endif %}
+            {{ blog.description|richtext|cast_vue_headings:2 }}
+          </div>
+        {% endif %}
+        {% include "./listen.html" %}
+      </header>
+      {% if cv_list %}{% include "./filters.html" with list=cv_list %}{% endif %}
     </div>
     <section class="cv-results" id="cv-results" aria-labelledby="cv-results-title">
       <h2 class="cv-results__count" id="cv-results-title">
         {{ cv_list.count_label }}{% if cv_list.pages > 1 %}, {% blocktranslate with number=page_number total=cv_list.pages context 'cast-vue' %}page {{ number }} of {{ total }}{% endblocktranslate %}{% endif %}
       </h2>
-      <ol class="cv-stream" role="list">
-        {% for post in posts %}
-          <li class="cv-stream__item">{% include "./post_entry.html" with page=post render_detail=False first=forloop.first %}</li>
-        {% empty %}
-          <li class="cv-empty">
-            <strong>{% translate "No posts found." context "cast-vue" %}</strong>
-            {% if cv_list.active %}<a href="{{ cv_list.clear_url }}">{% translate "Clear all" context "cast-vue" %}</a>{% endif %}
-          </li>
-        {% endfor %}
-      </ol>
-      {% include "./pagination.html" %}
+      {% if posts %}
+        <ol class="cv-stream" role="list">
+          {% for post in posts %}
+            <li class="cv-stream__item">{% include "./post_entry.html" with page=post render_detail=False first=forloop.first %}</li>
+          {% endfor %}
+        </ol>
+        {% include "./pagination.html" %}
+      {% else %}
+        <div class="cv-end">
+          <strong>{% translate "No posts found." context "cast-vue" %}</strong>
+          {% if cv_list.active %}<p>{% translate "Try another word or fewer filters." context "cast-vue" %}</p>
+          <a href="{{ cv_list.clear_url }}">{% translate "Clear all filters" context "cast-vue" %}</a>{% endif %}
+        </div>
+      {% endif %}
     </section>
   </div>
 {% endblock page %}

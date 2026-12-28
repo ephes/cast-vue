@@ -46,6 +46,9 @@ def test_only_the_first_image_of_an_opening_body_loads_at_once():
     )
     below = f"<p>{'word ' * 100}</p><img src='a'>"
     assert "fetchpriority" not in load_images(below, first_is_prominent=True)
+    assert load_images('<img src="a" width="300" height="200">', first_is_prominent=True) == (
+        '<img fetchpriority="high" style="--cv-ratio: 1.5000" src="a" width="300" height="200">'
+    )
     assert load_images('<img src="a">', first_is_prominent=False) == '<img loading="lazy" decoding="async" src="a">'
 
 

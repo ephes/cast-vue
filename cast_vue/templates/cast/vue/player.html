@@ -1,29 +1,31 @@
 {% load i18n cast_vue_page %}
 {% comment %}
   The full player with the elements of components/AudioPlayer.vue, so nothing
-  moves when the component takes over. Without JavaScript the browser plays.
+  moves when the component takes over.
 {% endcomment %}
 <div class="cv-player-slot" data-cv-island="player" data-cv-props="{{ player.props|cast_vue_props }}">
   <section class="cv-player" aria-label="{% blocktranslate with title=player.title context 'cast-vue' %}Audio player: {{ title }}{% endblocktranslate %}">
-    <div class="cv-player__transport">
-      <span class="cv-player__play" aria-hidden="true">{% include "./subscribe_icon.html" with icon="play" only %}</span>
-      <div class="cv-player__skips" aria-hidden="true"></div>
-      <div class="cv-player__timeline">
-        <span class="cv-player__time">0:00</span>
-        <div class="cv-player__seek"></div>
-        <span class="cv-player__time cv-player__time--remaining">{% if player.duration %}-{{ player.duration }}{% endif %}</span>
+    <div class="cv-player__display">
+      <span class="cv-player__time">0:00</span>
+      <span class="cv-player__total">{% if player.duration %}−{{ player.duration }}{% endif %}</span>
+      <p class="cv-player__chapter">{% if player.chapters.0.start == 0 %}{{ player.chapters.0.title }}{% endif %}</p>
+      <div class="cv-player__seek cv-seek">
+        {% for stop in player.stops %}<span class="cv-seek__stop" style="--cv-at: {{ stop }}%"></span>{% endfor %}
       </div>
-      <div class="cv-player__options"></div>
-    </div>
-    <div class="cv-player__tools">
-      {% if player.download %}<a class="cv-player__tool" href="{{ player.download.url }}" download>{% include "./subscribe_icon.html" with icon="download" only %} {% translate "Download" context "cast-vue" %}{% if player.download.size %} <span class="cv-player__tool-note">{{ player.download.size }}</span>{% endif %}</a>{% endif %}
+      <div class="cv-player__controls"><span class="cv-player__play" aria-hidden="true">{% include "./subscribe_icon.html" with icon="play" only %}</span></div>
+      <div class="cv-player__tools">
+        {% if player.has_transcript %}<span class="cv-player__tool" aria-hidden="true">{% include "./subscribe_icon.html" with icon="transcript" only %} {% translate "Transcript" context "cast-vue" %}</span>{% endif %}
+        {% if player.download %}<a class="cv-player__tool" href="{{ player.download.url }}" download>{% include "./subscribe_icon.html" with icon="download" only %} {% translate "Download" context "cast-vue" %}{% if player.download.size %} <span class="cv-player__tool-note">{{ player.download.size }}</span>{% endif %}</a>{% endif %}
+      </div>
     </div>
     {% if player.chapters %}
-      <ol class="cv-stops" aria-label="{% translate 'Chapters' context 'cast-vue' %}">
-        {% for chapter in player.chapters %}
-          <li class="cv-stop"><span class="cv-stop__button"><span class="cv-stop__time">{{ chapter.time }}</span> <span class="cv-stop__title">{{ chapter.title }}</span></span></li>
-        {% endfor %}
-      </ol>
+      <div class="cv-player__route">
+        <ol class="cv-stops" aria-label="{% translate 'Chapters' context 'cast-vue' %}">
+          {% for chapter in player.chapters %}
+            <li class="cv-stop" style="--cv-min: {{ chapter.minutes }}"><span class="cv-stop__button"><span class="cv-stop__time">{{ chapter.time }}</span> <span class="cv-stop__title">{{ chapter.title }}</span></span></li>
+          {% endfor %}
+        </ol>
+      </div>
     {% endif %}
   </section>
 </div>

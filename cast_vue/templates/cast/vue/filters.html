@@ -3,9 +3,9 @@
   {% if list.has_search %}
     <form class="cv-search" action="{{ list.action }}" method="get">
       {% for name, value in list.search_hidden %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
-      <label class="cv-sr-only" for="cv-search">{% translate "Search posts" context "cast-vue" %}</label>
-      <input class="cv-input" id="cv-search" type="search" name="search" value="{{ list.search }}" placeholder="{% translate 'Search posts' context 'cast-vue' %}" enterkeyhint="search" autocomplete="off">
-      <button class="cv-search__button" type="submit" aria-label="{% translate 'Search posts' context 'cast-vue' %}">{% include "./subscribe_icon.html" with icon="search" only %}</button>
+      <label class="cv-sr-only" for="cv-search">{% if list.is_podcast %}{% translate "Search episodes" context "cast-vue" %}{% else %}{% translate "Search posts" context "cast-vue" %}{% endif %}</label>
+      <input class="cv-input" id="cv-search" type="search" name="search" value="{{ list.search }}" placeholder="{% if list.is_podcast %}{% translate 'Search episodes' context 'cast-vue' %}{% else %}{% translate 'Search posts' context 'cast-vue' %}{% endif %}" enterkeyhint="search" autocomplete="off">
+      <button class="cv-search__button" type="submit" aria-label="{% if list.is_podcast %}{% translate 'Search episodes' context 'cast-vue' %}{% else %}{% translate 'Search posts' context 'cast-vue' %}{% endif %}">{% include "./subscribe_icon.html" with icon="search" only %}</button>
     </form>
   {% endif %}
   {% if list.active %}

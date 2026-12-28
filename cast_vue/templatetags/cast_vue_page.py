@@ -14,6 +14,7 @@ from django import template
 from django.core.serializers.json import DjangoJSONEncoder
 from django.utils.formats import date_format
 from django.utils.safestring import mark_safe
+from django.utils.text import get_text_list
 from django.utils.timezone import is_aware, localtime
 from django.utils.translation import pgettext
 
@@ -145,6 +146,9 @@ def cast_vue_player(context, audio, page=None):
         start = clock_seconds(chapter["start"])
         if start is not None and chapter["title"]:
             chapters.append({"start": start, "time": clock(start), "title": chapter["title"]})
+    for chapter, following in zip(chapters, [*(item["start"] for item in chapters[1:]), max(seconds, 0)]):
+        # Longer chapters stand further apart, as in AudioPlayer.vue. A string, so no locale puts a comma.
+        chapter["minutes"] = f"{min(20.0, max(0.0, (following - chapter['start']) / 60)):.1f}"
     transcript = has_transcript(audio)
     poster = page.get_cover_image_poster_url(request=context.get("request"), blog=blog)
     return {
@@ -152,6 +156,7 @@ def cast_vue_player(context, audio, page=None):
         "duration": clock(seconds) if seconds else "",
         "length": length_label(seconds),
         "chapters": chapters,
+        "stops": [f"{item['start'] / seconds * 100:.2f}" for item in chapters if 0 < item["start"] < seconds],
         "download": download_source(sources),
         "has_transcript": transcript,
         "props": {
@@ -232,6 +237,16 @@ def cast_vue_cover_url(context, page):
     if not getattr(page, "cover_image_id", None):
         return ""
     return page.get_cover_image_poster_url(request=context.get("request"), blog=None)
+
+
+@register.simple_tag
+def cast_vue_people(assignments) -> str:
+    """The hosts and guests of an episode as one line: With Jochen, Dominik and Jan."""
+    names = [assignment.display_name for assignment in assignments or []]
+    if not names:
+        return ""
+    people = get_text_list(names, pgettext("cast-vue", "and"))
+    return pgettext("cast-vue", "With %(people)s") % {"people": people}
 
 
 @register.simple_tag
@@ -445,6 +460,11 @@ def cast_vue_list(context):
         )
     )
     oldest_first = links.get("o") == "visible_date"
+    is_podcast = bool((context.get("cv_subscribe") or {}).get("isPodcast"))
+    if is_podcast:
+        label = pgettext("cast-vue", "1 episode") if count == 1 else pgettext("cast-vue", "%(count)s episodes")
+    else:
+        label = pgettext("cast-vue", "1 post") if count == 1 else pgettext("cast-vue", "%(count)s posts")
     return {
         "action": links.path,
         "has_search": "search" in names,
@@ -465,7 +485,8 @@ def cast_vue_list(context):
         "active": chips,
         "clear_url": clear,
         "count": count,
-        "count_label": pgettext("cast-vue", "1 post") if count == 1 else pgettext("cast-vue", "%(count)s posts") % {"count": count},
+        "count_label": label.replace("%(count)s", str(count)),
+        "is_podcast": is_podcast,
         "pages": max((number for number in context.get("page_range") or [1] if isinstance(number, int)), default=1),
     }
 

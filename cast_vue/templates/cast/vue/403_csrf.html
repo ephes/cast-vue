@@ -5,8 +5,10 @@
 
 {% block title %}{% translate "Forbidden (403)" %}{% endblock %}
 
-{% block content %}
-  <h1>{% translate "Forbidden (403)" %}</h1>
+{% block page_header %}
+  <header class="cv-sign"><h1 class="cv-post__title">{% translate "Forbidden (403)" %}</h1></header>
+{% endblock page_header %}
 
-  <p>{% translate "CSRF verification failed. Request aborted." %}</p>
+{% block content %}
+  <div class="cv-end"><p>{% translate "CSRF verification failed. Request aborted." %}</p></div>
 {% endblock content %}

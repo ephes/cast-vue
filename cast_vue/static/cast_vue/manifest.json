@@ -1,33 +1,28 @@
 {
-  "fonts/literata/literata-latin-ext-opsz-normal.woff2": {
-    "file": "literata-latin-ext-opsz-normal-STiTPs0F.woff2",
-    "src": "fonts/literata/literata-latin-ext-opsz-normal.woff2"
+  "fonts/sofia-sans/sofia-sans-italic.woff2": {
+    "file": "sofia-sans-italic-gxmynKzi.woff2",
+    "src": "fonts/sofia-sans/sofia-sans-italic.woff2"
   },
-  "fonts/literata/literata-latin-ext-wght-italic.woff2": {
-    "file": "literata-latin-ext-wght-italic-CC1SwlwQ.woff2",
-    "src": "fonts/literata/literata-latin-ext-wght-italic.woff2"
+  "fonts/sofia-sans/sofia-sans-latin-ext.woff2": {
+    "file": "sofia-sans-latin-ext-uFoKZe0I.woff2",
+    "src": "fonts/sofia-sans/sofia-sans-latin-ext.woff2"
   },
-  "fonts/literata/literata-latin-opsz-normal.woff2": {
-    "file": "literata-latin-opsz-normal-BHZsWIlc.woff2",
-    "src": "fonts/literata/literata-latin-opsz-normal.woff2"
-  },
-  "fonts/literata/literata-latin-wght-italic.woff2": {
-    "file": "literata-latin-wght-italic-Bm_GJfSc.woff2",
-    "src": "fonts/literata/literata-latin-wght-italic.woff2"
+  "fonts/sofia-sans/sofia-sans-latin.woff2": {
+    "file": "sofia-sans-latin-bzmnuPvR.woff2",
+    "src": "fonts/sofia-sans/sofia-sans-latin.woff2"
   },
   "js/cast_vue/main.ts": {
-    "file": "main-Bi2HCcQI.js",
+    "file": "main-B4DFdVF1.js",
     "name": "main",
     "src": "js/cast_vue/main.ts",
     "isEntry": true,
     "css": [
-      "main--91yQWOw.css"
+      "main-CRx2T_Mq.css"
     ],
     "assets": [
-      "literata-latin-opsz-normal-BHZsWIlc.woff2",
-      "literata-latin-ext-opsz-normal-STiTPs0F.woff2",
-      "literata-latin-wght-italic-Bm_GJfSc.woff2",
-      "literata-latin-ext-wght-italic-CC1SwlwQ.woff2"
+      "sofia-sans-latin-bzmnuPvR.woff2",
+      "sofia-sans-latin-ext-uFoKZe0I.woff2",
+      "sofia-sans-italic-gxmynKzi.woff2"
     ]
   }
 }

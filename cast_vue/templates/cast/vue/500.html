@@ -5,8 +5,10 @@
 
 {% block title %}{% translate "Server error" %}{% endblock %}
 
-{% block content %}
-  <h1>{% translate "Server error" %}</h1>
+{% block page_header %}
+  <header class="cv-sign"><h1 class="cv-post__title">{% translate "Server error" %}</h1></header>
+{% endblock page_header %}
 
-  <p>{% translate "We track these errors automatically, but if the problem persists feel free to contact us. In the meantime, try refreshing." %}</p>
+{% block content %}
+  <div class="cv-end"><p>{% translate "We track these errors automatically, but if the problem persists feel free to contact us. In the meantime, try refreshing." %}</p></div>
 {% endblock content %}

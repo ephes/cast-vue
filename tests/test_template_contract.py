@@ -60,7 +60,7 @@ def test_not_found_renders_the_theme_template(vue_request):
 
     assert response.status_code == 404
     content = response.content.decode()
-    assert "<h1>Page not found</h1>" in content
+    assert ">Page not found</h1>" in content
     assert 'id="vue-configuration"' in content
 
 
@@ -69,7 +69,7 @@ def test_server_error_renders_the_theme_template_without_context(vue_request):
 
     assert response.status_code == 500
     content = response.content.decode()
-    assert "<h1>Server error</h1>" in content
+    assert ">Server error</h1>" in content
     assert 'id="vue-configuration"' in content
 
 

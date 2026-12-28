@@ -13,13 +13,18 @@
   {% cast_vue_cover_url page as cv_cover %}
   {% with render_detail=True %}{% cast_vue_leads_with_cover as cv_leads_with_cover %}
   <article class="cv-post{% if page.podcast_audio %} cv-post--episode{% endif %}">
-    <header class="cv-post__header">
+    <header class="cv-sign cv-post__header">
       <p class="cv-post__meta">
-        <a class="cv-back" href="{% cast_vue_link blog.url %}">{% include "./subscribe_icon.html" with icon="arrowLeft" only %} {{ blog.title }}</a>
-        <time datetime="{{ page.visible_date|date:'c' }}">{{ page.visible_date|date }}</time>
-        {% if page.owner %}<span class="cv-post__author">{{ page.owner.username|title }}</span>{% endif %}
+        <a class="cv-back" href="{% cast_vue_link blog.url %}">{% include "./subscribe_icon.html" with icon="arrowLeft" only %} {% if cv_subscribe.isPodcast %}{% translate "All episodes" context "cast-vue" %}{% else %}{% translate "All posts" context "cast-vue" %}{% endif %}</a>
+        <time datetime="{{ page.visible_date|date:'c' }}"><b>{{ page.visible_date|date:"MONTH_DAY_FORMAT" }}</b> {{ page.visible_date|date:"Y" }}</time>
       </p>
       <h1 class="cv-post__title">{{ page.title }}</h1>
+      {% cast_vue_people episode_contributors as cv_people %}
+      {% if cv_people %}
+        <p class="cv-post__author">{{ cv_people }}</p>
+      {% elif page.owner %}
+        <p class="cv-post__author">{{ page.owner.username|title }}</p>
+      {% endif %}
     </header>
     {% block player %}{% endblock player %}
     {% if cv_cover and not cv_leads_with_cover %}

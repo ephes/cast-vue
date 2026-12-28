@@ -154,7 +154,7 @@ function updateMediaSession(): void {
   if (!("mediaSession" in navigator) || typeof MediaMetadata === "undefined" || !player.meta) return;
   const meta = player.meta;
   navigator.mediaSession.metadata = new MediaMetadata({
-    title: meta.title || player.ref?.title || "",
+    title: player.ref?.title || meta.title || "",
     artist: meta.showTitle,
     artwork: meta.poster ? [{ src: meta.poster }] : [],
   });

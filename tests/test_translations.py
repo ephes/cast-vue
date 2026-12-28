@@ -97,6 +97,6 @@ def test_feed_page_in_the_language_of_the_site(client, settings, language, expec
 )
 def test_error_pages_are_translated(template, german, english):
     with translation.override("de"):
-        assert f"<h1>{german}</h1>" in render_to_string(f"cast/vue/{template}")
+        assert f">{german}</h1>" in render_to_string(f"cast/vue/{template}")
     with translation.override("en"):
-        assert f"<h1>{english}</h1>" in render_to_string(f"cast/vue/{template}")
+        assert f">{english}</h1>" in render_to_string(f"cast/vue/{template}")

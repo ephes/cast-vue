@@ -19,7 +19,7 @@ async function render(url = "") {
 test("shows the loaded episode, links to its post and hides behind a visible inline player", async () => {
   const wrapper = await render("/show/episode/");
   expect(wrapper.find("a.cv-player-bar__title").attributes("href")).toBe("/show/episode/");
-  expect(wrapper.find(".cv-player-bar__meta").text()).toBe("0:30 / 1:36");
+  expect(wrapper.find(".cv-player__time").text()).toBe("0:30");
   expect(document.documentElement.style.getPropertyValue("--cv-bar-h")).toMatch(/px$/);
   player.inlineVisible = 1;
   await wrapper.vm.$nextTick();
@@ -40,7 +40,7 @@ test("marks the chapters of the episode along the bar", async () => {
   const wrapper = await render();
   player.meta = { chapters: [{ start: 24, title: "One" }, { start: 48, title: "Two" }, { start: 200, title: "Beyond" }] } as unknown as typeof player.meta;
   await wrapper.vm.$nextTick();
-  const stops = wrapper.findAll<HTMLElement>(".cv-player-bar__stop");
+  const stops = wrapper.findAll<HTMLElement>(".cv-seek__stop");
   expect(stops.map((stop) => stop.element.style.getPropertyValue("--cv-at"))).toEqual(["25%", "50%"]);
   expect(stops.map((stop) => stop.classes("is-passed"))).toEqual([true, false]);
   wrapper.unmount();

@@ -3,7 +3,7 @@
 {% if absolute_url %}
   <input class="cv-input cv-feed-copy__url" type="text" value="{{ absolute_url }}"
          aria-label="{% blocktranslate with format=feed.format_label %}{{ format }} RSS feed URL{% endblocktranslate %}" spellcheck="false" readonly data-cv-copy-url{% if not show_url %} hidden{% endif %}>
-  <button class="cv-button cv-button--small cv-feed-copy__button" type="button" data-cv-copy-button hidden>
+  <button class="{% if show_url %}cv-button {% endif %}cv-feed-copy__button" type="button" data-cv-copy-button hidden>
     <span data-cv-copy-label>{% translate "Copy" %}</span><span class="cv-sr-only"> {{ feed.format_label }} RSS</span>
   </button>
   <span class="cv-feed-copy__status cv-sr-only" role="status" data-cv-copy-status

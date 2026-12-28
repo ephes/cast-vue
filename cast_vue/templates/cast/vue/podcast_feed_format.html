@@ -13,6 +13,6 @@
   <div class="cv-feed-format__links">
     <a href="{{ feed.rss_url }}" aria-label="{{ feed.format_label }} RSS">RSS</a>
     <a href="{{ feed.atom_url }}" aria-label="{{ feed.format_label }} Atom">Atom</a>
+    {% include "./feed_copy.html" with show_url=False %}
   </div>
-  {% include "./feed_copy.html" with show_url=False %}
 </li>

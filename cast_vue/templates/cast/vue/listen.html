@@ -1,12 +1,8 @@
 {% load i18n %}
-{# Podcast apps and the subscribe page; follow links stand in the footer and on the subscribe page. #}
+{# Podcast apps and the subscribe page; on a blog the ways to follow it. #}
 {% if cv_subscribe.feedPageUrl %}
-  <nav class="cv-listen" aria-label="{% if cv_subscribe.isPodcast %}{% translate 'Subscribe to the podcast' %}{% else %}{% translate 'Feeds' %}{% endif %}">
-    <ul class="cv-listen__list" role="list">
-      {% for link in cv_subscribe.platformLinks %}
-        <li><a href="{{ link.url }}">{% include "./subscribe_icon.html" with icon=link.icon only %} {{ link.label }}</a></li>
-      {% endfor %}
-      <li><a href="{{ cv_subscribe.feedPageUrl }}">{% include "./subscribe_icon.html" with icon="rss" only %} {% if cv_subscribe.isPodcast %}{% translate "All ways to subscribe" %}{% else %}{% translate "Follow in a feed reader" %}{% endif %}</a></li>
-    </ul>
+  <nav class="cv-masthead__links cv-links" aria-label="{% if cv_subscribe.isPodcast %}{% translate 'Subscribe to the podcast' %}{% else %}{% translate 'Feeds' %}{% endif %}">
+    {% for link in cv_subscribe.platformLinks %}<a href="{{ link.url }}">{{ link.label }}</a>{% endfor %}
+    <a href="{{ cv_subscribe.feedPageUrl }}">{% if cv_subscribe.isPodcast %}{% translate "All ways to subscribe" %}{% else %}{% translate "Follow in a feed reader" %}{% endif %}</a>
   </nav>
 {% endif %}

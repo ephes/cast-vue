@@ -22,6 +22,7 @@
     {# Data for pages that still configure the app themselves (django-cast's styleguide). #}
     <script id="vue-configuration" type="application/json" {% block vuejs-data %}{% endblock vuejs-data %}>{}</script>
     {% cast_vue_texts %}
+    <link rel="preload" as="font" type="font/woff2" href="{% vite_asset_url 'fonts/sofia-sans/sofia-sans-latin.woff2' app="cast_vue" %}" crossorigin>
     {% vite_hmr_client app="cast_vue" %}
     {% vite_asset 'js/cast_vue/main.ts' app="cast_vue" %}
     {% block head %}{% endblock head %}
@@ -32,11 +33,10 @@
       <div class="cv-app" id="cv-app">
         <a class="cv-skip" href="#cv-main">{% translate "Skip to content" %}</a>
         <header class="cv-header">
-          <a class="cv-brand" href="{% firstof blog.url '/' as cv_home %}{% cast_vue_link cv_home %}">
-            <span class="cv-brand__mark" aria-hidden="true"></span>
-            <span class="cv-brand__name">{% firstof blog.title cv_site.site_name _("Home") %}</span>
-          </a>
-          {% if root_nav_links %}
+          {# On the list the name of the blog is the heading below. #}
+          {% block brand %}<a class="cv-brand" href="{% firstof blog.url '/' as cv_home %}{% cast_vue_link cv_home %}">{% firstof blog.title cv_site.site_name _("Home") %}</a>{% endblock brand %}
+          {# A single entry only repeats the name of the blog. #}
+          {% if root_nav_links|length > 1 %}
             <nav class="cv-nav" aria-label="{% translate 'Site' %}">
               {% for url, label in root_nav_links %}
                 {% if url %}<a href="{% cast_vue_link url %}"{% if url == blog.url %} aria-current="{% if page.pk == blog.pk %}page{% else %}true{% endif %}"{% endif %}>{{ label }}</a>{% endif %}
@@ -46,7 +46,7 @@
           <div class="cv-header__actions">
             {% if cv_subscribe.feedPageUrl %}
               <a class="cv-header__subscribe" href="{{ cv_subscribe.feedPageUrl }}"{% block subscribe_current %}{% endblock subscribe_current %}>
-                {% include "./subscribe_icon.html" with icon="rss" only %} <span>{% if cv_subscribe.isPodcast %}{% translate "Subscribe" %}{% else %}{% translate "Feeds" %}{% endif %}</span>
+                {% include "./subscribe_icon.html" with icon="rss" only %} {% if cv_subscribe.isPodcast %}{% translate "Subscribe" %}{% else %}{% translate "Feeds" %}{% endif %}
               </a>
             {% endif %}
             <div class="cv-header__scheme" data-cv-island="appearance"></div>
@@ -54,14 +54,18 @@
         </header>
         <main id="cv-main" class="cv-main" tabindex="-1">
           {% block page %}
-            <div class="cv-static">
-              <div class="cv-prose">{% block content %}{% endblock content %}</div>
+            <div class="cv-page">
+              {# Pages with only a content block start it with an h1, which becomes the sign. #}
+              {% block page_header %}{% endblock page_header %}
+              <div class="cv-static">
+                <div class="cv-prose">{% block content %}{% endblock content %}</div>
+              </div>
             </div>
           {% endblock page %}
         </main>
         <footer class="cv-footer">
           {% block navigation %}
-            <nav class="cv-footer__links" aria-label="{% translate 'Site links' %}">
+            <nav class="cv-footer__links cv-links" aria-label="{% translate 'Site links' %}">
               {% for url, label in root_nav_links %}
                 {% if url %}<a href="{% cast_vue_link url %}">{{ label }}</a>{% endif %}
               {% endfor %}

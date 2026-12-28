@@ -21,5 +21,4 @@
 {% block player %}
   {% cast_vue_player page.podcast_audio as cv_player %}
   {% if cv_player %}{% include "./player.html" with player=cv_player only %}{% endif %}
-  {% include "./listen.html" %}
 {% endblock player %}

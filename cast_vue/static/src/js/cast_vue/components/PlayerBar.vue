@@ -1,7 +1,21 @@
 <template>
   <transition name="cv-bar">
-    <aside v-if="visible" ref="bar" class="cv-player-bar" :aria-label="t('Now playing')">
-      <div class="cv-player-bar__seek" :style="{ '--cv-progress': progress + '%' }">
+    <aside v-if="visible" ref="bar" class="cv-player-bar" :class="{ 'is-playing': player.playing }" :aria-label="t('Now playing')">
+      <span class="cv-player__time">{{ format(shownTime) }}</span>
+      <button type="button" class="cv-player__play" :aria-label="player.playing ? t('Pause') : t('Play')" @click="onToggle">
+        <span v-if="busy" class="cv-spinner"></span>
+        <cv-icon v-else :name="player.playing ? 'pause' : 'play'" />
+      </button>
+      <div class="cv-player-bar__info">
+        <span v-if="player.status === 'error'" class="cv-player-bar__chapter" role="alert">{{ player.error }}</span>
+        <span v-else-if="chapter" class="cv-player-bar__chapter">{{ chapter }}</span>
+        <component
+          :is="player.ref?.url ? 'a' : 'span'"
+          class="cv-player-bar__title"
+          :href="player.ref?.url || undefined"
+        >{{ title }}</component>
+      </div>
+      <div class="cv-player-bar__seek cv-seek" :style="{ '--cv-progress': progress + '%' }">
         <input
           type="range"
           min="0"
@@ -17,44 +31,22 @@
         <span
           v-for="stop in stops"
           :key="stop.start"
-          class="cv-player-bar__stop"
+          class="cv-seek__stop"
           :class="{ 'is-passed': stop.start <= shownTime }"
           :style="{ '--cv-at': stop.at + '%' }"
           aria-hidden="true"
         ></span>
       </div>
-      <div class="cv-container cv-player-bar__inner">
-        <img v-if="player.meta?.poster" class="cv-player-bar__cover" :src="player.meta.poster" alt="" width="44" height="44" />
-        <div class="cv-player-bar__info">
-          <component
-            :is="player.ref?.url ? 'a' : 'span'"
-            class="cv-player-bar__title"
-            :href="player.ref?.url || undefined"
-          >{{ title }}</component>
-          <span v-if="player.status === 'error'" class="cv-player-bar__meta cv-player-bar__meta--error" role="alert">{{ player.error }}</span>
-          <span v-else class="cv-player-bar__meta">{{ format(shownTime) }}<template v-if="player.duration > 0"> / {{ format(player.duration) }}</template><template v-if="chapter">, {{ chapter }}</template></span>
-        </div>
-        <div class="cv-player-bar__controls">
-          <button type="button" class="cv-icon-button cv-player__skip" :aria-label="t('Back 15 seconds')" @click="skip(-15)">
-            <cv-icon name="back" /><span aria-hidden="true">15</span>
-          </button>
-          <button type="button" class="cv-player__play" :aria-label="player.playing ? t('Pause') : t('Play')" @click="onToggle">
-            <span v-if="busy" class="cv-spinner"></span>
-            <cv-icon v-else :name="player.playing ? 'pause' : 'play'" />
-          </button>
-          <button type="button" class="cv-icon-button cv-player__skip cv-player-bar__wide" :aria-label="t('Forward 30 seconds')" @click="skip(30)">
-            <cv-icon name="forward" /><span aria-hidden="true">30</span>
-          </button>
-          <label class="cv-player__rate cv-player-bar__wide">
-            <span class="cv-sr-only">{{ t('Playback speed') }}</span>
-            <select :value="player.rate" @change="setRate(Number(($event.target as HTMLSelectElement).value))">
-              <option v-for="rate in rates" :key="rate" :value="rate">{{ rate }}×</option>
-            </select>
-          </label>
-          <button type="button" class="cv-icon-button" :aria-label="t('Close player')" @click="closePlayer">
-            <cv-icon name="close" />
-          </button>
-        </div>
+      <div class="cv-player-bar__controls">
+        <button type="button" class="cv-player__skip cv-player-bar__wide" :aria-label="t('Back 15 seconds')" @click="skip(-15)">
+          <span aria-hidden="true">← 15</span>
+        </button>
+        <button type="button" class="cv-player__skip" :aria-label="t('Forward 30 seconds')" @click="skip(30)">
+          <span aria-hidden="true">30 →</span>
+        </button>
+        <button type="button" class="cv-icon-button" :aria-label="t('Close player')" @click="closePlayer">
+          <cv-icon name="close" />
+        </button>
       </div>
     </aside>
   </transition>
@@ -63,7 +55,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import CvIcon from './CvIcon.vue';
-import { RATES, closePlayer, player, resume, pause, seek, setRate, skip } from '../player/engine';
+import { closePlayer, player, resume, pause, seek, skip } from '../player/engine';
 import { formatTime, spokenTime } from '../helpers/time';
 import { t } from '../helpers/texts';
 
@@ -71,7 +63,6 @@ import { t } from '../helpers/texts';
 // while the reader browses. It hides while the episode's own full player is on
 // screen.
 
-const rates = RATES;
 const format = formatTime;
 const spoken = spokenTime;
 
@@ -82,7 +73,7 @@ const visible = computed(() => player.key !== '' && player.inlineVisible === 0);
 const shownTime = computed(() => scrubTime.value ?? player.currentTime);
 const progress = computed(() => (player.duration > 0 ? Math.min(100, (shownTime.value / player.duration) * 100) : 0));
 const busy = computed(() => player.status === 'loading' || player.waiting);
-const title = computed(() => player.meta?.title || player.ref?.title || t('Episode'));
+const title = computed(() => player.ref?.title || player.meta?.title || t('Episode'));
 const chapter = computed(() => {
   let found = '';
   for (const candidate of player.meta?.chapters ?? []) {

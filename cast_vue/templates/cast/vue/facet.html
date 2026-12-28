@@ -1,6 +1,6 @@
 {% load i18n %}
 <details class="cv-facet" name="cv-facet" data-cv-finder>
-  <summary class="cv-facet__summary">{% if kind == "tags" %}{% translate "Tags" context "cast-vue" %}{% else %}{% translate "Categories" context "cast-vue" %}{% endif %} <span class="cv-count">{{ facet.all|length }}</span></summary>
+  <summary class="cv-facet__summary">{% if kind == "tags" %}{% translate "Tags" context "cast-vue" %}{% else %}{% translate "Categories" context "cast-vue" %}{% endif %}</summary>
   <div class="cv-facet__panel">
     {% if facet.searchable %}
       <label class="cv-facet__find" data-cv-finder-field hidden>

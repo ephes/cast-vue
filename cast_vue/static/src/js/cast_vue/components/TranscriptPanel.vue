@@ -3,7 +3,6 @@
     <div class="cv-transcript__toolbar">
       <label class="cv-search">
         <span class="cv-sr-only">{{ t('Search the transcript') }}</span>
-        <cv-icon name="search" />
         <input
           v-model.trim="query"
           class="cv-input"
@@ -13,7 +12,7 @@
           @keydown.stop
         />
       </label>
-      <p class="cv-transcript__count" role="status" aria-live="polite">
+      <p class="cv-transcript__count" :class="{ 'cv-sr-only': !query }" role="status" aria-live="polite">
         <template v-if="query">{{ matchCount === 1 ? t('1 match') : t('%(count)s matches', { count: matchCount }) }}</template>
       </p>
     </div>
@@ -38,7 +37,6 @@
         :data-run="run.index"
       >
         <div class="cv-transcript__head">
-          <span v-if="run.speaker" class="cv-avatar" aria-hidden="true">{{ run.speaker.charAt(0) }}</span>
           <span v-if="run.speaker" class="cv-transcript__speaker">{{ run.speaker }}</span>
           <button
             type="button"
@@ -68,7 +66,6 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
-import CvIcon from './CvIcon.vue';
 import type { Cue } from '../player/episode';
 import { formatTime, spokenTime } from '../helpers/time';
 import { t } from '../helpers/texts';

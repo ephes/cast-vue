@@ -39,7 +39,7 @@ describe("AudioPlayer.vue full player", () => {
     const wrapper = render();
     await flushPromises();
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(wrapper.find(".cv-player__time--remaining").text()).toBe("-1:36");
+    expect(wrapper.find(".cv-player__total").text()).toBe("−1:36");
     expect(wrapper.find('input[type="range"]').attributes("aria-valuetext")).toBe("0 seconds of 1 minute 36 seconds");
     expect(wrapper.find(".cv-player__chapter").text()).toContain("Intro");
     expect(wrapper.find("a[download]").attributes("href")).toBe("https://cdn.invalid/a.mp3");
@@ -53,12 +53,23 @@ describe("AudioPlayer.vue full player", () => {
     expect(wrapper.findComponent(TranscriptPanel).text()).toContain("First line");
   });
 
+  test.each([[true, 1], [false, 0]])("opens the transcript beside the chapters when playing on a wide screen: %s", async (wide, panels) => {
+    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: wide })));
+    const wrapper = render({});
+    await flushPromises();
+    await wrapper.find(".cv-player__play").trigger("click");
+    player.playing = true;
+    await flushPromises();
+    expect(wrapper.findAllComponents(TranscriptPanel)).toHaveLength(panels);
+    vi.unstubAllGlobals();
+  });
+
   test("shows the episode from the page without a request and loads only the transcript on demand", async () => {
     const { transcripts: _, ...page } = podlove();
     const wrapper = render({ episode: { ...page, duration: 96, transcript: true } });
     await flushPromises();
     expect(fetch).not.toHaveBeenCalled();
-    expect(wrapper.find(".cv-player__time--remaining").text()).toBe("-1:36");
+    expect(wrapper.find(".cv-player__total").text()).toBe("−1:36");
     expect(wrapper.findAll(".cv-stop")).toHaveLength(2);
     await wrapper.find(".cv-player__play").trigger("click");
     await flushPromises();
@@ -119,6 +130,6 @@ describe("AudioPlayer.vue full player", () => {
     await wrapper.find('[role="alert"] button').trigger("click");
     await flushPromises();
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
-    expect(wrapper.find(".cv-player__time--remaining").text()).toBe("-1:36");
+    expect(wrapper.find(".cv-player__total").text()).toBe("−1:36");
   });
 });

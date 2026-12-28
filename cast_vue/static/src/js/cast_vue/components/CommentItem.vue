@@ -8,7 +8,7 @@
         <div v-if="commentsEnabled">
             <button
                 type="button"
-                class="cv-button cv-button--ghost cv-button--small cv-comment__reply"
+                class="cv-comment__reply"
                 :aria-expanded="showReplyForm"
                 @click="showReplyForm = !showReplyForm"
             ><cv-icon name="reply" /> {{ t('Reply') }}</button>

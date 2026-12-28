@@ -12,6 +12,7 @@ _FRAME = re.compile(r"<iframe(?=\s)([^>]*)>", re.IGNORECASE)
 # An image after more text than this is below the first screen.
 _OPENING_CHARACTERS = 300
 _TAG = re.compile(r"<[^>]*>")
+_SIDES = re.compile(r'\s(width|height)="(\d+)"')
 _LOADING = re.compile(r"\s(?:loading|fetchpriority)\s*=", re.IGNORECASE)
 
 
@@ -42,6 +43,14 @@ def nest_headings(html: str, level: int) -> str:
     return _HEADING.sub(replace, html)
 
 
+def _ratio(attributes: str) -> str:
+    """The shape of an image for the stylesheet, which limits its height without moving the text below."""
+    sides = dict(_SIDES.findall(attributes))
+    if " style=" in attributes or not int(sides.get("width", 0)) or not int(sides.get("height", 0)):
+        return ""
+    return f' style="--cv-ratio: {int(sides["width"]) / int(sides["height"]):.4f}"'
+
+
 def load_images(html: str, *, first_is_prominent: bool) -> str:
     """Load images and frames when they come into view.
 
@@ -57,7 +66,7 @@ def load_images(html: str, *, first_is_prominent: bool) -> str:
         if _LOADING.search(attributes):
             return match.group(0)
         if first and match.start() == first.start():
-            return f'<img fetchpriority="high"{attributes}>'
+            return f'<img fetchpriority="high"{_ratio(attributes)}{attributes}>'
         return f'<img loading="lazy" decoding="async"{attributes}>'
 
     def frame(match: re.Match[str]) -> str:

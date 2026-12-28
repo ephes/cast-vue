@@ -5,8 +5,13 @@
 
 {% block title %}{% translate "Page not found" %}{% endblock %}
 
-{% block content %}
-  <h1>{% translate "Page not found" %}</h1>
+{% block page_header %}
+  <header class="cv-sign"><h1 class="cv-post__title">{% translate "Page not found" %}</h1></header>
+{% endblock page_header %}
 
-  <p>{% translate "This is not the page you were looking for." %}</p>
+{% block content %}
+  <div class="cv-end">
+    <p>{% translate "This is not the page you were looking for." %}</p>
+    <p><a href="/">{% translate "Go to the start page" context "cast-vue" %}</a></p>
+  </div>
 {% endblock content %}

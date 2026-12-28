@@ -5,8 +5,10 @@
 
 {% block title %}{% translate "Bad request" %}{% endblock %}
 
-{% block content %}
-  <h1>{% translate "Bad request" %}</h1>
+{% block page_header %}
+  <header class="cv-sign"><h1 class="cv-post__title">{% translate "Bad request" %}</h1></header>
+{% endblock page_header %}
 
-  <p>{% translate "Something in your request was just not right." %}</p>
+{% block content %}
+  <div class="cv-end"><p>{% translate "Something in your request was just not right." %}</p></div>
 {% endblock content %}

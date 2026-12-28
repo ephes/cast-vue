@@ -41,3 +41,8 @@ export function formatDuration(value: number): string {
   const rest = minutes % 60;
   return rest === 0 ? `${Math.floor(minutes / 60)} h` : `${Math.floor(minutes / 60)} h ${rest} min`;
 }
+
+// 1.5 -> 1.5× or 1,5×, in the language of the page.
+export function formatRate(rate: number): string {
+  return `${rate.toLocaleString(document.documentElement.lang || undefined)}×`;
+}

@@ -5,8 +5,10 @@
 
 {% block title %}{% translate "Permission denied" %}{% endblock %}
 
-{% block content %}
-  <h1>{% translate "Permission denied" %}</h1>
+{% block page_header %}
+  <header class="cv-sign"><h1 class="cv-post__title">{% translate "Permission denied" %}</h1></header>
+{% endblock page_header %}
 
-  <p>{% translate "Authorization failed." %}</p>
+{% block content %}
+  <div class="cv-end"><p>{% translate "Authorization failed." %}</p></div>
 {% endblock content %}

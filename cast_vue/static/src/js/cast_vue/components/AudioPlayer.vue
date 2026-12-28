@@ -2,65 +2,63 @@
   <section
     ref="root"
     class="cv-player"
-    :class="{ 'is-current': current }"
+    :class="{ 'is-started': shownTime > 0 || current, 'is-playing': playing }"
     :aria-label="title ? t('Audio player: %(title)s', { title }) : t('Audio player')"
     @keydown="onKeydown"
   >
-    <div class="cv-player__transport">
-      <button
-        type="button"
-        class="cv-player__play"
-        :aria-label="playing ? t('Pause') : t('Play')"
-        :aria-keyshortcuts="'K'"
-        @click="onToggle"
-      >
-        <span v-if="busy" class="cv-spinner"></span>
-        <cv-icon v-else :name="playing ? 'pause' : 'play'" />
-      </button>
-      <div class="cv-player__skips">
-        <button type="button" class="cv-icon-button cv-player__skip" :aria-label="t('Back 15 seconds')" @click="skipBy(-15)">
-          <cv-icon name="back" /><span aria-hidden="true">15</span>
-        </button>
-        <button type="button" class="cv-icon-button cv-player__skip" :aria-label="t('Forward 30 seconds')" @click="skipBy(30)">
-          <cv-icon name="forward" /><span aria-hidden="true">30</span>
-        </button>
+    <div class="cv-player__display">
+      <span class="cv-player__time">{{ format(shownTime) }}</span>
+      <span class="cv-player__total">{{ duration > 0 ? '−' + format(duration - shownTime) : '' }}</span>
+      <p class="cv-player__chapter">{{ currentChapter?.title }}</p>
+      <div class="cv-player__seek cv-seek" :style="{ '--cv-progress': progress + '%' }">
+        <input
+          type="range"
+          min="0"
+          :max="Math.max(1, Math.floor(duration))"
+          step="1"
+          :value="Math.floor(shownTime)"
+          :disabled="duration <= 0"
+          :aria-label="t('Seek')"
+          :aria-valuetext="t('%(time)s of %(duration)s', { time: spoken(shownTime), duration: spoken(duration) })"
+          @input="onScrub"
+          @change="onScrubCommit"
+        />
+        <span
+          v-for="chapter in chapterTicks"
+          :key="chapter.start"
+          class="cv-seek__stop"
+          :class="{ 'is-passed': chapter.start <= shownTime }"
+          :style="{ '--cv-at': (chapter.start / duration) * 100 + '%' }"
+          aria-hidden="true"
+        ></span>
       </div>
-      <div class="cv-player__timeline">
-        <span class="cv-player__time">{{ format(shownTime) }}</span>
-        <div class="cv-player__seek" :style="{ '--cv-progress': progress + '%' }">
-          <input
-            type="range"
-            min="0"
-            :max="Math.max(1, Math.floor(duration))"
-            step="1"
-            :value="Math.floor(shownTime)"
-            :disabled="duration <= 0"
-            :aria-label="t('Seek')"
-            :aria-valuetext="t('%(time)s of %(duration)s', { time: spoken(shownTime), duration: spoken(duration) })"
-            @input="onScrub"
-            @change="onScrubCommit"
-          />
-          <span
-            v-for="chapter in chapterTicks"
-            :key="chapter.start"
-            class="cv-player__tick"
-            :style="{ left: (chapter.start / duration) * 100 + '%' }"
-            aria-hidden="true"
-          ></span>
-        </div>
-        <span class="cv-player__time cv-player__time--remaining">{{ duration > 0 ? '-' + format(duration - shownTime) : '–:––' }}</span>
-      </div>
-      <div class="cv-player__options">
+      <div class="cv-player__controls">
         <label class="cv-player__rate">
           <span class="cv-sr-only">{{ t('Playback speed') }}</span>
           <select :value="player.rate" @change="onRate">
-            <option v-for="rate in rates" :key="rate" :value="rate">{{ rate }}×</option>
+            <option v-for="rate in rates" :key="rate" :value="rate">{{ rateLabel(rate) }}</option>
           </select>
         </label>
+        <button type="button" class="cv-player__skip" :aria-label="t('Back 15 seconds')" @click="skipBy(-15)">
+          <span aria-hidden="true">← 15</span>
+        </button>
         <button
           type="button"
-          class="cv-icon-button"
-          :aria-label="player.muted ? t('Unmute') : t('Mute')"
+          class="cv-player__play"
+          :aria-label="playing ? t('Pause') : t('Play')"
+          aria-keyshortcuts="K"
+          @click="onToggle"
+        >
+          <span v-if="busy" class="cv-spinner"></span>
+          <cv-icon v-else :name="playing ? 'pause' : 'play'" />
+        </button>
+        <button type="button" class="cv-player__skip" :aria-label="t('Forward 30 seconds')" @click="skipBy(30)">
+          <span aria-hidden="true">30 →</span>
+        </button>
+        <button
+          type="button"
+          class="cv-icon-button cv-player__mute"
+          :aria-label="t('Mute')"
           :aria-pressed="player.muted"
           aria-keyshortcuts="M"
           @click="toggleMute"
@@ -68,83 +66,74 @@
           <cv-icon :name="player.muted ? 'muted' : 'volume'" />
         </button>
       </div>
-    </div>
-
-    <p v-if="currentChapter" class="cv-player__chapter">
-      <span class="cv-eyebrow">{{ t('Chapter %(number)s/%(total)s', { number: currentChapter.number, total: chapters.length }) }}</span>
-      {{ currentChapter.title }}
-    </p>
-
-    <div class="cv-player__status" role="status" aria-live="polite">
-      <span v-if="metaLoading && !meta" class="cv-sr-only">{{ t('Loading player...') }}</span>
-    </div>
-    <p v-if="error" class="cv-player__error" role="alert">
-      {{ error }} <button type="button" class="cv-button cv-button--small" @click="retry">{{ t('Retry') }}</button>
-    </p>
-
-    <div v-if="meta" class="cv-player__tools">
-      <button
-        v-if="meta.hasTranscript"
-        type="button"
-        class="cv-player__tool"
-        :aria-expanded="showTranscript"
-        :aria-controls="ids.transcript"
-        @click="toggleTranscript"
-      >
-        <cv-icon name="transcript" /> {{ t('Transcript') }}
-      </button>
-      <a v-if="download" class="cv-player__tool" :href="download.url" download target="_blank" rel="noopener">
-        <cv-icon name="download" /> {{ t('Download') }}<span v-if="download.label" class="cv-player__tool-note">{{ download.label }}</span>
-      </a>
-      <button
-        type="button"
-        class="cv-player__tool cv-player__tool--help"
-        :aria-expanded="showShortcuts"
-        :aria-controls="ids.shortcuts"
-        :aria-label="t('Keyboard shortcuts')"
-        @click="showShortcuts = !showShortcuts"
-      >
-        <cv-icon name="keyboard" />
-      </button>
-    </div>
-
-    <div v-show="showShortcuts" :id="ids.shortcuts" class="cv-player__panel cv-player__shortcuts">
-      <dl>
-        <div><dt><kbd>K</kbd></dt><dd>{{ t('Play or pause') }}</dd></div>
-        <div><dt><kbd>J</kbd> <kbd>L</kbd></dt><dd>{{ t('Back 15 s, forward 30 s') }}</dd></div>
-        <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>{{ t('Back or forward 5 s') }}</dd></div>
-        <div><dt><kbd>M</kbd></dt><dd>{{ t('Mute') }}</dd></div>
-      </dl>
-      <p>{{ t('Shortcuts work while the focus is inside the player.') }}</p>
-    </div>
-
-    <div v-show="showTranscript" :id="ids.transcript" class="cv-player__panel">
-      <p v-if="transcriptError" class="cv-player__error" role="alert">
-        {{ transcriptError }} <button type="button" class="cv-button cv-button--small" @click="loadTranscript(true)">{{ t('Retry') }}</button>
-      </p>
-      <transcript-panel v-else-if="cues.length > 0" :cues="cues" :current-time="shownTime" :active="current" @seek="jumpTo" />
-      <p v-else-if="transcriptOpened" role="status">{{ t('Loading…') }}</p>
-    </div>
-
-    <ol v-if="chapters.length > 0" class="cv-stops" :aria-label="t('Chapters')">
-      <li
-        v-for="(chapter, index) in chapters"
-        :key="index"
-        class="cv-stop"
-        :class="{ 'is-active': currentChapter?.number === index + 1, 'is-passed': chapterProgress[index] >= 1 }"
-        :style="{ '--cv-passed': chapterProgress[index] }"
-      >
+      <div class="cv-player__tools">
+        <button
+          v-if="meta?.hasTranscript"
+          type="button"
+          class="cv-player__tool"
+          :aria-expanded="showTranscript"
+          :aria-controls="ids.transcript"
+          @click="toggleTranscript"
+        >
+          <cv-icon name="transcript" /> {{ t('Transcript') }}
+        </button>
+        <a v-if="download" class="cv-player__tool" :href="download.url" download target="_blank" rel="noopener">
+          <cv-icon name="download" /> {{ t('Download') }} <span v-if="download.label" class="cv-player__tool-note">{{ download.label }}</span>
+        </a>
         <button
           type="button"
-          class="cv-stop__button"
-          :aria-current="currentChapter?.number === index + 1 ? 'true' : undefined"
-          @click="jumpTo(chapter.start)"
+          class="cv-player__tool cv-player__tool--help"
+          :aria-expanded="showShortcuts"
+          :aria-controls="ids.shortcuts"
+          :aria-label="t('Keyboard shortcuts')"
+          @click="showShortcuts = !showShortcuts"
         >
-          <span class="cv-stop__time">{{ format(chapter.start) }}</span>
-          <span class="cv-stop__title">{{ chapter.title }}</span>
+          <cv-icon name="keyboard" />
         </button>
-      </li>
-    </ol>
+      </div>
+      <p v-if="error" class="cv-player__error" role="alert">
+        {{ error }} <button type="button" class="cv-button" @click="retry">{{ t('Retry') }}</button>
+      </p>
+      <p class="cv-sr-only" role="status">{{ metaLoading && !meta ? t('Loading player...') : '' }}</p>
+      <div v-show="showShortcuts" :id="ids.shortcuts" class="cv-player__shortcuts">
+        <dl>
+          <div><dt><kbd>K</kbd></dt><dd>{{ t('Play or pause') }}</dd></div>
+          <div><dt><kbd>J</kbd> <kbd>L</kbd></dt><dd>{{ t('Back 15 s, forward 30 s') }}</dd></div>
+          <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>{{ t('Back or forward 5 s') }}</dd></div>
+          <div><dt><kbd>M</kbd></dt><dd>{{ t('Mute') }}</dd></div>
+        </dl>
+        <p>{{ t('Shortcuts work while the focus is inside the player.') }}</p>
+      </div>
+    </div>
+
+    <div v-if="chapters.length > 0 || showTranscript" class="cv-player__route">
+      <div v-show="showTranscript" :id="ids.transcript" class="cv-player__panel">
+        <p v-if="transcriptError" class="cv-player__error" role="alert">
+          {{ transcriptError }} <button type="button" class="cv-button" @click="loadTranscript(true)">{{ t('Retry') }}</button>
+        </p>
+        <transcript-panel v-else-if="transcriptOpened" :cues="cues" :current-time="shownTime" :active="current" @seek="jumpTo" />
+      </div>
+
+      <ol v-if="chapters.length > 0" class="cv-stops" :aria-label="t('Chapters')">
+        <li
+          v-for="(chapter, index) in chapters"
+          :key="index"
+          class="cv-stop"
+          :class="{ 'is-active': currentChapter?.number === index + 1, 'is-passed': chapterProgress[index] >= 1 }"
+          :style="{ '--cv-min': chapterMinutes[index], '--cv-passed': chapterProgress[index] }"
+        >
+          <button
+            type="button"
+            class="cv-stop__button"
+            :aria-current="currentChapter?.number === index + 1 ? 'true' : undefined"
+            @click="jumpTo(chapter.start)"
+          >
+            <span class="cv-stop__time">{{ format(chapter.start) }}</span>
+            <span class="cv-stop__title">{{ chapter.title }}</span>
+          </button>
+        </li>
+      </ol>
+    </div>
   </section>
 </template>
 
@@ -154,7 +143,7 @@ import CvIcon from './CvIcon.vue';
 import TranscriptPanel from './TranscriptPanel.vue';
 import { absoluteApiUrl, loadEpisode, pageEpisode, type Cue, type EpisodeMeta } from '../player/episode';
 import { RATES, player, playEpisode, resume, savedPosition, seek, setRate, skip, toggle, toggleMute } from '../player/engine';
-import { formatTime, spokenTime } from '../helpers/time';
+import { formatRate, formatTime, spokenTime } from '../helpers/time';
 import { t } from '../helpers/texts';
 
 // The full player of a post page. Django renders it complete (audio.html) with
@@ -175,6 +164,7 @@ const props = withDefaults(defineProps<{
 const rates = RATES;
 const format = formatTime;
 const spoken = spokenTime;
+const rateLabel = formatRate;
 
 const root = ref<HTMLElement | null>(null);
 const uid = useId();
@@ -242,6 +232,12 @@ const chapterProgress = computed(() => chapters.value.map((chapter, index) => {
   return Math.min(1, (shownTime.value - chapter.start) / (end - chapter.start));
 }));
 
+// Longer chapters stand further apart on the line.
+const chapterMinutes = computed(() => chapters.value.map((chapter, index) => {
+  const minutes = ((chapters.value[index + 1]?.start ?? duration.value) - chapter.start) / 60;
+  return Math.min(20, Math.max(0, minutes)).toFixed(1);
+}));
+
 const download = computed(() => {
   const sources = meta.value?.sources ?? [];
   const source = sources.find((candidate) => candidate.mimeType === 'audio/mpeg') ?? sources[0];
@@ -273,6 +269,13 @@ function toggleTranscript() {
   transcriptOpened.value = true;
   if (cues.value.length === 0) void loadTranscript();
 }
+
+// On wide screens the transcript stands beside the chapters and rides along
+// from the moment the episode plays. Until then the page stays as it loaded.
+watch(playing, (isPlaying) => {
+  if (!isPlaying || transcriptOpened.value || !meta.value?.hasTranscript) return;
+  if (window.matchMedia?.('(min-width: 72rem)').matches) toggleTranscript();
+}, { immediate: true });
 
 function onToggle() {
   if (!current.value) {

@@ -46,6 +46,11 @@ msgstr "Seite nicht gefunden"
 msgid "This is not the page you were looking for."
 msgstr "Diese Seite gibt es nicht."
 
+#: templates/cast/vue/404.html
+msgctxt "cast-vue"
+msgid "Go to the start page"
+msgstr "Zur Startseite"
+
 #: templates/cast/vue/500.html
 msgid "Server error"
 msgstr "Serverfehler"
@@ -94,9 +99,14 @@ msgctxt "cast-vue"
 msgid "No posts found."
 msgstr "Keine Beiträge gefunden."
 
-#: templates/cast/vue/blog_list_of_posts.html templates/cast/vue/filters.html
+#: templates/cast/vue/blog_list_of_posts.html
 msgctxt "cast-vue"
-msgid "Clear all"
+msgid "Try another word or fewer filters."
+msgstr "Versuche ein anderes Wort oder weniger Filter."
+
+#: templates/cast/vue/blog_list_of_posts.html
+msgctxt "cast-vue"
+msgid "Clear all filters"
 msgstr "Alle Filter zurücksetzen"
 
 #: templates/cast/vue/comments.html
@@ -155,6 +165,16 @@ msgstr "Kopiert"
 #: templates/cast/vue/feed_copy.html
 msgid "URL selected. Copy it using your device."
 msgstr "Adresse ausgewählt. Kopiere sie mit deinem Gerät."
+
+#: templates/cast/vue/feed_detail.html templates/cast/vue/post.html
+msgctxt "cast-vue"
+msgid "All episodes"
+msgstr "Alle Folgen"
+
+#: templates/cast/vue/feed_detail.html templates/cast/vue/post.html
+msgctxt "cast-vue"
+msgid "All posts"
+msgstr "Alle Beiträge"
 
 #: templates/cast/vue/feed_detail.html
 msgid "Listen in your podcast app"
@@ -215,6 +235,11 @@ msgstr "Verfolge die geschriebenen Beiträge in einem Feedreader."
 
 #: templates/cast/vue/filters.html
 msgctxt "cast-vue"
+msgid "Search episodes"
+msgstr "Folgen durchsuchen"
+
+#: templates/cast/vue/filters.html
+msgctxt "cast-vue"
 msgid "Search posts"
 msgstr "Beiträge durchsuchen"
 
@@ -227,6 +252,11 @@ msgstr "Aktive Filter"
 msgctxt "cast-vue"
 msgid "Remove filter"
 msgstr "Filter entfernen"
+
+#: templates/cast/vue/filters.html
+msgctxt "cast-vue"
+msgid "Clear all"
+msgstr "Alle Filter zurücksetzen"
 
 #: templates/cast/vue/filters.html
 msgctxt "cast-vue"
@@ -326,6 +356,11 @@ msgstr "Audio-Player: %(title)s"
 
 #: templates/cast/vue/player.html texts.py
 msgctxt "cast-vue"
+msgid "Transcript"
+msgstr "Transkript"
+
+#: templates/cast/vue/player.html texts.py
+msgctxt "cast-vue"
 msgid "Download"
 msgstr "Herunterladen"
 
@@ -400,6 +435,17 @@ msgid "Email"
 msgstr "E-Mail"
 
 #: templatetags/cast_vue_page.py
+msgctxt "cast-vue"
+msgid "and"
+msgstr "und"
+
+#: templatetags/cast_vue_page.py
+#, python-format
+msgctxt "cast-vue"
+msgid "With %(people)s"
+msgstr "Mit %(people)s"
+
+#: templatetags/cast_vue_page.py
 #, python-format
 msgctxt "cast-vue"
 msgid "Search: %(query)s"
@@ -434,6 +480,17 @@ msgstr "Ab %(date)s"
 msgctxt "cast-vue"
 msgid "Until %(date)s"
 msgstr "Bis %(date)s"
+
+#: templatetags/cast_vue_page.py
+msgctxt "cast-vue"
+msgid "1 episode"
+msgstr "1 Folge"
+
+#: templatetags/cast_vue_page.py
+#, python-format
+msgctxt "cast-vue"
+msgid "%(count)s episodes"
+msgstr "%(count)s Folgen"
 
 #: templatetags/cast_vue_page.py
 msgctxt "cast-vue"
@@ -515,19 +572,8 @@ msgstr "Wiedergabegeschwindigkeit"
 
 #: texts.py
 msgctxt "cast-vue"
-msgid "Unmute"
-msgstr "Ton einschalten"
-
-#: texts.py
-msgctxt "cast-vue"
 msgid "Mute"
 msgstr "Ton ausschalten"
-
-#: texts.py
-#, python-format
-msgctxt "cast-vue"
-msgid "Chapter %(number)s/%(total)s"
-msgstr "Kapitel %(number)s/%(total)s"
 
 #: texts.py
 msgctxt "cast-vue"
@@ -538,11 +584,6 @@ msgstr "Player wird geladen …"
 msgctxt "cast-vue"
 msgid "Retry"
 msgstr "Erneut versuchen"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Transcript"
-msgstr "Transkript"
 
 #: texts.py
 msgctxt "cast-vue"
@@ -595,11 +636,6 @@ msgstr "%(title)s abspielen"
 msgctxt "cast-vue"
 msgid "Play episode"
 msgstr "Episode abspielen"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Loading…"
-msgstr "Wird geladen …"
 
 #: texts.py
 #, python-format

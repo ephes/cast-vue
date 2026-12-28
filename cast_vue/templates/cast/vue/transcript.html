@@ -3,19 +3,25 @@
 
 {% block title %}{% if episode %}{% blocktranslate with title=episode.title %}Transcript: {{ title }}{% endblocktranslate %}{% else %}{% translate "Transcript" %}{% endif %}{% endblock title %}
 
-{% block content %}
-  <article class="cv-transcript-page">
-    <header>
-      {% if episode %}
+{% block page_header %}
+  <header class="cv-sign">
+    {% if episode %}
+      <p class="cv-post__meta">
         {% with url=episode_url|default:episode.url %}
           {% if url %}<a class="cv-back" href="{% cast_vue_link url %}">{% include "./subscribe_icon.html" with icon="arrowLeft" only %} {% translate "Back to episode" %}</a>{% endif %}
         {% endwith %}
-        <p class="cv-eyebrow">{% translate "Transcript" %}, <time datetime="{{ episode.visible_date|date:'c' }}">{{ episode.visible_date|date }}</time></p>
-        <h1>{{ episode.title }}</h1>
-      {% else %}
-        <h1>{% translate "Transcript" %}</h1>
-      {% endif %}
-    </header>
+        <time datetime="{{ episode.visible_date|date:'c' }}"><b>{{ episode.visible_date|date:"MONTH_DAY_FORMAT" }}</b> {{ episode.visible_date|date:"Y" }}</time>
+      </p>
+      <h1 class="cv-post__title">{{ episode.title }}</h1>
+      <p class="cv-masthead__description">{% translate "Transcript" %}</p>
+    {% else %}
+      <h1 class="cv-post__title">{% translate "Transcript" %}</h1>
+    {% endif %}
+  </header>
+{% endblock page_header %}
+
+{% block content %}
+  <article class="cv-transcript-page">
 
     {% for segment in transcript.transcripts %}
       <div class="cv-transcript-page__segment">
