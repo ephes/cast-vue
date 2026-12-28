@@ -174,6 +174,11 @@ watch(activeRun, () => {
 // Opened, or back from a search: show the words being spoken, not the beginning.
 const showCurrent = () => void follow('auto');
 onMounted(showCurrent);
-watch(query, (now) => { if (!now) showCurrent(); });
+watch(query, async (now) => {
+  if (!now) return showCurrent();
+  // Every further letter makes another list, which starts with its first hit.
+  await nextTick();
+  if (scroller.value) scroller.value.scrollTop = 0;
+});
 defineExpose({ showCurrent });
 </script>

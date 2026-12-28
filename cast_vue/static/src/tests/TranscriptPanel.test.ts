@@ -44,6 +44,15 @@ test("search narrows the transcript and highlights matches", async () => {
   expect(wrapper.text()).toContain("Nothing in the transcript matches");
 });
 
+test("shows the first hit whenever the search changes", async () => {
+  const wrapper = mount(TranscriptPanel, { props: { cues, currentTime: 0, active: false } });
+  await wrapper.find("input").setValue("b");
+  wrapper.get(".cv-transcript__runs").element.scrollTop = 400;
+  await wrapper.find("input").setValue("bo");
+  await flushPromises();
+  expect(wrapper.get(".cv-transcript__runs").element.scrollTop).toBe(0);
+});
+
 test("transcripts without speakers are split into paragraphs", () => {
   const plain = Array.from({ length: 20 }, (_, index) => ({ start: index, end: index + 1, speaker: "", text: `Line ${index}.` }));
   const wrapper = mount(TranscriptPanel, { props: { cues: plain, currentTime: 0, active: false } });

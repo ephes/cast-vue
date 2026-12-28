@@ -1467,8 +1467,7 @@ pre { margin: 0; padding: 1.125rem 1rem; overflow-x: auto; background: var(--cv-
   .cv-spinner { animation: cv-turn 1s linear infinite; }
   /* The playhead glides from second to second, along the line only. */
   .is-playing::before, .is-playing::after,
-  .is-playing .cv-stop::before, .is-playing .cv-stop::after,
-  .is-playing .cv-seek::after { transition: top .25s linear, height .25s linear, width .25s linear; }
+  .is-playing .cv-stop::before, .is-playing .cv-stop::after { transition: top .25s linear, height .25s linear; }
 }
 /* High contrast mode drops backgrounds: line, slider and "here" keep theirs. */
 @media (forced-colors: active) {
@@ -1534,6 +1533,8 @@ pre { margin: 0; padding: 1.125rem 1rem; overflow-x: auto; background: var(--cv-
 
 .cv-transcript__count { margin: .5rem 0 0; color: var(--cv-ink-2); font-size: 1.0625rem; }
 .cv-transcript__empty { padding: 1rem; }
+/* The browser's own cross is blue. */
+.cv-input::-webkit-search-cancel-button { appearance: none; width: 1.25rem; height: 1.25rem; margin-left: .5rem; background: linear-gradient(45deg, #0000 45%, currentColor 45% 55%, #0000 55%), linear-gradient(-45deg, #0000 45%, currentColor 45% 55%, #0000 55%); cursor: pointer; }
 /* Hits are green: yellow is kept for the words being spoken. */
 .cv-transcript__cue mark { background: var(--cv-line); color: var(--cv-on-line); box-shadow: 0 0 0 .125rem var(--cv-line); }
 
