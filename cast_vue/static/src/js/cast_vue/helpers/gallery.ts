@@ -14,9 +14,10 @@ const IMAGE = "a[data-cv-image] img";
 function viewerImage(image: HTMLImageElement): ViewerImage {
   const source = image.closest("picture")?.querySelector("source");
   const alt = image.getAttribute("alt") ?? "";
+  const link = image.closest("a");
   return {
     // The link is the large picture; sites with an older template may name it on the image.
-    src: image.dataset.fullsrc || image.closest("a")?.href || image.src,
+    src: image.dataset.fullsrc || (link?.getAttribute("href") && link.href) || image.src,
     srcset: image.dataset.modalSrcset ?? "",
     avif: source?.dataset.modalSrcset ?? "",
     sizes: image.dataset.modalSizes ?? "",
