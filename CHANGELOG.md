@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Django renders every page in full; Vue takes over only the player, play buttons, comments, image viewer and appearance menu.** Posts, search, filters, archive, pagination, comments and chapters are in the HTML and work without JavaScript, for readers and search engines alike. Links are ordinary page loads; while an episode is loaded in the player the theme exchanges the page content itself, so playback continues. The bundle no longer contains vue-router and pinia. See "How the pages work" and "Upgrading from 0.0.30 or older" in the README: `cast/vue/spa.html` and `data-cv-spa` are gone, and sites with their own `base.html` need `#cv-app` and `#cv-overlays`.
+- `cast_vue.csp.COLOR_SCHEME_SCRIPT_HASH` names the Content-Security-Policy hash of the theme's one inline script. It also fits pages from a cache, which a nonce does not.
+- Headings of a post body follow the heading of the page or list entry without skipping a level, images and frames load when they come into view, and the first image of a post page loads at once.
+- Further pages of a list have their own canonical address; filters are left out of it.
 - German pages are German throughout: the theme ships a German catalog for its templates and for the Vue app, which receives its translations as JSON from `{% cast_vue_texts %}` in `base.html`. The texts of English pages stay as they were. Sites with their own copy of `base.html` need to add the tag and, without Django's i18n context processor, `{% get_current_language as LANGUAGE_CODE %}`; tests that assert English theme texts on German pages need the German wording. `just messages` updates the catalog, `just check-messages` checks it (README, "Languages").
 - `<html lang>` names the active language also on sites without Django's i18n context processor. Before, it always said `en` there.
 - Development tooling: Vite 7.3.8 and parse5 8.1.1 fix GHSA-p4f5-76q4-ffq7 and GHSA-wp8c-jm64-5g84.

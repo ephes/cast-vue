@@ -136,11 +136,12 @@ restyle the theme by overriding them in its own stylesheet, for example
 Django pages can extend `cast/vue/base.html` and fill the `content` block.
 They get the same header, colour scheme and reading typography as the post
 views, plus a footer with a link to the theme selector. The base also offers
-`title`, `meta`, `head` and `navigation` blocks. The theme ships
+`title`, `description`, `meta`, `head`, `page` (everything inside `<main>`) and
+`navigation` blocks, and the empty `site_links` block in the footer for links of
+the site itself, such as an imprint. The theme ships
 `feed_detail.html`, `transcript.html` and error page templates that use this
 shell. The full-page theme selector uses the shell through django-cast's
-`select_theme_page.html`. The post list and detail mount the blog app through
-the `data-cv-spa` marker in `spa.html`.
+`select_theme_page.html`.
 Django-cast controls which theme's error templates are selected.
 
 ### Link previews and search engines
@@ -178,9 +179,6 @@ An Apple Podcasts URL with an `/id<digits>` path segment also enables Overcast,
 Pocket Casts and Castro. The theme accepts HTTP(S) links and mailto links for
 email. Feed URLs come from django-cast's routes. Standalone pages can supply
 a feed-page URL through `follow_links.feed_detail` or `default_follow_links.feed_detail`.
-Django embeds the subscription data as JSON in the SPA template, so rendering
-the links needs no API request. The SPA's podcast RSS URL uses the same format
-preference and defaults to M4A when no published audio format is available.
 Sites can still fill the feed template's `podlove_subscribe_button` block.
 
 ### Newsletter
@@ -255,73 +253,108 @@ Pages follow Django's active language. The theme ships a German catalog
 (`cast_vue/locale/de/`), so a site with `LANGUAGE_CODE = "de"` shows the whole theme in German.
 The texts are English and German; for other languages Django falls back to the
 site's `LANGUAGE_CODE`, else to English. To change a text, override it in a
-catalog under `LOCALE_PATHS`; the texts of the Vue app have the message
+catalog under `LOCALE_PATHS`; the texts of the Vue components have the message
 context `cast-vue`.
 
-The Vue app carries its English texts itself. On pages in another language
+The components carry their English texts themselves. On pages in another language
 `base.html` hands the translations over as JSON (`{% cast_vue_texts %}`, element
 `#cast-vue-texts`). A site with its own copy of `base.html` needs that tag before the
 `vite_asset` line, and `{% get_current_language as LANGUAGE_CODE %}` before
 `<html lang>` when the site does not use Django's i18n context processor: dates
 and the label "Current" in the theme chooser follow `<html lang>`. The styleguide for theme developers stays English.
 
-## Route transitions
+## How the pages work
 
-In browsers with the View Transitions API, navigating between the post list and
-a post (including back/forward), paging through the list, and applying filters
-crossfade the page (`cast_vue/static/src/js/cast_vue/helpers/viewTransitions.ts`).
-Route components load their data after mounting, so the new state is captured
-once the destination reports its content as rendered, or after one second,
-whichever comes first. Readiness is tied to the navigation, so a request left
-running by the previous page cannot end the transition early. Paging and
-filtering capture the new state when the fetch finishes, or after one second.
-A slow API therefore shows the loading or previous state instead of freezing
-the page, and the content appears without animation once it arrives. The first page load does not animate, readers who prefer
-reduced motion get instant updates, and browsers without the API navigate as
-before. Back and Forward restore the saved scroll position after the destination
-has rendered, even when it takes longer than the animation timeout.
+Django renders every page in full: posts, search, filters, pagination, comments
+and the episode's chapters are in the HTML and work without JavaScript. Nothing
+runs on Node.js in production. Vue takes over only the elements that need
+behaviour ("islands"):
 
-The server-rendered `pagination.html` keeps its htmx transition markup: it is
-part of django-cast's theme template contract, even though the single-page app
-does not render it. The theme ships no `_list_of_posts_and_paging_controls.html`.
-A tab opened before the visitor switched to this theme can still request that
-fragment; django-cast 0.2.71 or newer then opens the list page in this theme.
+| Element | Component | Without JavaScript |
+|---|---|---|
+| `data-cv-island="player"` | `AudioPlayer.vue` | title, chapters and download link |
+| `data-cv-island="play"` | `PlayButton.vue` | the length of the audio |
+| `data-cv-island="comments"` | `CommentThread.vue` | the comments, without the form |
+| `data-cv-island="appearance"` | `AppearanceMenu.vue` | the device setting applies |
+
+A template marks the element and hands over the data as JSON:
+`<div data-cv-island="play" data-cv-props="{{ button.props|cast_vue_props }}">`.
+What stands inside is shown until the component starts (`helpers/islands.ts`).
+Gallery thumbnails are links to the large image; the viewer opens them in a
+dialog. The filters are links and `GET` forms built from django-cast's filterset
+(`cast_vue_list` in `templatetags/cast_vue_page.py`), so every state of the
+list has an address.
+
+Links are ordinary page loads. Only while an episode is loaded in the player,
+`helpers/pageSwap.ts` fetches the next page itself and exchanges `#cv-app`, the
+title and the description, robots and canonical tags, so playback continues
+while the reader browses. It crossfades with the View Transitions API unless
+the reader prefers reduced motion, restores the scroll position on Back and
+Forward, and leaves everything it cannot exchange (another theme, a download,
+an error) to the browser. The player bar and the image viewer live in
+`#cv-overlays`, outside the exchanged element. A site script that sets up
+elements inside the page has to run again after an exchange.
+
+The body of a post comes from the editor. `page_html.py` puts its headings
+below the heading of the page or list entry without skipping a level, loads
+images and frames when they come into view, and loads the first image of a post
+page at once.
+
+### Upgrading from 0.0.30 or older
+
+- `cast/vue/spa.html` and the `data-cv-spa` mount point are gone. A site that
+  overrides `spa.html` can remove its copy; what it added belongs in the
+  `head` block of `base.html` or in `blog_list_of_posts.html` and `post.html`.
+- A site with its own copy of `base.html` needs the elements `#cv-app` and
+  `#cv-overlays`. Better extend `cast/vue/base.html` and fill its blocks.
+- With a Content-Security-Policy, add the hash of the one inline script (see
+  [Content-Security-Policy](#content-security-policy)).
+- The CSS classes and custom properties changed with the design.
+
+### Content-Security-Policy
+
+The theme has one inline script; it applies the saved colour scheme before the
+page paints. `cast_vue.csp` names its hash, which also fits pages from a cache:
+
+```python
+from cast_vue.csp import COLOR_SCHEME_SCRIPT_HASH
+
+SECURE_CSP = {"script-src": [CSP.SELF, COLOR_SCHEME_SCRIPT_HASH], ...}
+```
+
+Alternatively, when Django 6 provides `csp_nonce` in the template context, the
+script carries the nonce. Everything else comes from the site's static files.
 
 ## Development
 
 ### Audio player
 
 The theme plays audio with its own small player
-(`cast_vue/static/src/js/cast_vue/components/AudioPlayer.vue`); the Podlove Web
-Player is no longer loaded. A post's `podlove_players` API field still names
-the audio: each entry's URL is django-cast's Podlove-format audio endpoint, and
-the player reads title, cover, audio files, chapters and transcript from it
-(`player/episode.ts`). No player library and no extra request for a player
-configuration are involved. Server-rendered audio blocks in the post HTML
-(Podlove or django-cast's custom player, whichever `CAST_AUDIO_PLAYER` selects)
-are removed before rendering, as before.
+(`components/AudioPlayer.vue`, `player/engine.ts`); the Podlove Web Player is
+not loaded. `player.html` renders the title, the chapters and the download link
+and passes the same data to the component, so the player needs no request to
+appear. Lists fetch an episode from django-cast's Podlove-format endpoint when
+the reader points at or presses its play button (`player/episode.ts`), and the
+player fetches the transcript when it is opened.
 
 - **Post page:** a full player below the title: play/pause, back 15 s and
-  forward 30 s, seek bar with chapter marks, playback speed, mute, the chapter
-  list, a searchable transcript that follows playback, and a download link.
-  Players of posts with several audio files are listed together there.
-- **Post list:** one play button per post. The episode data is fetched when
-  the reader points at or presses the button, not for every list entry.
-- **Player bar:** one audio element serves the whole single-page app
-  (`player/engine.ts`), so playback continues while the reader browses. A bar
-  at the bottom of the window shows the running episode whenever its full
-  player is not on screen.
+  forward 30 s, seek bar, playback speed, mute, the chapter list, a searchable
+  transcript that follows playback, and a download link. An episode shows its
+  own audio there once; other audio blocks play where they stand in the text.
+- **Post list:** one play button per audio.
+- **Player bar:** one audio element serves the whole page. A bar at the bottom
+  of the window shows the running episode whenever its full player is not on
+  screen.
 - Playback speed and the position per episode are remembered in
   `localStorage` (`cast-vue:player`); an episode resumes where it stopped.
 - Keyboard, while the focus is inside the player: `K` play/pause, `J`/`L`
   back/forward, `←`/`→` 5 seconds, `M` mute. Lock-screen and headset controls
   work through the Media Session API.
 
-In the post list play buttons use audio from the post body or the episode's
-dedicated podcast audio. Vue's overview HTML carries a player
-URL from the concrete episode when the list API returns base posts. A skip
-action during loading sets the position for the new episode, and a rejected
-play request only affects the current playback attempt.
+The episode asked for last is the one that plays, even when an earlier request
+finishes later. A failed request or an audio error shows a message with Retry.
+Only `http(s)` audio, cover and link URLs are used, and titles, chapters and
+transcripts are rendered as text, never as HTML.
 
 Seeking needs a media host that answers HTTP range requests (any production
 web server or object store does; Django's `runserver` does not).
@@ -392,17 +425,15 @@ depends on these versions itself.
 See [the security review](docs/security-review-2026-11.md) for HTML trust
 boundaries and scope.
 
-### Rich text from the API
+### Rich text
 
-Blog descriptions and post overview/detail HTML are inserted with `v-html` as
-delivered by the site's own django-cast API. The Vue theme trusts that rendered
-output the same way the server-rendered themes do: editor-authored Wagtail rich
-text, the site's own body blocks (including blocks configured through
-`CAST_POST_BODY_BLOCKS`) and the embed HTML of the configured embed providers.
-The trust boundary is therefore the site's editor permissions and block/embed
-configuration; the Vue theme adds no client-side sanitizer (and no dependency
-for one). PostItem removes server-rendered audio blocks before rendering
-because the theme's own audio player supplies those players.
+Blog descriptions and post bodies are printed as django-cast renders them. The
+theme trusts that output the same way the other themes do: editor-authored
+Wagtail rich text, the site's own body blocks (including blocks configured
+through `CAST_POST_BODY_BLOCKS`) and the embed HTML of the configured embed
+providers. The trust boundary is therefore the site's editor permissions and
+block/embed configuration; the theme adds no sanitizer (and no dependency for
+one). Comments, names, chapters and transcripts are always printed as text.
 
 ### Translations
 
@@ -496,89 +527,26 @@ rm -rf cast_vue/static/cast_vue/.vite
 npx npm-check-updates -u
 ```
 
-### Comments and filtering
+### Comments
 
-Comment submissions retain their draft until the server confirms persistence.
-The signature that lets a comment through is valid for two hours; when the page
-has been open for more than one, the form gets a new one for the same post
-before it sends, so a comment written after a long episode is still accepted.
-Validation, moderation and transport failures appear beside the form so readers
-can correct or retry it. Pending forms disable duplicate submission, including replies.
-A comment that the site holds for approval is saved but not listed yet. When
-the response carries `awaiting_approval` (django-cast 0.2.71 and newer, for
-every commenter), the list says "Thank you. Your comment appears once it has
-been approved." above the comment form, so readers do not post the comment
-again. For staff, whose response also carries `is_moderated`, a non-public
-comment without `awaiting_approval` (older django-cast, or a comment the spam
-filter removed) reads "Your comment was saved but is not public." Only the
-latest submission sets the message, and the next submission or another post
-clears it.
-Applying a filter resets the displayed page, route and post API offset to the
-first page. The facet catalog is loaded from the existing facet endpoint with
-no filter or pagination arguments.
+The page carries the comments as HTML and hands the same list to
+`CommentThread.vue`, which adds the form and the replies. After a comment was
+sent, the component reads the list of this post again from the API.
 
-The list uses the blog's page size. If the Wagtail API caps requests below it
-(`WAGTAILAPI_LIMIT_MAX`, 20 by default), the page is assembled from several
-smaller requests and cached as one entry. Posts of the same date are ordered by
-their id, so consecutive requests do not overlap.
+- The draft stays until the server confirms the comment. Validation, moderation
+  and transport failures appear beside the form. A form that is sending cannot
+  be sent twice.
+- The signature that lets a comment through is valid for two hours; when the
+  page has been open for more than one, the form gets a new one for the same
+  post before it sends. The same happens on a page from a cache.
+- A comment that the site holds for approval is saved but not listed yet. When
+  the response carries `awaiting_approval` (django-cast 0.2.71 and newer), the
+  list says "Thank you. Your comment appears once it has been approved." For
+  staff, whose response also carries `is_moderated`, a non-public comment
+  without `awaiting_approval` reads "Your comment was saved but is not public."
+- The form posts only to a same-origin HTTP(S) address and follows no redirect.
+  Nothing a reader writes is logged to the console.
+- Replies whose parent was removed are hidden with it, and nesting ends at 32
+  levels. A list from the API that is not a tree shows an "unavailable" message.
 
-The blog list follows filter and page query changes, including browser Back and
-Forward, updating its form and API requests together. Detail pages reload when
-the slug changes in the same mounted view, and ask the API for the page type
-unless the page was loaded for that post or a list has shown it; comment persistence still refreshes
-the current detail from the server.
-
-Only the latest list request may publish its blog, facets, posts or transition
-readiness. Overlapping navigations cannot replace newer results. Initial loading,
-API errors, empty lists and missing detail posts have explicit messages; errors
-include a Retry button that refreshes the server response. Empty results do not
-render a post or pagination. Detail requests also ignore obsolete slug responses.
-
-Shared JSON cache publication belongs to the newest network request for each URL.
-An older load completing after an explicit refresh cannot overwrite that refresh;
-component request IDs separately protect visible state.
-
-API JSON responses are limited to 2 MiB of actual streamed bytes before parsing.
-Oversized responses are cancelled and never cached. The JSON cache retains at most
-32 entries and the slug cache at most 128, each with an 8 MiB serialized UTF-8
-budget (including keys). Oldest inserted entries are evicted first; refreshing an
-entry moves it to the end. Eviction does not alter data already displayed by a
-component. These are serialized-size budgets, not measurements of JS heap overhead.
-
-Every API GET has a 15-second total deadline covering headers and body. List and
-detail components abort their owned requests on navigation, retry or unmount;
-retired work cannot repopulate the cache. Concurrent consumers use independent
-requests, so retiring one does not cancel another. Deadline failures settle the
-normal error/Retry state.
-
-Comment submissions snapshot their target post. Changing the target or unmounting
-retires local completion callbacks; late success/failure cannot refresh or reset
-the next post's form. The target's forms are recreated when its identity changes.
-A retired POST is never automatically replayed, since the server may already have
-accepted it. Comment persistence events carry the submitted post identity.
-
-Comment POST destinations must resolve to a same-origin HTTP(S) URL without URL
-credentials. Redirects are rejected rather than followed. Invalid destinations
-use the normal submit error and preserve the draft; CSRF tokens, email and comment
-contents are only sent to an admitted endpoint.
-
-Comment input, security metadata, response bodies and exception contents are not
-logged to the browser console. Server validation/moderation messages remain
-visible beside the submitting form.
-
-Comment lists build one parent index per response and preserve sibling order.
-They admit at most 10,000 comments with unique positive safe-integer IDs, no
-cycles and at most 32 levels (including roots). Invalid lists display an explicit
-unavailable message instead of rendering a partial/recursive tree. Replies whose
-parent is missing from the response (removed or unpublished) are hidden together
-with their own replies; the remaining comments still render.
-Parent indexing and validation take linear work; nested replies share the index
-and retain their existing submission callbacks.
-
-The audio player reloads its episode data when the episode URL changes; a
-response for a previous URL is ignored. The episode asked for last is the one
-that plays, even when an earlier request finishes later. A failed episode
-request or an audio error shows a message with Retry. Episode data is read
-through the same bounded JSON reader as the other API reads (15-second
-deadline, 2 MiB), only `http(s)` audio, cover and link URLs are used, and
-titles, chapters and transcript text are rendered as text, never as HTML.
+API answers are read with a 15-second deadline and up to 2 MiB.

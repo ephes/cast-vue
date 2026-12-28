@@ -1,5 +1,7 @@
 <div class="cast-gallery-container">
-  {% for image in images %}
+  {% for entry in gallery_entries %}
+    {% with image=entry.image %}
+    {% if entry.caption %}<figure class="cv-photo-figure">{% endif %}
     <a class="cv-photo" href="{{ image.modal.src.jpeg }}" data-cv-image>
       <picture>
         <source
@@ -26,5 +28,7 @@
         >
       </picture>
     </a>
+    {% if entry.caption %}<figcaption>{{ entry.caption }}</figcaption></figure>{% endif %}
+    {% endwith %}
   {% endfor %}
 </div>
