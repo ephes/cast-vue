@@ -14,6 +14,14 @@
           @input="scrubTime = Number(($event.target as HTMLInputElement).value)"
           @change="commit"
         />
+        <span
+          v-for="stop in stops"
+          :key="stop.start"
+          class="cv-player-bar__stop"
+          :class="{ 'is-passed': stop.start <= shownTime }"
+          :style="{ '--cv-at': stop.at + '%' }"
+          aria-hidden="true"
+        ></span>
       </div>
       <div class="cv-container cv-player-bar__inner">
         <img v-if="player.meta?.poster" class="cv-player-bar__cover" :src="player.meta.poster" alt="" width="44" height="44" />
@@ -82,6 +90,10 @@ const chapter = computed(() => {
   }
   return found;
 });
+
+const stops = computed(() => (player.duration > 0 ? player.meta?.chapters ?? [] : [])
+  .filter((stop) => stop.start < player.duration)
+  .map((stop) => ({ start: stop.start, at: (stop.start / player.duration) * 100 })));
 
 function commit(event: Event) {
   scrubTime.value = null;

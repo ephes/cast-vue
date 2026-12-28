@@ -35,3 +35,13 @@ test("keeps the title plain when the page of the episode is unknown", async () =
   expect(player.key).toBe("");
   wrapper.unmount();
 });
+
+test("marks the chapters of the episode along the bar", async () => {
+  const wrapper = await render();
+  player.meta = { chapters: [{ start: 24, title: "One" }, { start: 48, title: "Two" }, { start: 200, title: "Beyond" }] } as unknown as typeof player.meta;
+  await wrapper.vm.$nextTick();
+  const stops = wrapper.findAll<HTMLElement>(".cv-player-bar__stop");
+  expect(stops.map((stop) => stop.element.style.getPropertyValue("--cv-at"))).toEqual(["25%", "50%"]);
+  expect(stops.map((stop) => stop.classes("is-passed"))).toEqual([true, false]);
+  wrapper.unmount();
+});

@@ -45,3 +45,24 @@ test("offers to resume where the episode stopped", async () => {
   expect(wrapper.get("button").text()).toBe("Resume at 2:05");
   wrapper.unmount();
 });
+
+test("the stop of the episode in the list follows playback", async () => {
+  const item = document.createElement("li");
+  item.className = "cv-stream__item";
+  document.body.append(item);
+  const wrapper = mount(PlayButton, { attachTo: item, props: { apiUrl: "/api/1/", duration: 754 } });
+  await flushPromises();
+  expect(item.classList.contains("is-current")).toBe(false);
+  await wrapper.get("button").trigger("click");
+  await flushPromises();
+  expect(item.classList.contains("is-playing")).toBe(true);
+  player.duration = 200;
+  player.currentTime = 50;
+  await flushPromises();
+  expect(item.style.getPropertyValue("--cv-passed")).toBe("0.250");
+  await wrapper.get("button").trigger("click");
+  await flushPromises();
+  expect(item.className).toBe("cv-stream__item is-current");
+  wrapper.unmount();
+  item.remove();
+});

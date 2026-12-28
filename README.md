@@ -341,7 +341,8 @@ player fetches the transcript when it is opened.
   forward 30 s, seek bar, playback speed, mute, the chapter list, a searchable
   transcript that follows playback, and a download link. An episode shows its
   own audio there once; other audio blocks play where they stand in the text.
-- **Post list:** one play button per audio.
+- **Post list:** one play button per audio. The stop of the episode on the line
+  shows whether it plays and how far it has been heard, also on a later visit.
 - **Player bar:** one audio element serves the whole page. A bar at the bottom
   of the window shows the running episode whenever its full player is not on
   screen.
