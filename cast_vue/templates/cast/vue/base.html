@@ -39,7 +39,7 @@
           {% if root_nav_links %}
             <nav class="cv-nav" aria-label="{% translate 'Site' %}">
               {% for url, label in root_nav_links %}
-                {% if url %}<a href="{{ url }}"{% if url == blog.url %} aria-current="{% if page.pk == blog.pk %}page{% else %}true{% endif %}"{% endif %}>{{ label }}</a>{% endif %}
+                {% if url %}<a href="{% cast_vue_link url %}"{% if url == blog.url %} aria-current="{% if page.pk == blog.pk %}page{% else %}true{% endif %}"{% endif %}>{{ label }}</a>{% endif %}
               {% endfor %}
             </nav>
           {% endif %}
@@ -63,7 +63,7 @@
           {% block navigation %}
             <nav class="cv-footer__links" aria-label="{% translate 'Site links' %}">
               {% for url, label in root_nav_links %}
-                {% if url %}<a href="{{ url }}">{{ label }}</a>{% endif %}
+                {% if url %}<a href="{% cast_vue_link url %}">{{ label }}</a>{% endif %}
               {% endfor %}
               {% include "./follow_links.html" %}
             </nav>

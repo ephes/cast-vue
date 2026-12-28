@@ -12,7 +12,7 @@
     "types": ["vite/client", "vitest/globals"],
     "noEmit": true,
     "skipLibCheck": true,
-    "lib": ["esnext", "dom"],
+    "lib": ["esnext", "dom", "DOM.Iterable"],
     "paths": {
       "@/*": ["./cast_vue/static/src/js/cast_vue/*"]
     }

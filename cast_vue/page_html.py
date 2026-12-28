@@ -9,6 +9,9 @@ import re
 _HEADING = re.compile(r"<(/?)h([1-6])(?=[\s>])", re.IGNORECASE)
 _IMAGE = re.compile(r"<img(?=\s)([^>]*)>", re.IGNORECASE)
 _FRAME = re.compile(r"<iframe(?=\s)([^>]*)>", re.IGNORECASE)
+# An image after more text than this is below the first screen.
+_OPENING_CHARACTERS = 300
+_TAG = re.compile(r"<[^>]*>")
 _LOADING = re.compile(r"\s(?:loading|fetchpriority)\s*=", re.IGNORECASE)
 
 
@@ -42,18 +45,18 @@ def nest_headings(html: str, level: int) -> str:
 def load_images(html: str, *, first_is_prominent: bool) -> str:
     """Load images and frames when they come into view.
 
-    With ``first_is_prominent`` the first image is likely what the reader sees
-    first: it is loaded at once and before other files.
+    With ``first_is_prominent`` an image at the start of the text is what the
+    reader sees first: it is loaded at once and before other files.
     """
-    seen = 0
+    first = _IMAGE.search(html) if first_is_prominent else None
+    if first and len(_TAG.sub("", html[: first.start()]).strip()) > _OPENING_CHARACTERS:
+        first = None
 
     def image(match: re.Match[str]) -> str:
-        nonlocal seen
-        seen += 1
         attributes = match.group(1)
         if _LOADING.search(attributes):
             return match.group(0)
-        if seen == 1 and first_is_prominent:
+        if first and match.start() == first.start():
             return f'<img fetchpriority="high"{attributes}>'
         return f'<img loading="lazy" decoding="async"{attributes}>'
 

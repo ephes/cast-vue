@@ -14,6 +14,7 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.urls import reverse
+from wagtail.images import get_image_model
 from wagtail.models import Page, Site
 
 from cast_vue.csp import COLOR_SCHEME_SCRIPT_HASH
@@ -43,6 +44,8 @@ def test_only_the_first_image_of_an_opening_body_loads_at_once():
         '<img fetchpriority="high" src="a"><img loading="lazy" decoding="async" src="b">'
         '<img src="c" loading="eager"><iframe loading="lazy" src="d"></iframe>'
     )
+    below = f"<p>{'word ' * 100}</p><img src='a'>"
+    assert "fetchpriority" not in load_images(below, first_is_prominent=True)
     assert load_images('<img src="a">', first_is_prominent=False) == '<img loading="lazy" decoding="async" src="a">'
 
 
@@ -288,3 +291,40 @@ def test_the_editor_preview_shows_unsaved_content(podcast, owner, make_audio, sa
     content = response.content.decode()
     assert 'id="cv-app"' in content
     assert "Not saved yet</h1>" in content
+
+
+def test_choosing_a_theme_leaves_the_preview(client, blog):
+    content = get_page(client, blog.url, search="django")
+    assert f'name="next" value="{blog.url}?search=django"' in content
+
+
+@pytest.mark.parametrize("cover", [False, True])
+def test_an_image_that_opens_the_post_loads_at_once(client, blog, owner, cover):
+    from wagtail.images.tests.utils import get_test_image_file
+
+    image = get_image_model().objects.create(title="Synthetic image", file=get_test_image_file(size=(800, 600)))
+    post = blog.add_child(
+        instance=Post(
+            title="Post", slug="post", owner=owner, cover_image=image if cover else None,
+            body=body(("paragraph", "<p>Short.</p>"), ("image", image.pk), ("image", image.pk)),
+        )
+    )
+    post.save(sync_media=True)
+    text = get_page(client, post.url).split('class="cv-post__body', 1)[1]
+    assert text.count("<img") == 2
+    assert text.count('fetchpriority="high"') == (0 if cover else 1)
+    assert text.count('loading="lazy"') == (2 if cover else 1)
+
+
+def test_a_gallery_links_its_large_images_with_captions(client, blog, owner):
+    from cast.models import Gallery
+    from wagtail.images.tests.utils import get_test_image_file
+
+    image = get_image_model().objects.create(title="Synthetic image", file=get_test_image_file(size=(800, 600)))
+    gallery = Gallery.objects.create()
+    gallery.images.add(image)
+    value = {"layout": "default", "gallery": [{"type": "item", "value": image.pk}]}
+    post = blog.add_child(instance=Post(title="Post", slug="post", owner=owner, body=body(("gallery", value))))
+    post.save(sync_media=True)
+    content = get_page(client, post.url)
+    assert re.search(r'<a class="cv-photo" href="[^"]+" data-cv-image>', content)

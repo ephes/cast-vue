@@ -14,7 +14,7 @@
   {% if cv_buttons %}
     <p class="cv-entry__actions">
       {% for button in cv_buttons %}
-        <span class="cv-play-slot" data-cv-island="play" data-cv-props="{{ button.props|cast_vue_props }}"></span>
+        <span class="cv-play-slot" data-cv-island="play" data-cv-props="{{ button.props|cast_vue_props }}">{{ button.length }}</span>
       {% endfor %}
     </p>
   {% endif %}

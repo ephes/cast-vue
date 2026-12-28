@@ -26,8 +26,12 @@
       <img class="cv-post__cover" src="{{ cv_cover }}" alt="{{ page.cover_alt_text }}" width="512" height="512" fetchpriority="high">
     {% endif %}
     <div class="cv-post__body cv-prose">
-      {# The first image opens the page only when no cover or player stands above it. #}
-      {% include "./post_body.html" with heading_level=2 %}
+      {# Without a player or cover above, an image at the start of the text is the first thing to see. #}
+      {% if page.podcast_audio or cv_cover and not cv_leads_with_cover %}
+        {% include "./post_body.html" with heading_level=2 %}
+      {% else %}
+        {% include "./post_body.html" with heading_level=2 lead_image=True %}
+      {% endif %}
     </div>
     {% include "./comments.html" %}
   </article>

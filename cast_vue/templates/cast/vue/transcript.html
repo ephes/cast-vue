@@ -1,5 +1,5 @@
 {% extends "./base.html" %}
-{% load i18n cast_vue_transcript %}
+{% load i18n cast_vue_page cast_vue_transcript %}
 
 {% block title %}{% if episode %}{% blocktranslate with title=episode.title %}Transcript: {{ title }}{% endblocktranslate %}{% else %}{% translate "Transcript" %}{% endif %}{% endblock title %}
 
@@ -8,7 +8,7 @@
     <header>
       {% if episode %}
         {% with url=episode_url|default:episode.url %}
-          {% if url %}<a class="cv-back" href="{{ url }}">{% include "./subscribe_icon.html" with icon="arrowLeft" only %} {% translate "Back to episode" %}</a>{% endif %}
+          {% if url %}<a class="cv-back" href="{% cast_vue_link url %}">{% include "./subscribe_icon.html" with icon="arrowLeft" only %} {% translate "Back to episode" %}</a>{% endif %}
         {% endwith %}
         <p class="cv-eyebrow">{% translate "Transcript" %}, <time datetime="{{ episode.visible_date|date:'c' }}">{{ episode.visible_date|date }}</time></p>
         <h1>{{ episode.title }}</h1>

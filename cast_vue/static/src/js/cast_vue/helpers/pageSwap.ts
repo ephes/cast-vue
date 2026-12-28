@@ -71,7 +71,7 @@ function exchange(page: Document): void {
   hooks.enter(next);
 }
 
-function scrollAfterExchange(url: URL, top: number | undefined): void {
+function scrollToPlace(url: URL, top: number | undefined): void {
   let target: HTMLElement | null = null;
   try {
     target = url.hash ? document.getElementById(decodeURIComponent(url.hash.slice(1))) : null;
@@ -81,6 +81,9 @@ function scrollAfterExchange(url: URL, top: number | undefined): void {
   if (top !== undefined) window.scrollTo(0, top);
   else if (target) target.scrollIntoView();
   else window.scrollTo(0, 0);
+}
+
+function focusContent(): void {
   // Screen readers and the keyboard continue in the new content.
   document.getElementById("cv-main")?.focus({ preventScroll: true });
 }
@@ -112,7 +115,8 @@ async function visit(href: string, options: { restore?: number } = {}): Promise<
         history.pushState({ cvEntry: entry }, "", url.href);
       }
       exchange(result.page);
-      scrollAfterExchange(url, back ? options.restore : undefined);
+      scrollToPlace(url, back ? options.restore : undefined);
+      focusContent();
     };
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (typeof document.startViewTransition === "function" && !reduced && !document.hidden) {
@@ -134,14 +138,22 @@ async function visit(href: string, options: { restore?: number } = {}): Promise<
 }
 
 function onClick(event: MouseEvent): void {
-  if (!active() || event.defaultPrevented || event.button !== 0) return;
+  if (event.defaultPrevented || event.button !== 0) return;
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const link = (event.target as Element | null)?.closest?.("a");
   if (!link || !link.href || link.hasAttribute("download")) return;
   if (link.target && link.target !== "_self") return;
   const url = new URL(link.href, window.location.href);
   if (url.origin !== window.location.origin) return;
-  if (samePage(url) && url.hash) return;
+  if (samePage(url) && url.hash) {
+    // The browser jumps by itself. Where the app restores positions, note the place for Back.
+    if (history.scrollRestoration === "manual") {
+      markEntry();
+      history.replaceState({ ...history.state, cvTop: window.scrollY }, "");
+    }
+    return;
+  }
+  if (!active()) return;
   event.preventDefault();
   void visit(url.href);
 }
@@ -159,10 +171,24 @@ function onSubmit(event: SubmitEvent): void {
 }
 
 function onPopState(event: PopStateEvent): void {
-  if (typeof event.state?.cvEntry !== "number" || event.state.cvEntry === entry) return;
+  if (typeof event.state?.cvEntry !== "number") return;
+  if (event.state.cvEntry === entry) {
+    // Between two places of the same page.
+    if (history.scrollRestoration === "manual") {
+      scrollToPlace(new URL(window.location.href), event.state.cvTop);
+    }
+    return;
+  }
   positions.set(entry, window.scrollY);
   entry = event.state.cvEntry;
   void visit(window.location.href, { restore: positions.get(entry) ?? 0 });
+}
+
+// The entry the browser adds for an anchor belongs to the page around it.
+function onHashChange(): void {
+  if (history.scrollRestoration === "manual" && history.state?.cvEntry === undefined) {
+    history.replaceState({ ...history.state, cvEntry: entry }, "");
+  }
 }
 
 export function installPageSwap(pageHooks: PageSwapHooks): void {
@@ -175,4 +201,5 @@ export function installPageSwap(pageHooks: PageSwapHooks): void {
   document.addEventListener("click", onClick);
   document.addEventListener("submit", onSubmit);
   window.addEventListener("popstate", onPopState);
+  window.addEventListener("hashchange", onHashChange);
 }

@@ -8,7 +8,7 @@ that :func:`cast_vue_props` writes.
 import json
 from datetime import date
 from typing import Any
-from urllib.parse import urlencode
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from django import template
 from django.core.serializers.json import DjangoJSONEncoder
@@ -37,7 +37,7 @@ def cast_vue_headings(html, level):
 
 @register.filter(is_safe=True)
 def cast_vue_images(html, lead=False):
-    """Load images late, except the first one when ``lead`` says it opens the page."""
+    """Load images late, except one at the start when ``lead`` says nothing stands above the text."""
     return mark_safe(load_images(str(html), first_is_prominent=bool(lead)))
 
 
@@ -59,6 +59,14 @@ def cast_vue_link(context, url) -> str:
     request = context.get("request")
     preview = {name: request.GET[name] for name in PREVIEW_PARAMETERS if name in request.GET} if request else {}
     return f"{url}?{urlencode(preview)}" if url and preview else url or ""
+
+
+@register.filter
+def cast_vue_without_preview(url) -> str:
+    """The address without the preview, for the way back after another theme was chosen."""
+    parts = urlsplit(str(url))
+    query = [item for item in parse_qsl(parts.query, keep_blank_values=True) if item[0] not in PREVIEW_PARAMETERS]
+    return parts._replace(query=urlencode(query)).geturl()
 
 
 # Player

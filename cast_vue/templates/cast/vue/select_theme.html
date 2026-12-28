@@ -1,8 +1,8 @@
-{% load i18n %}
+{% load i18n cast_vue_page %}
 {% if template_base_dir_choices|length > 1 %}
   <form class="cv-theme" action="{% url 'cast:select-theme' %}" method="post">
     {% csrf_token %}
-    <input type="hidden" name="next" value="{{ next_url|default:request.get_full_path }}">
+    <input type="hidden" name="next" value="{{ next_url|default:request.get_full_path|cast_vue_without_preview }}">
     <label class="cv-theme__label" for="cv-theme-choice">{% translate "Site theme" %}</label>
     <select class="cv-select" id="cv-theme-choice" name="template_base_dir">
       {% for slug, name in template_base_dir_choices %}

@@ -31,7 +31,7 @@ const answer = (path: string, title: string) => pending[path](new Response(JSON.
 
 describe("player engine", () => {
   test("loads, plays, pauses and remembers the position", async () => {
-    const started = playEpisode({ apiUrl: A, title: "A", slug: "a" });
+    const started = playEpisode({ apiUrl: A, title: "A", });
     expect(player.status).toBe("loading");
     expect(isCurrent(A)).toBe(true);
     answer(A, "Episode A"); await started;
