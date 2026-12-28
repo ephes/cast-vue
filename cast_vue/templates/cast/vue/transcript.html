@@ -29,7 +29,7 @@
           {% if segment.speaker or timestamp %}
             <p class="cv-transcript-page__meta">
               {% if timestamp %}<span class="cv-transcript-page__time">{{ timestamp }}</span>{% endif %}
-              {% if segment.speaker %}<strong>{{ segment.speaker }}</strong>{% endif %}
+              {% ifchanged segment.speaker %}{% if segment.speaker %}<strong>{{ segment.speaker }}</strong>{% endif %}{% endifchanged %}
             </p>
           {% endif %}
         {% endwith %}

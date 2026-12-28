@@ -35,11 +35,11 @@
         <header class="cv-header">
           {# On the list the name of the blog is the heading below. #}
           {% block brand %}<a class="cv-brand" href="{% firstof blog.url '/' as cv_home %}{% cast_vue_link cv_home %}">{% firstof blog.title cv_site.site_name _("Home") %}</a>{% endblock brand %}
-          {# A single entry only repeats the name of the blog. #}
+          {# A single entry, or one named like the blog, only repeats its name. #}
           {% if root_nav_links|length > 1 %}
             <nav class="cv-nav" aria-label="{% translate 'Site' %}">
               {% for url, label in root_nav_links %}
-                {% if url %}<a href="{% cast_vue_link url %}"{% if url == blog.url %} aria-current="{% if page.pk == blog.pk %}page{% else %}true{% endif %}"{% endif %}>{{ label }}</a>{% endif %}
+                {% if url and label != blog.title %}<a href="{% cast_vue_link url %}"{% if url == blog.url %} aria-current="{% if page.pk == blog.pk %}page{% else %}true{% endif %}"{% endif %}>{{ label }}</a>{% endif %}
               {% endfor %}
             </nav>
           {% endif %}

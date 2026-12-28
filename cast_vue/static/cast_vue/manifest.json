@@ -12,12 +12,12 @@
     "src": "fonts/sofia-sans/sofia-sans-latin.woff2"
   },
   "js/cast_vue/main.ts": {
-    "file": "main-CWxY0pIG.js",
+    "file": "main-IrnX-vBP.js",
     "name": "main",
     "src": "js/cast_vue/main.ts",
     "isEntry": true,
     "css": [
-      "main-xbzmxWMe.css"
+      "main-BhvT-1kz.css"
     ],
     "assets": [
       "sofia-sans-latin-bzmnuPvR.woff2",

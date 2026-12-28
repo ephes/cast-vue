@@ -15,7 +15,6 @@
     </span>
     <span class="cv-play__label" aria-hidden="true">{{ label }}</span>
   </button>
-  <span v-if="error" class="cv-play__error" role="alert">{{ error }}</span>
 </template>
 
 <script setup lang="ts">
@@ -26,7 +25,8 @@ import { player, savedPosition, toggle } from '../player/engine';
 import { formatDuration, formatTime } from '../helpers/time';
 import { t } from '../helpers/texts';
 
-// The play button of a listed episode. Playback goes on in the player bar.
+// The play button of a listed episode. Playback goes on in the
+// player bar, which also shows errors.
 const props = withDefaults(defineProps<{
   apiUrl: string;
   title?: string;
@@ -39,7 +39,6 @@ const key = computed(() => absoluteApiUrl(props.apiUrl));
 const current = computed(() => player.key !== '' && player.key === key.value);
 const playing = computed(() => current.value && player.playing);
 const busy = computed(() => current.value && (player.status === 'loading' || player.waiting));
-const error = computed(() => (current.value && player.status === 'error' ? player.error : ''));
 const saved = ref(0);
 
 function readSaved() {

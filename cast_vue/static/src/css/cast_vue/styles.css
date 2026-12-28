@@ -425,7 +425,9 @@ main:focus { outline: none; box-shadow: none; }
 @media (min-width: 48rem) {
   .cv-header { flex-wrap: nowrap; padding: 1rem var(--cv-end) 0 var(--cv-text); }
   .cv-header__subscribe .cv-icon { display: block; }
-  .cv-brand { position: absolute; left: var(--cv-gutter); max-width: calc(var(--cv-text) - var(--cv-gutter) - 1rem); }
+  /* The name of the site takes the column of the dates, a long one takes more. */
+  .cv-header:has(.cv-brand) { padding-left: var(--cv-gutter); }
+  .cv-header .cv-brand { order: 0; flex: none; max-width: 50%; min-width: calc(var(--cv-text) - var(--cv-gutter) - .75rem); }
   .cv-nav, .cv-brand + .cv-nav { width: auto; gap: 0 1.75rem; }
 }
 
@@ -590,7 +592,7 @@ pre code { font-size: inherit; }
 .cv-range .cv-input { width: 100%; border: 0; }
 .cv-range .cv-button { min-height: 3.25rem; background: var(--cv-on-here); color: #fff; }
 
-.cv-active { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-block: .5rem .25rem; }
+.cv-active { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-block: 1rem .5rem; }
 .cv-active__list { display: flex; flex-wrap: wrap; gap: .5rem; }
 .cv-active__filter {
   display: inline-flex;
@@ -649,7 +651,8 @@ pre code { font-size: inherit; }
 }
 .cv-entry--lead .cv-entry__teaser { font-size: clamp(1.1875rem, 1.05rem + .5vw, 1.4375rem); line-height: 1.45; }
 .cv-entry__media { display: block; margin-top: 1rem; }
-.cv-entry__cover { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+/* Covers come as squares; most show people, so the crop keeps to the upper part. */
+.cv-entry__cover { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 20%; }
 
 /* The overview opens in place of the teaser. */
 .cv-overview__summary {
@@ -859,7 +862,8 @@ pre code { font-size: inherit; }
 
 /* The first picture hangs from the sign. */
 .cv-post__body > .block-overview > .block-image:first-child { max-width: none; margin-top: -2.5rem; }
-.cv-post__body > .block-overview > .block-image:first-child .cast-image { max-height: 36rem; object-fit: cover; }
+/* The opening picture keeps its shape: no heads cut off. */
+.cv-post__body > .block-overview > .block-image:first-child .cast-image { width: min(100%, min(44rem, 85vh) * var(--cv-ratio, 1.5)); height: auto; }
 
 :not(pre) > code { padding: .0625em .3125em; background: var(--cv-tint); }
 kbd { padding: .125em .4375em; border: .125rem solid var(--cv-field-rule); font-weight: 700; }
@@ -1194,7 +1198,7 @@ pre { margin: 0; padding: 1.125rem 1rem; overflow-x: auto; background: var(--cv-
 }
 
 .cv-transcript { display: flex; flex-direction: column; max-height: 32rem; margin-bottom: 1.5rem; background: var(--cv-tint); }
-.cv-transcript__toolbar { padding: 1rem; }
+.cv-transcript__toolbar { padding: 1rem 1rem .5rem; }
 .cv-transcript__toolbar .cv-search { max-width: none; }
 .cv-transcript__toolbar .cv-input { border: .125rem solid var(--cv-field-rule); }
 .cv-transcript__runs { flex: 1; margin: 0; padding: 0 1rem 1rem 2.25rem; overflow: auto; overscroll-behavior: contain; list-style: none; }
@@ -1468,13 +1472,14 @@ pre { margin: 0; padding: 1.125rem 1rem; overflow-x: auto; background: var(--cv-
 @media (forced-colors: active) {
   .cv-main::before, .cv-stream__item::before, .cv-stream__item::after, .cv-stop::before, .cv-stop::after,
   .cv-seek, .cv-play__sign, .cv-player__play, .cv-choice input { forced-color-adjust: none; }
+  .cv-input, .cv-select, .cv-button, .cv-search__button, .cv-header__subscribe { border: .125rem solid !important; }
   .cv-pages__number[aria-current], .cv-facets a[aria-current], .cv-appearance__item[aria-checked="true"],
-  .is-active .cv-stop__title, .cv-transcript__cue.is-active, .is-current .cv-play__label { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .is-active .cv-stop__title, .cv-transcript__cue.is-active, .cv-play.is-current .cv-play__label { background: Highlight; color: HighlightText; forced-color-adjust: none; }
 }
 @keyframes cv-turn { to { rotate: 1turn; } }
 
 @media print {
-  :root:root { --cv-line: #fff; --cv-on-line: #000; --cv-ground: #fff; --cv-ink: #000; --cv-link: #000; --cv-tint: #fff; --cv-start: 0rem; --cv-text: 0rem; --cv-gap: 0rem; }
+  :root:root:root { --cv-line: #fff; --cv-on-line: #000; --cv-ground: #fff; --cv-ink: #000; --cv-link: #000; --cv-tint: #fff; --cv-start: 0rem; --cv-text: 0rem; --cv-gap: 0rem; }
   .cv-nav, .cv-header__actions, .cv-filters, .cv-player-slot, .cv-comment-form, .cv-comment__reply, .cv-pages, .cv-theme, .cv-player-bar, .cv-main::before, .cv-main ::before { display: none; }
 }
 
@@ -1518,7 +1523,11 @@ pre { margin: 0; padding: 1.125rem 1rem; overflow-x: auto; background: var(--cv-
 .cv-player__shortcuts dl div { display: flex; gap: .75rem; }
 .cv-player__shortcuts dd { margin: 0; }
 .cv-player__shortcuts kbd { border-color: var(--cv-on-display-2); background: none; }
-.cv-play__error { display: block; color: var(--cv-error); font-weight: 700; line-height: 1.3; }
+.cv-player-bar__chapter.cv-player-bar__error { overflow: visible; line-height: 1.15; white-space: normal; }
+@media (max-width: 47.99rem) {
+  .cv-player-bar__error { grid-row: 2 / 4; font-size: 1rem; }
+  .cv-player-bar__error + .cv-player-bar__title, .cv-player-bar:has(.cv-player-bar__error) :is(.cv-player__time, .cv-player__skip) { display: none; }
+}
 @media (hover: none) { .cv-player__tool--help { display: none; } }
 
 .cv-transcript__count { margin: .5rem 0 0; color: var(--cv-ink-2); font-size: 1.0625rem; }
@@ -1530,19 +1539,9 @@ pre { margin: 0; padding: 1.125rem 1rem; overflow-x: auto; background: var(--cv-
 .cv-photo-figure figcaption { font-size: 1rem; }
 .cv-feed-format__links .cv-feed-copy__button { min-height: 2.75rem; font-weight: 700; text-decoration: underline; text-underline-offset: .18em; }
 .cv-feed-format__links .cv-feed-copy__button:hover { text-decoration-thickness: .16em; }
-.cv-comments__held:not(:empty) { margin: 1.5rem 0; padding: .75rem 1rem; background: var(--cv-here); color: var(--cv-on-here); font-weight: 700; }
+.cv-comments__held:not(:empty) { margin: 1.5rem 0; padding: .75rem 1rem; background: var(--cv-tint); font-weight: 700; }
 .cv-comments__held:empty { margin: 0; }
 .episode-contributors__avatar--placeholder { display: grid; place-items: center; background: var(--cv-line); color: var(--cv-on-line); }
-
-/* The name of the site takes the column of the dates, a long one takes more. */
-@media (min-width: 48rem) {
-  .cv-header:has(.cv-brand) { padding-left: var(--cv-gutter); }
-  .cv-header .cv-brand { position: static; order: 0; flex: none; max-width: 50%; min-width: calc(var(--cv-text) - var(--cv-gutter) - .75rem); }
-}
-.cv-active { margin-top: 1rem; margin-bottom: .5rem; }
-
-/* The opening picture keeps its shape: no heads cut off. */
-.cv-post__body > .block-overview > .block-image:first-child .cast-image { width: min(100%, min(44rem, 85vh) * var(--cv-ratio, 1.5)); height: auto; max-height: none; }
 
 /* Date and way back stand in their column, however short the title is. */
 @media (min-width: 48rem) {
@@ -1555,19 +1554,17 @@ pre { margin: 0; padding: 1.125rem 1rem; overflow-x: auto; background: var(--cv-
   .cv-back { gap: .25rem; }
 }
 /* Further audio of a post stands in the text with its own small button. */
-.cv-entry__audio { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; margin-top: .75rem; }
+.cv-entry__audio { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; min-height: 2.25rem; margin-top: .75rem; line-height: 2.25rem; }
+.cv-entry__audio .cv-play-slot:not([data-v-app]) { padding-left: 2.75rem; }
 .cv-entry__audio .cv-play { display: inline-flex; align-items: center; gap: .5rem; }
 .cv-entry__audio .cv-play__sign { position: static; width: 2.25rem; height: 2.25rem; border-width: .1875rem; }
 .cv-entry__audio .cv-play__sign .cv-icon { width: 1.125rem; height: 1.125rem; }
-.cv-transcript__toolbar { padding-bottom: .5rem; }
-
-/* Covers come as squares; most show people, so the crop keeps to the upper part. */
-.cv-entry__cover { aspect-ratio: 4 / 3; object-position: 50% 20%; }
-
 /* On phones the numbers of the pages stand in rows. */
 @media (max-width: 47.99rem) {
   .cv-pages__list { flex-wrap: wrap; row-gap: .5rem; }
   .cv-pages__list li { padding-right: .625rem; }
+  .cv-pages__list li:not(:first-child, :last-child, .cv-pages__gap, :has([aria-current]), :has(+ li > [aria-current]), li:has([aria-current]) + li) { display: none; }
+  .cv-pages__gap + li:has(+ li + li > [aria-current]) + li::before { content: none; }
 }
 
 .cv-prose .highlight:not(:last-child) { margin-bottom: 1.5rem; }

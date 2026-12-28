@@ -9,7 +9,7 @@
     <div class="cv-player__display">
       <span class="cv-player__time">{{ format(shownTime) }}</span>
       <span class="cv-player__total">{{ duration > 0 ? '−' + format(duration - shownTime) : '' }}</span>
-      <p class="cv-player__chapter">{{ currentChapter?.title }}</p>
+      <p class="cv-player__chapter">{{ currentChapter?.title ?? title }}</p>
       <div class="cv-player__seek cv-seek" :style="{ '--cv-progress': progress + '%' }">
         <input
           type="range"

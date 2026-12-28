@@ -333,7 +333,8 @@ their own when the episode starts to play.
   work through the Media Session API.
 
 The episode asked for last is the one that plays, even when an earlier request
-finishes later. A failed request or an audio error shows a message with Retry.
+finishes later. A failed request or an audio error shows a message; the
+play button tries again.
 Only `http(s)` audio, cover and link URLs are used, and titles, chapters and
 transcripts are rendered as text, never as HTML.
 

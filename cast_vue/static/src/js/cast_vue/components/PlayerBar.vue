@@ -7,7 +7,7 @@
         <cv-icon v-else :name="player.playing ? 'pause' : 'play'" />
       </button>
       <div class="cv-player-bar__info">
-        <span v-if="player.status === 'error'" class="cv-player-bar__chapter" role="alert">{{ player.error }}</span>
+        <span v-if="player.status === 'error'" class="cv-player-bar__chapter cv-player-bar__error" role="alert">{{ player.error }}</span>
         <span v-else-if="chapter" class="cv-player-bar__chapter">{{ chapter }}</span>
         <component
           :is="player.ref?.url ? 'a' : 'span'"

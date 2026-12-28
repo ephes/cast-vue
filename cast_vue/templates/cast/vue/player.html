@@ -8,7 +8,7 @@
     <div class="cv-player__display">
       <span class="cv-player__time">0:00</span>
       <span class="cv-player__total">{% if player.duration %}−{{ player.duration }}{% endif %}</span>
-      <p class="cv-player__chapter">{% if player.chapters.0.start == 0 %}{{ player.chapters.0.title }}{% endif %}</p>
+      <p class="cv-player__chapter">{% if player.chapters.0.start == 0 %}{{ player.chapters.0.title }}{% else %}{{ player.title }}{% endif %}</p>
       <div class="cv-player__seek cv-seek">
         {% for stop in player.stops %}<span class="cv-seek__stop" style="--cv-at: {{ stop }}%"></span>{% endfor %}
       </div>
