@@ -19,7 +19,7 @@ from django.utils.timezone import is_aware, localtime
 from django.utils.translation import pgettext
 from wagtail.images.models import SourceImageIOError
 
-from cast_vue.page_html import load_images, nest_headings, scrollable_code
+from cast_vue.page_html import load_images, name_image_links, nest_headings, scrollable_code
 from cast_vue.templatetags.cast_vue_filters import cover_url
 
 try:
@@ -46,8 +46,12 @@ def cast_vue_headings(html, level):
 
 @register.filter(is_safe=True)
 def cast_vue_images(html, lead=False):
-    """Load images late, except one at the start when ``lead`` says nothing stands above the text."""
-    return mark_safe(load_images(str(html), first_is_prominent=bool(lead)))
+    """Load images late, except one at the start when ``lead`` says nothing stands above the text.
+
+    Links around images without an alternative text get a name.
+    """
+    html = name_image_links(str(html), pgettext("cast-vue", "Open the image"))
+    return mark_safe(load_images(html, first_is_prominent=bool(lead)))
 
 
 @register.simple_tag

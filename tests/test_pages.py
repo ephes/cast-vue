@@ -21,7 +21,7 @@ from wagtail.images.models import SourceImageIOError
 from wagtail.models import Page, Site
 
 from cast_vue.csp import COLOR_SCHEME_SCRIPT_HASH
-from cast_vue.page_html import load_images, nest_headings, scrollable_code
+from cast_vue.page_html import load_images, name_image_links, nest_headings, scrollable_code
 from cast_vue.templatetags.cast_vue_page import (
     cast_vue_cover,
     cast_vue_cover_url,
@@ -110,6 +110,18 @@ def podcast(root):
 @pytest.fixture
 def blog(root):
     return root.add_child(instance=Blog(title="Synthetic blog", slug="blog"))
+
+
+def test_a_link_with_only_an_unnamed_image_gets_a_name():
+    unnamed = '<a href="/a.jpg"><picture><img src="a" alt=""></picture></a>'
+    assert name_image_links(unnamed, "Open") == unnamed.replace("<a ", '<a aria-label="Open" ')
+    for named in (
+        '<a href="/a.jpg"><img src="a" alt="A cat"></a>',
+        '<a href="/a.jpg"><img src="a" alt=""> Text</a>',
+        '<a href="/a.jpg" title="A cat"><img src="a" alt=""></a>',
+        '<a href="/a.jpg">Text</a>',
+    ):
+        assert name_image_links(named, "Open") == named
 
 
 def test_code_is_reachable_by_keyboard():

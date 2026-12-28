@@ -446,6 +446,11 @@ msgstr "E-Mail"
 
 #: templatetags/cast_vue_page.py
 msgctxt "cast-vue"
+msgid "Open the image"
+msgstr "Bild öffnen"
+
+#: templatetags/cast_vue_page.py
+msgctxt "cast-vue"
 msgid "and"
 msgstr "und"
 

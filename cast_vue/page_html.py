@@ -5,6 +5,7 @@ know neither the heading above it nor its place on the page.
 """
 
 import re
+from html import escape
 
 _HEADING = re.compile(r"<(/?)h([1-6])(?=[\s>])", re.IGNORECASE)
 _IMAGE = re.compile(r"<img(?=\s)([^>]*)>", re.IGNORECASE)
@@ -16,6 +17,9 @@ _SIDES = re.compile(r'\s(width|height)="(\d+)"')
 _CODE = re.compile(r"<pre(?=[\s>])(?![^>]*\stabindex)", re.IGNORECASE)
 # django-cast takes 555 pixels for the width of a picture on phones.
 _PHONE_WIDTH = re.compile(r'(?<=\ssizes=")\(max-width: 600px\) \d+px')
+_LINK = re.compile(r"<a(?=\s)((?:[^>\"']|\"[^\"]*\"|'[^']*')*)>(.*?)</a>", re.IGNORECASE | re.DOTALL)
+_NAME = re.compile(r"\s(?:aria-label|aria-labelledby|title)\s*=", re.IGNORECASE)
+_ALTERNATIVE_TEXT = re.compile(r"\salt\s*=\s*(?:\"\s*[^\"\s]|'\s*[^'\s]|[^\"'\s>])", re.IGNORECASE)
 _LOADING = re.compile(r"\s(?:loading|fetchpriority)\s*=", re.IGNORECASE)
 
 
@@ -80,6 +84,20 @@ def load_images(html: str, *, first_is_prominent: bool) -> str:
         return match.group(0) if _LOADING.search(attributes) else f'<{tag} loading="lazy"{attributes}>'
 
     return _FRAME.sub(frame, _IMAGE.sub(image, html))
+
+
+def name_image_links(html: str, name: str) -> str:
+    """Give a link a name that holds only an image without an alternative text."""
+
+    def link(match: re.Match[str]) -> str:
+        attributes, inner = match.groups()
+        if not _IMAGE.search(inner) or _NAME.search(attributes) or _NAME.search(inner):
+            return match.group(0)
+        if _ALTERNATIVE_TEXT.search(inner) or _TAG.sub("", inner).strip():
+            return match.group(0)
+        return f'<a aria-label="{escape(name)}"{attributes}>{inner}</a>'
+
+    return _LINK.sub(link, html)
 
 
 def scrollable_code(html: str) -> str:
