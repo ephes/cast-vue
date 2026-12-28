@@ -268,3 +268,23 @@ def test_the_theme_can_be_changed_without_javascript(client, blog):
     response = client.post(reverse("cast:select-theme"), {"template_base_dir": "plain", "next": blog.url})
     assert response.status_code == 302
     assert 'id="cv-app"' not in client.get(blog.url).content.decode()
+
+
+@pytest.mark.parametrize("saved", [True, False])
+def test_the_editor_preview_shows_unsaved_content(podcast, owner, make_audio, saved):
+    audio = make_audio("Synthetic audio")
+    podcast.template_base_dir = "vue"
+    podcast.save()
+    episode = Episode(title="Before", slug="draft", owner=owner, podcast_audio=audio, body=body(("audio", audio.pk)))
+    if saved:
+        podcast.add_child(instance=episode)
+    else:  # as in Wagtail's preview of a page that is being created
+        episode.set_url_path(podcast)
+        episode.depth = podcast.depth + 1
+        episode.path = Page._get_children_path_interval(podcast.path)[1]
+    episode.title = "Not saved yet"
+    response = episode.make_preview_request()
+    assert response.status_code == 200
+    content = response.content.decode()
+    assert 'id="cv-app"' in content
+    assert "Not saved yet</h1>" in content
