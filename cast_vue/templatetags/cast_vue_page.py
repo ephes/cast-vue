@@ -21,8 +21,10 @@ from cast_vue.page_html import load_images, nest_headings
 
 register = template.Library()
 
-TOP_FACETS = 8
+PREVIEW_PARAMETERS = ("theme", "template_base_dir")
 MAX_COMMENT_DEPTH = 32
+# From this many tags or categories on, a field narrows the list.
+SEARCHABLE_FACETS = 12
 
 
 @register.filter(is_safe=True)
@@ -41,6 +43,14 @@ def cast_vue_images(html, lead=False):
 def cast_vue_props(value) -> str:
     """The data of an island as JSON; autoescaping makes it safe inside the attribute."""
     return json.dumps(value, cls=DjangoJSONEncoder, ensure_ascii=False, separators=(",", ":"))
+
+
+@register.simple_tag(takes_context=True)
+def cast_vue_link(context, url) -> str:
+    """A page of the blog, also in a ``?theme=vue`` preview, which every link has to carry on."""
+    request = context.get("request")
+    preview = {name: request.GET[name] for name in PREVIEW_PARAMETERS if name in request.GET} if request else {}
+    return f"{url}?{urlencode(preview)}" if url and preview else url or ""
 
 
 # Player
@@ -99,7 +109,7 @@ def download_source(sources: list[dict[str, str]]) -> dict[str, str] | None:
 
 
 def page_link(context, page) -> str:
-    return getattr(page, "page_url", None) or context.get("page_url") or ""
+    return cast_vue_link(context, getattr(page, "page_url", None) or context.get("page_url"))
 
 
 @register.simple_tag(takes_context=True)
@@ -312,10 +322,7 @@ def facet_entries(filterset, name: str, links: ListLinks) -> dict[str, Any] | No
     if not entries:
         return None
     entries.sort(key=lambda entry: (entry["name"].casefold(), entry["slug"]))
-    by_count = sorted(entries, key=lambda entry: -entry["count"])
-    top = by_count[:TOP_FACETS]
-    top += [entry for entry in by_count[TOP_FACETS:] if entry["selected"]]
-    return {"all": entries, "top": top, "has_more": len(entries) > len(top)}
+    return {"all": entries, "searchable": len(entries) > SEARCHABLE_FACETS}
 
 
 def year_range(year: int) -> dict[str, str]:

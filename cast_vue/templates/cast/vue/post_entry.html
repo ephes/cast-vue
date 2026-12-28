@@ -8,7 +8,7 @@
       <time datetime="{{ page.visible_date|date:'c' }}">{{ page.visible_date|date }}</time>
       {% if page.owner %}<span class="cv-entry__author">{{ page.owner.username|title }}</span>{% endif %}
     </p>
-    <h3 class="cv-entry__title"><a href="{{ page.page_url }}">{{ page.title }}</a></h3>
+    <h3 class="cv-entry__title"><a href="{% cast_vue_link page.page_url %}">{{ page.title }}</a></h3>
   </header>
   {% if cv_cover and not cv_leads_with_cover %}
     <img class="cv-entry__cover" src="{{ cv_cover }}" alt="" width="512" height="512"{% if first %} fetchpriority="high"{% else %} loading="lazy" decoding="async"{% endif %}>
@@ -20,6 +20,6 @@
     {% for button in cv_buttons %}
       <span class="cv-play-slot" data-cv-island="play" data-cv-props="{{ button.props|cast_vue_props }}"></span>
     {% endfor %}
-    <a class="cv-entry__more" href="{{ page.page_url }}">{% if cv_buttons %}{% translate "Show notes" context "cast-vue" %}{% else %}{% translate "Read more" context "cast-vue" %}{% endif %}<span class="cv-sr-only">: {{ page.title }}</span></a>
+    <a class="cv-entry__more" href="{% cast_vue_link page.page_url %}">{% if cv_buttons %}{% translate "Show notes" context "cast-vue" %}{% else %}{% translate "Read more" context "cast-vue" %}{% endif %}<span class="cv-sr-only">: {{ page.title }}</span></a>
   </p>
 </article>

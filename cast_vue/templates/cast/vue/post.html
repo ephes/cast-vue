@@ -15,7 +15,7 @@
   <article class="cv-post{% if page.podcast_audio %} cv-post--episode{% endif %}">
     <header class="cv-post__header">
       <p class="cv-post__meta">
-        <a class="cv-back" href="{{ blog.url }}">{% include "./subscribe_icon.html" with icon="arrowLeft" only %} {{ blog.title }}</a>
+        <a class="cv-back" href="{% cast_vue_link blog.url %}">{% include "./subscribe_icon.html" with icon="arrowLeft" only %} {{ blog.title }}</a>
         <time datetime="{{ page.visible_date|date:'c' }}">{{ page.visible_date|date }}</time>
         {% if page.owner %}<span class="cv-post__author">{{ page.owner.username|title }}</span>{% endif %}
       </p>

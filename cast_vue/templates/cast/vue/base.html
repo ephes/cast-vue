@@ -1,5 +1,5 @@
 {% load i18n wagtailcore_tags %}
-{% load django_vite cast_vue_filters %}
+{% load django_vite cast_vue_filters cast_vue_page %}
 {% wagtail_site as cv_site %}
 {% cast_vue_subscribe as cv_subscribe %}
 {# Without Django's i18n context processor the page would claim to be English. #}
@@ -32,7 +32,7 @@
       <div class="cv-app" id="cv-app">
         <a class="cv-skip" href="#cv-main">{% translate "Skip to content" %}</a>
         <header class="cv-header">
-          <a class="cv-brand" href="{{ blog.url|default:'/' }}">
+          <a class="cv-brand" href="{% firstof blog.url '/' as cv_home %}{% cast_vue_link cv_home %}">
             <span class="cv-brand__mark" aria-hidden="true"></span>
             <span class="cv-brand__name">{% firstof blog.title cv_site.site_name _("Home") %}</span>
           </a>

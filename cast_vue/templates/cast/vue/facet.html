@@ -2,7 +2,7 @@
 <details class="cv-facet" name="cv-facet" data-cv-finder>
   <summary class="cv-facet__summary">{% if kind == "tags" %}{% translate "Tags" context "cast-vue" %}{% else %}{% translate "Categories" context "cast-vue" %}{% endif %} <span class="cv-count">{{ facet.all|length }}</span></summary>
   <div class="cv-facet__panel">
-    {% if facet.has_more %}
+    {% if facet.searchable %}
       <label class="cv-facet__find" data-cv-finder-field hidden>
         <span class="cv-sr-only">{% if kind == "tags" %}{% translate "Find a tag" context "cast-vue" %}{% else %}{% translate "Find a category" context "cast-vue" %}{% endif %}</span>
         <input class="cv-input" type="search" placeholder="{% if kind == 'tags' %}{% translate 'Find a tag' context 'cast-vue' %}{% else %}{% translate 'Find a category' context 'cast-vue' %}{% endif %}" autocomplete="off">

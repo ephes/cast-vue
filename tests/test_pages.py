@@ -136,7 +136,7 @@ def test_episode_page_brings_player_chapters_and_show_notes(client, podcast, own
 
     main, bonus = islands(content, "player")  # the episode's own audio block is not a second player
     assert main["apiUrl"] == audio.get_podlove_url(episode.pk)
-    assert main["url"] == episode.url
+    assert main["url"] == f"{episode.url}?theme=vue"
     assert main["episode"]["duration"] == 754
     assert main["episode"]["chapters"][1] == {"start": 400.0, "title": "Second <b>part</b>"}
     assert main["episode"]["transcript"] is False
@@ -169,13 +169,14 @@ def test_list_renders_posts_with_play_buttons_and_no_full_player(client, podcast
     assert buttons["Synthetic episode"] == {
         "apiUrl": audio.get_podlove_url(episode.pk),
         "title": "Synthetic episode",
-        "url": episode.url,
+        "url": f"{episode.url}?theme=vue",
         "duration": 754,
     }
     assert set(buttons) == {"Synthetic episode", "Synthetic post"}
     assert islands(content, "player") == []
     assert "Topics" in content and "About it" in content
     assert "Only on the page" not in content
+    assert f'<h3 class="cv-entry__title"><a href="{episode.url}?theme=vue">' in content  # a preview stays one
     assert_no_heading_gap(content)
     assert f'<link rel="canonical" href="{podcast.full_url}">' in content
 
