@@ -7,6 +7,7 @@
 - Sofia Sans (SIL Open Font License 1.1) is the one typeface, served from the site's static files: 24 kB for a usual page, preloaded. `--cv-font` replaces `--cv-font-serif` and `--cv-font-sans`. A static host on another origin needs CORS headers for fonts, see "Fonts" in the README.
 - The custom properties changed: `--cv-line` and `--cv-link` replace `--cv-accent`, and there are no radii any more. Sites that restyled the theme need the new names (README, "Design").
 - The transcript opens beside the chapters when an episode starts to play on a wide screen, and always at the words being spoken.
+- Search hits in the transcript are green, so that yellow only marks the words being spoken.
 - The player bar appears as soon as the display of the player is out of view, also beside the chapters.
 - A list entry with more than one audio names the further ones and gives each its own button; the stop on the line plays the episode itself.
 - Lists of a podcast speak of episodes instead of posts, and an episode names its hosts and guests below the title.
