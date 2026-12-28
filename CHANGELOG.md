@@ -11,7 +11,7 @@
 - Lists of a podcast speak of episodes instead of posts, and an episode names its hosts and guests below the title.
 - `base.html` has a `page_header` block for the sign of a page. Pages that start their `content` with an `<h1>` need no change.
 - `cast_vue.csp.COLOR_SCHEME_SCRIPT_HASH` names the Content-Security-Policy hash of the theme's one inline script. It also fits pages from a cache, which a nonce does not.
-- Headings of a post body follow the heading of the page or list entry without skipping a level, images and frames load when they come into view, and the first image of a post page loads at once.
+- Headings of a post body follow the heading of the page or list entry without skipping a level, images, frames and videos with their posters load when they come into view, and the first image of a post page loads at once. The script gives way to images and text, and phones get the size of a photo that fits the theme's text column.
 - Further pages of a list have their own canonical address; filters are left out of it.
 - German pages are German throughout: the theme ships a German catalog for its templates and for the Vue app, which receives its translations as JSON from `{% cast_vue_texts %}` in `base.html`. The texts of English pages stay as they were. Sites with their own copy of `base.html` need to add the tag and, without Django's i18n context processor, `{% get_current_language as LANGUAGE_CODE %}`; tests that assert English theme texts on German pages need the German wording. `just messages` updates the catalog, `just check-messages` checks it (README, "Languages").
 - `<html lang>` names the active language also on sites without Django's i18n context processor. Before, it always said `en` there.

@@ -275,7 +275,7 @@ elements inside the page has to run again after an exchange.
 
 The body of a post comes from the editor. `page_html.py` puts its headings
 below the heading of the page or list entry without skipping a level, loads
-images and frames when they come into view, and loads the first image of a post
+images, frames and videos when they come into view, and loads the first image of a post
 page at once.
 
 ### Upgrading from 0.0.30 or older

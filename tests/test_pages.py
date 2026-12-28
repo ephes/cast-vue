@@ -42,15 +42,18 @@ def test_headings_follow_the_heading_above_without_a_gap(body, level, expected):
 
 
 def test_only_the_first_image_of_an_opening_body_loads_at_once():
-    body = '<img src="a"><img src="b"><img src="c" loading="eager"><iframe src="d"></iframe>'
+    body = '<img src="a"><img src="b"><img src="c" loading="eager"><iframe src="d"></iframe><video poster="e"></video>'
     assert load_images(body, first_is_prominent=True) == (
         '<img fetchpriority="high" src="a"><img loading="lazy" decoding="async" src="b">'
-        '<img src="c" loading="eager"><iframe loading="lazy" src="d"></iframe>'
+        '<img src="c" loading="eager"><iframe loading="lazy" src="d"></iframe><video loading="lazy" poster="e"></video>'
     )
     below = f"<p>{'word ' * 100}</p><img src='a'>"
     assert "fetchpriority" not in load_images(below, first_is_prominent=True)
     assert load_images('<img src="a" width="300" height="200">', first_is_prominent=True) == (
         '<img fetchpriority="high" style="--cv-ratio: 1.5000" src="a" width="300" height="200">'
+    )
+    assert 'sizes="(max-width: 600px) calc(75vw - 2.625rem), 493px"' in load_images(
+        '<source sizes="(max-width: 600px) 555px, 493px">', first_is_prominent=True
     )
     assert load_images('<img src="a">', first_is_prominent=False) == '<img loading="lazy" decoding="async" src="a">'
 

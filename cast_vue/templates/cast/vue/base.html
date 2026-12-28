@@ -24,7 +24,8 @@
     {% cast_vue_texts %}
     <link rel="preload" as="font" type="font/woff2" href="{% vite_asset_url 'fonts/sofia-sans/sofia-sans-latin.woff2' app="cast_vue" %}" crossorigin>
     {% vite_hmr_client app="cast_vue" %}
-    {% vite_asset 'js/cast_vue/main.ts' app="cast_vue" %}
+    {# The page is complete without the script, so text and pictures come first. #}
+    {% vite_asset 'js/cast_vue/main.ts' app="cast_vue" as cv_assets %}{{ cv_assets|cast_vue_script_last }}
     {% block head %}{% endblock head %}
   </head>
   <body>

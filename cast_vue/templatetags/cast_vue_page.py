@@ -43,6 +43,12 @@ def cast_vue_images(html, lead=False):
 
 
 @register.filter(is_safe=True)
+def cast_vue_script_last(tags):
+    """Give way to pictures and text; django-vite would put the attribute on the stylesheet as well."""
+    return mark_safe(str(tags).replace("<script ", '<script fetchpriority="low" '))
+
+
+@register.filter(is_safe=True)
 def cast_vue_code(html):
     """Let the keyboard scroll the code blocks of a rendered body."""
     return mark_safe(scrollable_code(str(html)))

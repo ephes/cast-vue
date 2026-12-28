@@ -8,12 +8,14 @@ import re
 
 _HEADING = re.compile(r"<(/?)h([1-6])(?=[\s>])", re.IGNORECASE)
 _IMAGE = re.compile(r"<img(?=\s)([^>]*)>", re.IGNORECASE)
-_FRAME = re.compile(r"<iframe(?=\s)([^>]*)>", re.IGNORECASE)
+_FRAME = re.compile(r"<(iframe|video)(?=\s)([^>]*)>", re.IGNORECASE)
 # An image after more text than this is below the first screen.
 _OPENING_CHARACTERS = 300
 _TAG = re.compile(r"<[^>]*>")
 _SIDES = re.compile(r'\s(width|height)="(\d+)"')
 _CODE = re.compile(r"<pre(?=[\s>])(?![^>]*\stabindex)", re.IGNORECASE)
+# django-cast takes 555 pixels for the width of a picture on phones.
+_PHONE_WIDTH = re.compile(r'(?<=\ssizes=")\(max-width: 600px\) \d+px')
 _LOADING = re.compile(r"\s(?:loading|fetchpriority)\s*=", re.IGNORECASE)
 
 
@@ -53,11 +55,14 @@ def _ratio(attributes: str) -> str:
 
 
 def load_images(html: str, *, first_is_prominent: bool) -> str:
-    """Load images and frames when they come into view.
+    """Load images, frames and videos with their posters when they come into view.
 
     With ``first_is_prominent`` an image at the start of the text is what the
     reader sees first: it is loaded at once and before other files.
     """
+    # The text column of the theme is 100vw - 3.5rem. Three quarters of it are enough for photos: very sharp
+    # screens still take the large file, the others the small one, which weighs less than half.
+    html = _PHONE_WIDTH.sub("(max-width: 600px) calc(75vw - 2.625rem)", html)
     first = _IMAGE.search(html) if first_is_prominent else None
     if first and len(_TAG.sub("", html[: first.start()]).strip()) > _OPENING_CHARACTERS:
         first = None
@@ -71,8 +76,8 @@ def load_images(html: str, *, first_is_prominent: bool) -> str:
         return f'<img loading="lazy" decoding="async"{attributes}>'
 
     def frame(match: re.Match[str]) -> str:
-        attributes = match.group(1)
-        return match.group(0) if _LOADING.search(attributes) else f'<iframe loading="lazy"{attributes}>'
+        tag, attributes = match.groups()
+        return match.group(0) if _LOADING.search(attributes) else f'<{tag} loading="lazy"{attributes}>'
 
     return _FRAME.sub(frame, _IMAGE.sub(image, html))
 
