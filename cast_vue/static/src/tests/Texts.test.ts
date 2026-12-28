@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { mount } from "@vue/test-utils";
-import FilterForm from "@/components/FilterForm.vue";
-import PaginationButtons from "@/components/PaginationButtons.vue";
+import CommentForm from "@/components/CommentForm.vue";
 import { loadTexts, t } from "@/helpers/texts";
 import { spokenTime } from "@/helpers/time";
 
@@ -42,18 +41,9 @@ describe("texts of the app", () => {
   });
 
   test("components show the translations", () => {
-    handOver({ "Prev": "Zurück", "Search posts": "Beiträge durchsuchen", "Tags": "Schlagwörter", "All %(count)s tags": "Alle %(count)s Schlagwörter" });
-    const pagination = mount(PaginationButtons, { props: { currentPage: 1, totalPages: 3 } });
-    expect(pagination.get("button").text()).toBe("Zurück");
-    const filters = mount(FilterForm, {
-      props: {
-        form: { search: "", date_after: "", date_before: "", date_facets: "", category_facets: "", tag_facets: "", order: "", page: 1 },
-        facetCounts: { date_facets: [], category_facets: [], tag_facets: [{ slug: "a", name: "A", count: 1 }] },
-        dateRangeEnabled: false,
-      },
-    });
-    expect(filters.get("#id_search").attributes("placeholder")).toBe("Beiträge durchsuchen");
-    expect(filters.get("legend").text()).toBe("Schlagwörter");
-    expect(filters.get("summary").text()).toBe("Alle 1 Schlagwörter");
+    handOver({ "Leave a comment": "Kommentar schreiben", "Send comment": "Kommentar senden" });
+    const form = mount(CommentForm);
+    expect(form.get("h3").text()).toBe("Kommentar schreiben");
+    expect(form.get("button").text()).toBe("Kommentar senden");
   });
 });

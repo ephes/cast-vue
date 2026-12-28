@@ -1,0 +1,12 @@
+<div class="comment cv-comment">
+  <div class="cv-comment__head">
+    <span class="cv-comment__user">{{ comment.user }}</span>
+    <time class="cv-comment__date" datetime="{{ comment.date|date:'c' }}">{{ comment.dateLabel }}</time>
+  </div>
+  <div class="cv-comment__body">{{ comment.comment }}</div>
+  {% if comment.children %}
+    <ul class="cv-comment__children">
+      {% for comment in comment.children %}<li>{% include "./comment.html" %}</li>{% endfor %}
+    </ul>
+  {% endif %}
+</div>

@@ -1,80 +1,16 @@
 {% load i18n %}
 {% if is_paginated %}
-  <nav aria-label="{% translate 'Page navigation' %}">
-    <ul class="pagination">
-      {% if page_obj.has_previous %}
-        <!-- previous page -->
-        <li class="page-item">
-          <a
-            hx-get="?page={{ page_obj.previous_page_number }}{{ parameters }}"
-            hx-target="#paging-area"
-            hx-swap="innerHTML show:window:top transition:true"
-            hx-sync="#paging-area:replace"
-            hx-replace-url="true"
-            href="?page={{ page_obj.previous_page_number }}{{ parameters }}"
-            class="page-link"
-          >
-            {% translate "Previous" %}
-          </a>
-        </li>
-      {% else %}
-        <!-- we are already on the first page -->
-        <li class="page-item disabled">
-          <span class="page-link">
-            {% translate "Previous" %}
-          </span>
-        </li>
-      {% endif %}
-      <!-- page numbers -->
-      {% for num in page_range %}
-        {% if num == page_obj.paginator.ELLIPSIS %}
-          <!-- ... -->
-          <li class="page-item disabled">
-            <span class="page-link">{{ num }}</span>
-          </li>
-        {% elif num == page_obj.number %}
-          <!-- currently active page -->
-          <li class="page-item active">
-            <span class="page-link">{{ num }}</span>
-          </li>
+  <nav class="cv-pages" aria-label="{% translate 'Page navigation' %}">
+    {% if has_previous %}<a class="cv-pages__step cv-pages__step--prev" rel="prev" href="?page={{ previous_page_number }}{{ parameters }}">{% include "./subscribe_icon.html" with icon="arrowLeft" only %} {% translate "Previous" %}</a>{% endif %}
+    <ol class="cv-pages__list" role="list">
+      {% for number in page_range %}
+        {% if number == ellipsis %}
+          <li class="cv-pages__gap" aria-hidden="true">{{ number }}</li>
         {% else %}
-          <!-- clickable links to other page numbers -->
-          <li class="page-item">
-            <a
-              hx-get="?page={{ num }}{{ parameters }}"
-              hx-target="#paging-area"
-              hx-swap="innerHTML show:window:top transition:true"
-              hx-sync="#paging-area:replace"
-              hx-replace-url="true"
-              href="?page={{ num }}{{ parameters }}"
-              class="page-link"
-            >{{ num }}</a>
-          </li>
+          <li><a class="cv-pages__number" href="?page={{ number }}{{ parameters }}"{% if number == page_number %} aria-current="page"{% endif %}><span class="cv-sr-only">{% translate "Page" context "cast-vue" %} </span>{{ number }}</a></li>
         {% endif %}
       {% endfor %}
-      {% if page_obj.has_next %}
-        <!-- next page -->
-        <li class="page-item">
-          <a
-            hx-get="?page={{ page_obj.next_page_number }}{{ parameters }}"
-            hx-target="#paging-area"
-            hx-swap="innerHTML show:window:top transition:true"
-            hx-sync="#paging-area:replace"
-            hx-replace-url="true"
-            href="?page={{ page_obj.next_page_number }}{{ parameters }}"
-            class="page-link"
-          >
-            {% translate "Next" %}
-          </a>
-        </li>
-      {% else %}
-        <!-- we are already on the last page -->
-        <li class="page-item disabled">
-          <span class="page-link">
-            {% translate "Next" %}
-          </span>
-        </li>
-      {% endif %}
-    </ul>
+    </ol>
+    {% if has_next %}<a class="cv-pages__step cv-pages__step--next" rel="next" href="?page={{ next_page_number }}{{ parameters }}">{% translate "Next" %} {% include "./subscribe_icon.html" with icon="arrowRight" only %}</a>{% endif %}
   </nav>
 {% endif %}

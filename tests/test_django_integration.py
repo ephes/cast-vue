@@ -59,21 +59,3 @@ def test_linked_feeds_include_only_public_entries(client, podcast, episode, rout
     assert response.status_code == 200
     entries = ElementTree.fromstring(response.content).findall(entry_tag)
     assert [entry.findtext("{*}title") for entry in entries] == [public.title]
-
-
-def test_archive_serializes_audio_from_concrete_episode(client, podcast, episode):
-    item = episode("Synthetic episode without an audio block", "m4a")
-    response = client.get(
-        reverse("cast:api:wagtail:pages:listing"),
-        {
-            "type": "cast.Post",
-            "child_of": podcast.pk,
-            "theme": "vue",
-            "fields": "html_overview,podlove_players",
-            "use_post_filter": "true",
-        },
-    )
-    assert response.status_code == 200
-    [post] = response.json()["items"]
-    player_url = item.podcast_audio.get_podlove_url(item.pk)
-    assert f'data-episode-player-url="{player_url}"' in post["html_overview"]

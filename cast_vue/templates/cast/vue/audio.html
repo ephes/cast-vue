@@ -1,0 +1,7 @@
+{% load cast_vue_page %}
+{% if render_for_feed or not render_detail %}
+  {% include "cast/audio/audio.html" %}
+{% else %}
+  {% cast_vue_player value as cv_player %}
+  {% if cv_player %}{% include "./player.html" with player=cv_player only %}{% endif %}
+{% endif %}

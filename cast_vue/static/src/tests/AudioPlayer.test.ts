@@ -12,7 +12,7 @@ let play: ReturnType<typeof vi.fn>;
 const mounted: ReturnType<typeof mount>[] = [];
 
 function render(props: Record<string, unknown> = {}) {
-  const wrapper = mount(AudioPlayer, { props: { apiUrl: API, elementId: "#audio_1", title: "Episode", slug: "episode", ...props } });
+  const wrapper = mount(AudioPlayer, { props: { apiUrl: API, title: "Episode", url: "/show/episode/", ...props } });
   mounted.push(wrapper);
   return wrapper;
 }
@@ -45,15 +45,48 @@ describe("AudioPlayer.vue full player", () => {
     expect(wrapper.find("a[download]").attributes("href")).toBe("https://cdn.invalid/a.mp3");
     expect(play).not.toHaveBeenCalled();
 
-    const chapters = wrapper.findAll(".cv-player__tab").find((tab) => tab.text().includes("Chapters"))!;
-    expect(chapters.attributes("aria-expanded")).toBe("false");
-    await chapters.trigger("click");
-    expect(chapters.attributes("aria-expanded")).toBe("true");
-    expect(wrapper.findAll(".cv-chapters__item").map((item) => item.text())).toEqual(["0:00Intro", "0:40Second"]);
+    expect(wrapper.findAll(".cv-stop__button").map((item) => item.text())).toEqual(["0:00Intro", "0:40Second"]);
 
     expect(wrapper.findComponent(TranscriptPanel).exists()).toBe(false);
-    await wrapper.findAll(".cv-player__tab").find((tab) => tab.text().includes("Transcript"))!.trigger("click");
+    await wrapper.findAll(".cv-player__tool").find((tab) => tab.text().includes("Transcript"))!.trigger("click");
+    await flushPromises();
     expect(wrapper.findComponent(TranscriptPanel).text()).toContain("First line");
+  });
+
+  test("shows the episode from the page without a request and loads only the transcript on demand", async () => {
+    const { transcripts: _, ...page } = podlove();
+    const wrapper = render({ episode: { ...page, duration: 96, transcript: true } });
+    await flushPromises();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(wrapper.find(".cv-player__time--remaining").text()).toBe("-1:36");
+    expect(wrapper.findAll(".cv-stop")).toHaveLength(2);
+    await wrapper.find(".cv-player__play").trigger("click");
+    await flushPromises();
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(fetch).not.toHaveBeenCalled();
+
+    respond = () => new Response("gone", { status: 500 });
+    const button = wrapper.findAll(".cv-player__tool").find((tool) => tool.text().includes("Transcript"))!;
+    await button.trigger("click");
+    await flushPromises();
+    expect(wrapper.find('[role="alert"]').text()).toContain("Could not load the transcript");
+    respond = () => new Response(JSON.stringify(podlove()));
+    await wrapper.find('[role="alert"] button').trigger("click");
+    await flushPromises();
+    expect(wrapper.findComponent(TranscriptPanel).text()).toContain("First line");
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  test("moves the travelled part along the stops", async () => {
+    const wrapper = render();
+    await flushPromises();
+    await wrapper.find(".cv-player__play").trigger("click");
+    await flushPromises();
+    player.currentTime = 68;
+    await flushPromises();
+    const passed = wrapper.findAll<HTMLElement>(".cv-stop").map((stop) => stop.element.style.getPropertyValue("--cv-passed"));
+    expect(passed[0]).toBe("1");
+    expect(Number(passed[1])).toBeCloseTo(0.5, 1);
   });
 
   test("plays through the shared engine and jumps to a chapter", async () => {
@@ -62,19 +95,18 @@ describe("AudioPlayer.vue full player", () => {
     await wrapper.find(".cv-player__play").trigger("click");
     await flushPromises();
     expect(play).toHaveBeenCalledTimes(1);
-    expect(player.ref).toMatchObject({ apiUrl: API, title: "Episode", slug: "episode" });
+    expect(player.ref).toMatchObject({ apiUrl: API, title: "Episode", url: "/show/episode/" });
     expect(wrapper.find(".cv-player__play").attributes("aria-label")).toBe("Pause");
     expect(fetch).toHaveBeenCalledTimes(1); // the engine reuses the player's episode data
 
-    await wrapper.findAll(".cv-player__tab")[0].trigger("click");
-    await wrapper.findAll(".cv-chapters__item")[1].trigger("click");
+    await wrapper.findAll(".cv-stop__button")[1].trigger("click");
     await flushPromises();
     expect(player.currentTime).toBeCloseTo(40.03);
-    expect(wrapper.find(".cv-chapters__item.is-active").text()).toContain("Second");
+    expect(wrapper.find(".cv-stop.is-active").text()).toContain("Second");
 
-    await wrapper.find(".cv-player--full").trigger("keydown", { key: "k" });
+    await wrapper.find(".cv-player").trigger("keydown", { key: "k" });
     expect(player.playing).toBe(false);
-    await wrapper.find(".cv-player--full").trigger("keydown", { key: "m" });
+    await wrapper.find(".cv-player").trigger("keydown", { key: "m" });
     expect(player.muted).toBe(true);
   });
 
@@ -88,34 +120,5 @@ describe("AudioPlayer.vue full player", () => {
     await flushPromises();
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
     expect(wrapper.find(".cv-player__time--remaining").text()).toBe("-1:36");
-  });
-
-  test("a new episode URL replaces the previous episode's data", async () => {
-    const wrapper = render();
-    await flushPromises();
-    respond = () => new Response(JSON.stringify({ ...podlove(), duration: "0:10:00", chapters: [] }));
-    await wrapper.setProps({ apiUrl: "/cast/api/audios/podlove/2/post/5/" });
-    await flushPromises();
-    expect(wrapper.find(".cv-player__time--remaining").text()).toBe("-10:00");
-    expect(wrapper.find(".cv-player__chapter").exists()).toBe(false);
-  });
-});
-
-describe("AudioPlayer.vue compact player", () => {
-  test("loads nothing until asked, then plays and shows the state", async () => {
-    const wrapper = render({ variant: "compact" });
-    await flushPromises();
-    expect(fetch).not.toHaveBeenCalled();
-    const button = wrapper.find("button");
-    expect(button.attributes("aria-label")).toBe("Play Episode");
-    expect(button.text()).toBe("Play episode");
-    await button.trigger("click");
-    await flushPromises();
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(play).toHaveBeenCalledTimes(1);
-    expect(button.attributes("aria-label")).toBe("Pause Episode");
-    expect(button.text()).toContain("Playing, 0:00 / 1:36");
-    await button.trigger("click");
-    expect(button.text()).toContain("Paused");
   });
 });

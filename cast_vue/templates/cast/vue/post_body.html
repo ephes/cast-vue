@@ -1,28 +1,34 @@
-{% load cast_vue_filters wagtailcore_tags %}
-
-<article>
-  <script id="vue-article-data"
-          data-article-date="{{ page.visible_date|date }}" {# Formatted visible_date as date #}
-          data-article-date-time="{{ page.visible_date|date:"c" }}" {# Formatted visible_date as datetime #}
-          data-article-author="{{ page.owner.username | title }}" {# Formatted owner username as title #}
-          {% cast_vue_leads_with_cover as leads_with_cover %}{% if leads_with_cover %}data-leads-with-cover{% endif %} {# The body starts with the cover image #}
-          {% if not render_detail %}
-            {% cast_vue_episode_player_url page as episode_player_url %}
-            {% if episode_player_url %}data-episode-player-url="{{ episode_player_url }}"{% endif %}
-          {% endif %}
-  >
-  </script>
-  {% block episode_contributors %}
-    {% if render_detail and not render_for_feed and episode_contributors %}
-      {% include "cast/contributors.html" %}
-    {% endif %}
-  {% endblock episode_contributors %}
+{% load cast_vue_page wagtailcore_tags %}
+{% comment %}
+  The body of a post, without title and date: the page and the list put it below
+  their own heading. Feeds and the pages API render it as well.
+{% endcomment %}
+{% if render_detail %}{% cast_vue_episode_audio_id page as cv_episode_audio %}{% endif %}
+{% block episode_contributors %}
+  {% if render_detail and not render_for_feed and episode_contributors %}
+    {% include "cast/contributors.html" %}
+  {% endif %}
+{% endblock episode_contributors %}
+{% with cv_level=heading_level|default:2 cv_lead=lead_image|default:"" %}
+{% filter cast_vue_headings:cv_level|cast_vue_images:cv_lead %}
   {% for block in page.body %}
     {% if block.block_type != "detail" or render_detail %}
       <section class="block-{{ block.block_type }}">
-        {% include_block block %}
+        {% if render_for_feed %}
+          {% include_block block %}
+        {% else %}
+          {% for block in block.value %}
+            {# The player of an episode stands above its show notes, the play button of a listed post below the text. #}
+            {% if block.block_type != "audio" %}
+              <div class="block-{{ block.block_type }}">{% include_block block %}</div>
+            {% elif render_detail and not block.value|cast_vue_is_audio:cv_episode_audio %}
+              <div class="block-audio">{% include_block block %}</div>
+            {% endif %}
+          {% endfor %}
+        {% endif %}
       </section>
       {% block detail_link %}{% endblock %}
     {% endif %}
   {% endfor %}
-</article>
+{% endfilter %}
+{% endwith %}

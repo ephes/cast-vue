@@ -60,7 +60,7 @@ def test_a_german_page_hands_its_texts_to_the_app():
     with translation.override("de"):
         html = render_texts()
     texts = json.loads(re.fullmatch(r'<script id="cast-vue-texts" type="application/json">(.*)</script>', html)[1])
-    assert texts["Read more"] == "Weiterlesen"
+    assert texts["Reply"] == "Antworten"
     assert "System" not in texts  # the same in both languages
 
 

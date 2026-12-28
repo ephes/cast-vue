@@ -1,4 +1,5 @@
 {% extends "./post.html" %}
+{% load i18n cast_vue_page %}
 
 {% block social_meta %}
   {# podcast_audio_url is the stream django-cast's player starts with. Releases without podcast_audio_mime_type only name M4A files. #}
@@ -16,3 +17,16 @@
   {% endif %}
   {% if episode.podcast_audio and podcast_audio_url %}<meta property="og:audio" content="{{ podcast_audio_url }}">{% endif %}
 {% endblock social_meta %}
+
+{% block player %}
+  {% cast_vue_player page.podcast_audio as cv_player %}
+  {% if cv_player %}{% include "./player.html" with player=cv_player only %}{% endif %}
+  {% if cv_subscribe.feedPageUrl %}
+    <nav class="cv-listen" aria-label="{% translate 'Subscribe to the podcast' %}">
+      {% for link in cv_subscribe.platformLinks %}
+        <a href="{{ link.url }}">{% include "./subscribe_icon.html" with icon=link.icon only %} {{ link.label }}</a>
+      {% endfor %}
+      <a href="{{ cv_subscribe.feedPageUrl }}">{% include "./subscribe_icon.html" with icon="rss" only %} {% translate "All ways to subscribe" %}</a>
+    </nav>
+  {% endif %}
+{% endblock player %}

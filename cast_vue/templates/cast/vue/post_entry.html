@@ -1,0 +1,25 @@
+{% load i18n cast_vue_filters cast_vue_page %}
+{% cast_vue_cover_url page as cv_cover %}
+{% cast_vue_leads_with_cover as cv_leads_with_cover %}
+{% cast_vue_play_buttons page as cv_buttons %}
+<article class="cv-entry{% if cv_buttons %} cv-entry--audio{% endif %}">
+  <header class="cv-entry__header">
+    <p class="cv-entry__meta">
+      <time datetime="{{ page.visible_date|date:'c' }}">{{ page.visible_date|date }}</time>
+      {% if page.owner %}<span class="cv-entry__author">{{ page.owner.username|title }}</span>{% endif %}
+    </p>
+    <h3 class="cv-entry__title"><a href="{{ page.page_url }}">{{ page.title }}</a></h3>
+  </header>
+  {% if cv_cover and not cv_leads_with_cover %}
+    <img class="cv-entry__cover" src="{{ cv_cover }}" alt="" width="512" height="512"{% if first %} fetchpriority="high"{% else %} loading="lazy" decoding="async"{% endif %}>
+  {% endif %}
+  <div class="cv-entry__body cv-prose">
+    {% include "./post_body.html" with heading_level=4 lead_image=first %}
+  </div>
+  <p class="cv-entry__actions">
+    {% for button in cv_buttons %}
+      <span class="cv-play-slot" data-cv-island="play" data-cv-props="{{ button.props|cast_vue_props }}"></span>
+    {% endfor %}
+    <a class="cv-entry__more" href="{{ page.page_url }}">{% if cv_buttons %}{% translate "Show notes" context "cast-vue" %}{% else %}{% translate "Read more" context "cast-vue" %}{% endif %}<span class="cv-sr-only">: {{ page.title }}</span></a>
+  </p>
+</article>

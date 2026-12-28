@@ -58,30 +58,6 @@ msgstr ""
 "Wir erfassen solche Fehler automatisch. Wenn das Problem bleibt, melde dich "
 "gern bei uns. Lade die Seite bis dahin einfach neu."
 
-#: templates/cast/vue/_filter_form.html
-msgid "Search"
-msgstr "Suche"
-
-#: templates/cast/vue/_filter_form.html
-msgid "Date"
-msgstr "Datum"
-
-#: templates/cast/vue/_filter_form.html
-msgid "Date Facets"
-msgstr "Zeiträume"
-
-#: templates/cast/vue/_filter_form.html
-msgid "Ordering"
-msgstr "Sortierung"
-
-#: templates/cast/vue/_filter_form.html
-msgid "Date (descending)"
-msgstr "Datum (absteigend)"
-
-#: templates/cast/vue/_filter_form.html
-msgid "Filter"
-msgstr "Filter"
-
 #: templates/cast/vue/base.html
 msgid "Home"
 msgstr "Startseite"
@@ -103,9 +79,69 @@ msgstr "Feeds"
 msgid "Site links"
 msgstr "Links dieser Website"
 
-#: templates/cast/vue/base.html templates/cast/vue/select_theme.html
-msgid "Select theme"
-msgstr "Theme auswählen"
+#: templates/cast/vue/blog_list_of_posts.html
+#, python-format
+msgctxt "cast-vue"
+msgid "page %(number)s of %(total)s"
+msgstr "Seite %(number)s von %(total)s"
+
+#: templates/cast/vue/blog_list_of_posts.html
+msgctxt "cast-vue"
+msgid "No posts found."
+msgstr "Keine Beiträge gefunden."
+
+#: templates/cast/vue/blog_list_of_posts.html templates/cast/vue/filters.html
+msgctxt "cast-vue"
+msgid "Clear all"
+msgstr "Alle Filter zurücksetzen"
+
+#: templates/cast/vue/comments.html
+msgctxt "cast-vue"
+msgid "Comments"
+msgstr "Kommentare"
+
+#: templates/cast/vue/comments.html texts.py
+msgctxt "cast-vue"
+msgid "No comments yet. Start the conversation."
+msgstr "Noch keine Kommentare. Schreib den ersten!"
+
+#: templates/cast/vue/episode.html
+msgid "Subscribe to the podcast"
+msgstr "Podcast abonnieren"
+
+#: templates/cast/vue/episode.html
+msgid "All ways to subscribe"
+msgstr "Alle Wege zum Abo"
+
+#: templates/cast/vue/facet.html
+msgctxt "cast-vue"
+msgid "Tags"
+msgstr "Schlagwörter"
+
+#: templates/cast/vue/facet.html
+msgctxt "cast-vue"
+msgid "Categories"
+msgstr "Kategorien"
+
+#: templates/cast/vue/facet.html
+msgctxt "cast-vue"
+msgid "Find a tag"
+msgstr "Schlagwort finden"
+
+#: templates/cast/vue/facet.html
+msgctxt "cast-vue"
+msgid "Find a category"
+msgstr "Kategorie finden"
+
+#: templates/cast/vue/facet.html
+msgctxt "cast-vue"
+msgid "No matching tags."
+msgstr "Keine passenden Schlagwörter."
+
+#: templates/cast/vue/facet.html
+msgctxt "cast-vue"
+msgid "No matching categories."
+msgstr "Keine passenden Kategorien."
 
 #: templates/cast/vue/feed_copy.html
 #, python-format
@@ -181,6 +217,56 @@ msgstr "Blog-Feeds"
 msgid "Follow the written posts in a feed reader."
 msgstr "Verfolge die geschriebenen Beiträge in einem Feedreader."
 
+#: templates/cast/vue/filters.html
+msgctxt "cast-vue"
+msgid "Search posts"
+msgstr "Beiträge durchsuchen"
+
+#: templates/cast/vue/filters.html
+msgctxt "cast-vue"
+msgid "Active filters"
+msgstr "Aktive Filter"
+
+#: templates/cast/vue/filters.html
+msgctxt "cast-vue"
+msgid "Remove filter"
+msgstr "Filter entfernen"
+
+#: templates/cast/vue/filters.html
+msgctxt "cast-vue"
+msgid "Archive"
+msgstr "Archiv"
+
+#: templates/cast/vue/filters.html
+msgctxt "cast-vue"
+msgid "From"
+msgstr "Von"
+
+#: templates/cast/vue/filters.html
+msgctxt "cast-vue"
+msgid "Until"
+msgstr "Bis"
+
+#: templates/cast/vue/filters.html
+msgctxt "cast-vue"
+msgid "Apply range"
+msgstr "Zeitraum anwenden"
+
+#: templates/cast/vue/filters.html
+msgctxt "cast-vue"
+msgid "Sort by"
+msgstr "Sortieren nach"
+
+#: templates/cast/vue/filters.html
+msgctxt "cast-vue"
+msgid "Newest first"
+msgstr "Neueste zuerst"
+
+#: templates/cast/vue/filters.html templatetags/cast_vue_page.py
+msgctxt "cast-vue"
+msgid "Oldest first"
+msgstr "Älteste zuerst"
+
 #: templates/cast/vue/follow_links.html
 msgid "RSS feed"
 msgstr "RSS-Feed"
@@ -209,6 +295,27 @@ msgstr "Weiter"
 msgid "Page navigation"
 msgstr "Seitennavigation"
 
+#: templates/cast/vue/pagination.html
+msgctxt "cast-vue"
+msgid "Page"
+msgstr "Seite"
+
+#: templates/cast/vue/player.html texts.py
+#, python-format
+msgctxt "cast-vue"
+msgid "Audio player: %(title)s"
+msgstr "Audio-Player: %(title)s"
+
+#: templates/cast/vue/player.html texts.py
+msgctxt "cast-vue"
+msgid "Download"
+msgstr "Herunterladen"
+
+#: templates/cast/vue/player.html texts.py
+msgctxt "cast-vue"
+msgid "Chapters"
+msgstr "Kapitel"
+
 #: templates/cast/vue/podcast_feed_format.html
 msgid "AAC audio, best sound for its size."
 msgstr "AAC-Audio, bester Klang für die Größe."
@@ -225,9 +332,28 @@ msgstr "Kleinere Dateien mit Ogg-Audio."
 msgid "Smaller files with Opus audio."
 msgstr "Kleinere Dateien mit Opus-Audio."
 
-#: templates/cast/vue/spa.html
-msgid "Enable JavaScript to browse posts in this theme."
-msgstr "Aktiviere JavaScript, um in diesem Theme Beiträge zu lesen."
+#: templates/cast/vue/post_entry.html
+msgctxt "cast-vue"
+msgid "Show notes"
+msgstr "Shownotes"
+
+#: templates/cast/vue/post_entry.html
+msgctxt "cast-vue"
+msgid "Read more"
+msgstr "Weiterlesen"
+
+#: templates/cast/vue/select_theme.html
+msgid "Site theme"
+msgstr "Design der Website"
+
+#: templates/cast/vue/select_theme.html
+msgctxt "theme"
+msgid "Apply"
+msgstr "Übernehmen"
+
+#: templates/cast/vue/select_theme.html
+msgid "Select theme"
+msgstr "Theme auswählen"
 
 #: templates/cast/vue/transcript.html
 #, python-format
@@ -250,30 +376,52 @@ msgstr "Keine Transkript-Abschnitte verfügbar."
 msgid "Email"
 msgstr "E-Mail"
 
-#: texts.py
+#: templatetags/cast_vue_page.py
+#, python-format
 msgctxt "cast-vue"
-msgid "Skip to content"
-msgstr "Zum Inhalt springen"
+msgid "Search: %(query)s"
+msgstr "Suche: %(query)s"
 
-#: texts.py
+#: templatetags/cast_vue_page.py
+#, python-format
 msgctxt "cast-vue"
-msgid "Home"
-msgstr "Startseite"
+msgid "Category: %(name)s"
+msgstr "Kategorie: %(name)s"
 
-#: texts.py
+#: templatetags/cast_vue_page.py
+#, python-format
 msgctxt "cast-vue"
-msgid "Subscribe"
-msgstr "Abonnieren"
+msgid "Tag: %(name)s"
+msgstr "Schlagwort: %(name)s"
 
-#: texts.py
+#: templatetags/cast_vue_page.py
+#, python-format
 msgctxt "cast-vue"
-msgid "Feeds"
-msgstr "Feeds"
+msgid "%(from)s to %(until)s"
+msgstr "%(from)s bis %(until)s"
 
-#: texts.py
+#: templatetags/cast_vue_page.py
+#, python-format
 msgctxt "cast-vue"
-msgid "Follow and subscribe"
-msgstr "Folgen und abonnieren"
+msgid "From %(date)s"
+msgstr "Ab %(date)s"
+
+#: templatetags/cast_vue_page.py
+#, python-format
+msgctxt "cast-vue"
+msgid "Until %(date)s"
+msgstr "Bis %(date)s"
+
+#: templatetags/cast_vue_page.py
+msgctxt "cast-vue"
+msgid "1 post"
+msgstr "1 Beitrag"
+
+#: templatetags/cast_vue_page.py
+#, python-format
+msgctxt "cast-vue"
+msgid "%(count)s posts"
+msgstr "%(count)s Beiträge"
 
 #: texts.py
 msgctxt "cast-vue"
@@ -300,12 +448,6 @@ msgstr "System"
 msgctxt "cast-vue"
 msgid "Appearance: %(scheme)s"
 msgstr "Darstellung: %(scheme)s"
-
-#: texts.py
-#, python-format
-msgctxt "cast-vue"
-msgid "Audio player: %(title)s"
-msgstr "Audio-Player: %(title)s"
 
 #: texts.py
 msgctxt "cast-vue"
@@ -376,18 +518,8 @@ msgstr "Erneut versuchen"
 
 #: texts.py
 msgctxt "cast-vue"
-msgid "Chapters"
-msgstr "Kapitel"
-
-#: texts.py
-msgctxt "cast-vue"
 msgid "Transcript"
 msgstr "Transkript"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Download"
-msgstr "Herunterladen"
 
 #: texts.py
 msgctxt "cast-vue"
@@ -445,16 +577,6 @@ msgstr "Episode abspielen"
 msgctxt "cast-vue"
 msgid "Loading…"
 msgstr "Wird geladen …"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Playing"
-msgstr "Wird abgespielt"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Paused"
-msgstr "Pausiert"
 
 #: texts.py
 #, python-format
@@ -524,11 +646,6 @@ msgstr "Die Kommentare konnten nicht angezeigt werden."
 
 #: texts.py
 msgctxt "cast-vue"
-msgid "No comments yet. Start the conversation."
-msgstr "Noch keine Kommentare. Schreib den ersten!"
-
-#: texts.py
-msgctxt "cast-vue"
 msgid "No comments."
 msgstr "Keine Kommentare."
 
@@ -563,234 +680,6 @@ msgstr "Beim Speichern des Kommentars ist ein Fehler aufgetreten: %(errors)s"
 
 #: texts.py
 msgctxt "cast-vue"
-msgid "Categories"
-msgstr "Kategorien"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Find a category"
-msgstr "Kategorie finden"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Matching categories"
-msgstr "Passende Kategorien"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "No matching categories."
-msgstr "Keine passenden Kategorien."
-
-#: texts.py
-#, python-format
-msgctxt "cast-vue"
-msgid "%(count)s matching categories shown."
-msgstr "Angezeigte passende Kategorien: %(count)s."
-
-#: texts.py
-#, python-format
-msgctxt "cast-vue"
-msgid "All %(count)s categories"
-msgstr "Alle %(count)s Kategorien"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Tags"
-msgstr "Schlagwörter"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Find a tag"
-msgstr "Schlagwort finden"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Matching tags"
-msgstr "Passende Schlagwörter"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "No matching tags."
-msgstr "Keine passenden Schlagwörter."
-
-#: texts.py
-#, python-format
-msgctxt "cast-vue"
-msgid "%(count)s matching tags shown."
-msgstr "Angezeigte passende Schlagwörter: %(count)s."
-
-#: texts.py
-#, python-format
-msgctxt "cast-vue"
-msgid "All %(count)s tags"
-msgstr "Alle %(count)s Schlagwörter"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Search posts"
-msgstr "Beiträge durchsuchen"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Filters"
-msgstr "Filter"
-
-#: texts.py
-#, python-format
-msgctxt "cast-vue"
-msgid "%(count)s active"
-msgstr "%(count)s aktiv"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Sort by"
-msgstr "Sortieren nach"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Newest first"
-msgstr "Neueste zuerst"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Oldest first"
-msgstr "Älteste zuerst"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Archive"
-msgstr "Archiv"
-
-#: texts.py
-#, python-format
-msgctxt "cast-vue"
-msgid "Months in %(year)s"
-msgstr "Monate in %(year)s"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Custom range"
-msgstr "Eigener Zeitraum"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "From"
-msgstr "Von"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Until"
-msgstr "Bis"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Apply range"
-msgstr "Zeitraum anwenden"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Follow"
-msgstr "Folgen"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Loading data..."
-msgstr "Wird geladen …"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Search and filters"
-msgstr "Suche und Filter"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Active filters"
-msgstr "Aktive Filter"
-
-#: texts.py
-#, python-format
-msgctxt "cast-vue"
-msgid "Remove filter: %(filter)s"
-msgstr "Filter entfernen: %(filter)s"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Clear all"
-msgstr "Alle Filter zurücksetzen"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "No posts found."
-msgstr "Keine Beiträge gefunden."
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Try a different search or remove a filter."
-msgstr "Versuche eine andere Suche oder entferne einen Filter."
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Could not load posts. Please retry."
-msgstr ""
-"Die Beiträge konnten nicht geladen werden. Bitte versuche es noch einmal."
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "1 post found"
-msgstr "1 Beitrag gefunden"
-
-#: texts.py
-#, python-format
-msgctxt "cast-vue"
-msgid "%(count)s posts found"
-msgstr "%(count)s Beiträge gefunden"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "1 post"
-msgstr "1 Beitrag"
-
-#: texts.py
-#, python-format
-msgctxt "cast-vue"
-msgid "%(count)s posts"
-msgstr "%(count)s Beiträge"
-
-#: texts.py
-#, python-format
-msgctxt "cast-vue"
-msgid "%(posts)s, page %(page)s of %(total)s"
-msgstr "%(posts)s, Seite %(page)s von %(total)s"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Pagination"
-msgstr "Seitennavigation"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Prev"
-msgstr "Zurück"
-
-#: texts.py
-#, python-format
-msgctxt "cast-vue"
-msgid "Page %(page)s"
-msgstr "Seite %(page)s"
-
-#: texts.py
-#, python-format
-msgctxt "cast-vue"
-msgid "Page %(page)s of %(total)s"
-msgstr "Seite %(page)s von %(total)s"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Next"
-msgstr "Weiter"
-
-#: texts.py
-msgctxt "cast-vue"
 msgid "Now playing"
 msgstr "Aktuelle Wiedergabe"
 
@@ -803,37 +692,6 @@ msgstr "Player schließen"
 msgctxt "cast-vue"
 msgid "Episode"
 msgstr "Episode"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Back to Blog"
-msgstr "Zurück zum Blog"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Post not found."
-msgstr "Beitrag nicht gefunden."
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "It may have been moved or unpublished."
-msgstr "Vielleicht wurde er verschoben oder zurückgezogen."
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Could not load post. Please retry."
-msgstr ""
-"Der Beitrag konnte nicht geladen werden. Bitte versuche es noch einmal."
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "by"
-msgstr "von"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Comments"
-msgstr "Kommentare"
 
 #: texts.py
 msgctxt "cast-vue"
@@ -862,79 +720,6 @@ msgstr "Bild in voller Größe"
 
 #: texts.py
 msgctxt "cast-vue"
-msgid "Open the full-sized image in a new tab"
-msgstr "Bild in voller Größe in einem neuen Tab öffnen"
-
-#: texts.py
-#, python-format
-msgctxt "cast-vue"
-msgid "View image: %(description)s"
-msgstr "Bild ansehen: %(description)s"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "View image"
-msgstr "Bild ansehen"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Show notes"
-msgstr "Shownotes"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Read more"
-msgstr "Weiterlesen"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Site theme"
-msgstr "Theme der Website"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Keep this theme"
-msgstr "Dieses Theme behalten"
-
-#: texts.py
-#, python-format
-msgctxt "cast-vue"
-msgid "The theme could not be changed: %(reason)s"
-msgstr "Das Theme konnte nicht gewechselt werden: %(reason)s"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "The theme could not be changed."
-msgstr "Das Theme konnte nicht gewechselt werden."
-
-#: texts.py
-#, python-format
-msgctxt "cast-vue"
-msgid "Subscribe to %(title)s"
-msgstr "%(title)s abonnieren"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Subscribe to the podcast"
-msgstr "Den Podcast abonnieren"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "Listen for free in your favourite podcast app"
-msgstr "Kostenlos in deiner liebsten Podcast-App hören"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "More options"
-msgstr "Weitere Möglichkeiten"
-
-#: texts.py
-msgctxt "cast-vue"
-msgid "RSS feed"
-msgstr "RSS-Feed"
-
-#: texts.py
-msgctxt "cast-vue"
 msgid "Search the transcript"
 msgstr "Transkript durchsuchen"
 
@@ -960,48 +745,6 @@ msgstr "Im Transkript passt nichts zu „%(query)s“."
 msgctxt "cast-vue"
 msgid "Play from %(time)s"
 msgstr "Ab %(time)s abspielen"
-
-#: texts.py
-#, python-format
-msgctxt "cast-vue"
-msgid "Order: %(order)s"
-msgstr "Sortierung: %(order)s"
-
-#: texts.py
-#, python-format
-msgctxt "cast-vue"
-msgid "Search: %(query)s"
-msgstr "Suche: %(query)s"
-
-#: texts.py
-#, python-format
-msgctxt "cast-vue"
-msgid "Category: %(name)s"
-msgstr "Kategorie: %(name)s"
-
-#: texts.py
-#, python-format
-msgctxt "cast-vue"
-msgid "Tag: %(name)s"
-msgstr "Schlagwort: %(name)s"
-
-#: texts.py
-#, python-format
-msgctxt "cast-vue"
-msgid "%(from)s to %(until)s"
-msgstr "%(from)s bis %(until)s"
-
-#: texts.py
-#, python-format
-msgctxt "cast-vue"
-msgid "From %(date)s"
-msgstr "Ab %(date)s"
-
-#: texts.py
-#, python-format
-msgctxt "cast-vue"
-msgid "Until %(date)s"
-msgstr "Bis %(date)s"
 
 #: texts.py
 msgctxt "cast-vue"
@@ -1046,3 +789,8 @@ msgctxt "cast-vue"
 msgid "Could not load the episode. Please retry."
 msgstr ""
 "Die Episode konnte nicht geladen werden. Bitte versuche es noch einmal."
+
+#: texts.py
+msgctxt "cast-vue"
+msgid "Could not load the transcript. Please retry."
+msgstr "Das Transkript konnte nicht geladen werden. Bitte erneut versuchen."

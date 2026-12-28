@@ -1,7 +1,6 @@
 {% load i18n wagtailcore_tags %}
 {% load django_vite cast_vue_filters %}
 {% wagtail_site as cv_site %}
-{% cast_vue_date_range_enabled as cv_date_range_enabled %}
 {% cast_vue_subscribe as cv_subscribe %}
 {# Without Django's i18n context processor the page would claim to be English. #}
 {% get_current_language as LANGUAGE_CODE %}
@@ -13,41 +12,15 @@
     <meta name="color-scheme" content="light dark">
     {# Outside the meta block, so a page that replaces its meta tags keeps the blog's robots policy. #}
     {% block robots %}{% if blog.noindex %}<meta name="robots" content="noindex, nofollow">{% endif %}{% endblock robots %}
-    {# Keep this read in sync with helpers/colorScheme.ts. #}
-    <script{% if csp_nonce is not None %} nonce="{{ csp_nonce }}"{% endif %}>
-      try {
-        const saved = localStorage.getItem('cast-color-scheme');
-        const scheme = saved === null ? localStorage.getItem('cast-vue:color-scheme') : saved;
-        if (scheme === 'light' || scheme === 'dark') document.documentElement.dataset.theme = scheme;
-      } catch {}
-    </script>
+    {# Keep this read in sync with helpers/colorScheme.ts. cast_vue.csp names the hash of this script. #}
+    <script{% if csp_nonce is not None %} nonce="{{ csp_nonce }}"{% endif %}>{% include "cast/vue/_color_scheme.js" %}</script>
     <title>{% block title %}{% if page.title %}{{ page.seo_title|default:page.title }}{% if blog.title and blog.title != page.title %} · {{ blog.title }}{% endif %}{% else %}{% firstof blog.title cv_site.site_name _("Home") %}{% endif %}{% endblock title %}</title>
     {% block meta %}
-      {% if page.search_description %}<meta name="description" content="{{ page.search_description }}">{% endif %}
+      {% block description %}{% firstof page.search_description page.teaser blog.search_description blog.title as cv_description %}{% if cv_description %}<meta name="description" content="{{ cv_description }}">{% endif %}{% endblock description %}
     {% endblock meta %}
 
-    <!-- Try to set all vue configuration values in one go / script tag -->
-    <script id="vue-configuration" data-date-range-enabled="{{ cv_date_range_enabled|yesno:'true,false' }}"
-            {% block vuejs-data %}
-              data-blog-url="{{ blog.url }}" {# Used for vue router base url #}
-              data-csrf-token="{{ csrf_token }}" {# Used for posting comments #}
-              data-blog-id="{{ blog.pk }}" {# Used for blog api detail url and posts endpoint child_of=blog.pk #}
-              data-pagination-page-size="{{ blog.pagination_page_size }}" {# Used for pagination #}
-              data-api-limit-max="{% cast_vue_api_limit_max %}" {# Most posts per API request (WAGTAILAPI_LIMIT_MAX), empty without a cap #}
-            {# Used for fetching posts #}
-              data-wagtail-api-pages-url="{{ request.scheme }}://{{ request.get_host }}{{ blog.wagtail_api_pages_url }}"
-            {# Used for fetching facet counts #}
-              data-api-facet-counts-url="{{ request.scheme }}://{{ request.get_host }}{{ blog.facet_counts_api_url }}"
-            {# Used for posting comments #}
-              data-post-comment-url="{{ request.scheme }}://{{ request.get_host }}{{ blog.comment_post_url }}"
-            {# Kept for sites that read it; the theme's own audio player needs no configuration #}
-              data-api-podlove-player-config-url="{{ request.scheme }}://{{ request.get_host }}{{ blog.podlove_player_config_url }}"
-            {# Used for theme selection #}
-              data-api-theme-list-url="{{ request.scheme }}://{{ request.get_host }}{{ blog.theme_list_api_url }}"
-              data-api-theme-update-url="{{ request.scheme }}://{{ request.get_host }}{{ blog.theme_update_api_url }}"
-            {% endblock vuejs-data %}
-    >
-    </script>
+    {# Data for pages that still configure the app themselves (django-cast's styleguide). #}
+    <script id="vue-configuration" type="application/json" {% block vuejs-data %}{% endblock vuejs-data %}>{}</script>
     {% cast_vue_texts %}
     {% vite_hmr_client app="cast_vue" %}
     {% vite_asset 'js/cast_vue/main.ts' app="cast_vue" %}
@@ -55,43 +28,44 @@
   </head>
   <body>
     {% block main %}
-      <div class="cv-app">
+      {# helpers/pageSwap.ts exchanges this element while an episode is playing. #}
+      <div class="cv-app" id="cv-app">
         <a class="cv-skip" href="#cv-main">{% translate "Skip to content" %}</a>
         <header class="cv-header">
-          <div class="cv-container cv-header__inner">
-            <a class="cv-brand" href="{{ blog.url|default:'/' }}">
-              <span class="cv-brand__mark" aria-hidden="true"></span>
-              <span class="cv-brand__name">{% firstof blog.title cv_site.site_name _("Home") %}</span>
-            </a>
-            <div class="cv-header__actions">
-              {% if cv_subscribe.feedPageUrl %}
-                <a class="cv-header__subscribe cv-button" href="{{ cv_subscribe.feedPageUrl }}"{% block subscribe_current %}{% endblock subscribe_current %}>
-                  {% include "./subscribe_icon.html" with icon="rss" only %} {% if cv_subscribe.isPodcast %}{% translate "Subscribe" %}{% else %}{% translate "Feeds" %}{% endif %}
-                </a>
-              {% endif %}
-              <div data-cv-color-scheme></div>
-            </div>
+          <a class="cv-brand" href="{{ blog.url|default:'/' }}">
+            <span class="cv-brand__mark" aria-hidden="true"></span>
+            <span class="cv-brand__name">{% firstof blog.title cv_site.site_name _("Home") %}</span>
+          </a>
+          <div class="cv-header__actions">
+            {% if cv_subscribe.feedPageUrl %}
+              <a class="cv-header__subscribe" href="{{ cv_subscribe.feedPageUrl }}"{% block subscribe_current %}{% endblock subscribe_current %}>
+                {% include "./subscribe_icon.html" with icon="rss" only %} <span>{% if cv_subscribe.isPodcast %}{% translate "Subscribe" %}{% else %}{% translate "Feeds" %}{% endif %}</span>
+              </a>
+            {% endif %}
+            <div class="cv-header__scheme" data-cv-island="appearance"></div>
           </div>
         </header>
         <main id="cv-main" class="cv-main" tabindex="-1">
-          <div class="cv-container">
-            <div class="cv-static cv-prose">{% block content %}{% endblock content %}</div>
-          </div>
+          {% block page %}
+            <div class="cv-static">
+              <div class="cv-prose">{% block content %}{% endblock content %}</div>
+            </div>
+          {% endblock page %}
         </main>
         <footer class="cv-footer">
-          <div class="cv-container cv-footer__inner">
-            {% block navigation %}
-              <nav class="cv-footer__links" aria-label="{% translate 'Site links' %}">
-                {% for url, label in root_nav_links %}
-                  {% if url %}<a href="{{ url }}">{{ label }}</a>{% endif %}
-                {% endfor %}
-                {% include "./follow_links.html" %}
-                <a href="{% url 'cast:select-theme' %}">{% translate "Select theme" %}</a>
-              </nav>
-            {% endblock navigation %}
-          </div>
+          {% block navigation %}
+            <nav class="cv-footer__links" aria-label="{% translate 'Site links' %}">
+              {% for url, label in root_nav_links %}
+                {% if url %}<a href="{{ url }}">{{ label }}</a>{% endif %}
+              {% endfor %}
+              {% include "./follow_links.html" %}
+            </nav>
+            {% include "./select_theme.html" %}
+          {% endblock navigation %}
         </footer>
       </div>
     {% endblock main %}
+    {# Outside the exchanged element: playback and the open image survive a page change. #}
+    <div id="cv-overlays"></div>
   </body>
 </html>

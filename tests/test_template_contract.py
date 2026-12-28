@@ -361,13 +361,3 @@ def test_subscribe_page_renders_without_the_newsletter_tag_library(client, site_
 
     assert "cv-feed-newsletter" not in content
     assert "<h2>Blog feeds</h2>" in content
-
-
-@pytest.mark.parametrize(("limit", "expected"), [(25, "25"), (None, ""), (0, "")])
-def test_api_limit_reaches_the_app(client, site_blog, settings, limit, expected):
-    settings.WAGTAILAPI_LIMIT_MAX = limit
-    assert f'data-api-limit-max="{expected}"' in _get_vue(client, site_blog.url)
-
-
-def test_api_limit_defaults_to_wagtails(client, site_blog):
-    assert 'data-api-limit-max="20"' in _get_vue(client, site_blog.url)

@@ -1,9 +1,7 @@
 import re
 from urllib.parse import urlsplit
 
-from cast import appsettings
 from django import template
-from django.conf import settings
 from django.db.models import Count, Q
 from django.http import Http404
 from django.template import TemplateDoesNotExist
@@ -49,22 +47,6 @@ FOLLOW_LINKS = (
     ("linkedin", "LinkedIn", ""),
     ("email", gettext_noop("Email"), ""),
 )
-
-
-@register.simple_tag
-def cast_vue_date_range_enabled() -> bool:
-    """Use the same effective setting as django-cast's PostFilterset."""
-    return "date" in appsettings.CAST_FILTERSET_FACETS
-
-
-@register.simple_tag
-def cast_vue_api_limit_max() -> str:
-    """Largest ``limit`` the Wagtail pages API accepts, or ``""`` when it has no cap.
-
-    Wagtail reads ``WAGTAILAPI_LIMIT_MAX`` with a default of 20; None or 0 lift the cap.
-    """
-    limit_max = getattr(settings, "WAGTAILAPI_LIMIT_MAX", 20)
-    return str(int(limit_max)) if limit_max else ""
 
 
 @register.simple_tag
@@ -285,19 +267,6 @@ def cast_vue_absolute_link(context, value):
     return safe_link(value, context.get("request"))
 
 
-@register.simple_tag
-def cast_vue_episode_player_url(page):
-    """Supply dedicated podcast audio when the archive API returns base Post objects."""
-    from cast.models import Episode
-
-    model = getattr(page, "specific_class", None)
-    if model is None or not issubclass(model, Episode):
-        return ""
-    episode = page.specific
-    audio = episode.podcast_audio
-    return audio.get_podlove_url(episode.pk) if audio is not None and episode.pk else ""
-
-
 @register.simple_tag(takes_context=True)
 def cast_vue_leads_with_cover(context):
     """Whether the rendered post body starts with the post's own cover image.
@@ -317,7 +286,7 @@ def cast_vue_leads_with_cover(context):
             continue
         for child in section.value or []:
             if child.block_type == "audio" or child.value is None:
-                continue  # Vue removes audio blocks, and empty slots render nothing.
+                continue  # Players stand elsewhere, and empty slots render nothing.
             if child.block_type != "image":
                 return False
             return getattr(child.value, "pk", child.value) == cover_id

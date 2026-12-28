@@ -33,6 +33,8 @@ export interface EpisodeMeta {
   sources: AudioSource[];
   chapters: Chapter[];
   cues: Cue[];
+  // The page names a transcript that is not loaded yet (see loadEpisode).
+  hasTranscript: boolean;
 }
 
 const MAX_CHAPTERS = 500;
@@ -112,7 +114,19 @@ export function parseEpisode(data: unknown, apiUrl: string): EpisodeMeta {
     sources,
     chapters,
     cues,
+    hasTranscript: cues.length > 0,
   };
+}
+
+// The episode as Django put it into the page (`cast_vue_player`), so the player
+// is complete without a request. Only the transcript is loaded when needed.
+export function pageEpisode(data: unknown): EpisodeMeta | null {
+  try {
+    const raw = data as { transcript?: unknown };
+    return { ...parseEpisode(data, window.location.href), hasTranscript: raw.transcript === true };
+  } catch {
+    return null;
+  }
 }
 
 // A few parsed episodes are kept so the list, the detail page and the player

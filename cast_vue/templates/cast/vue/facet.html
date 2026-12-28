@@ -1,0 +1,18 @@
+{% load i18n %}
+<details class="cv-facet" name="cv-facet" data-cv-finder>
+  <summary class="cv-facet__summary">{% if kind == "tags" %}{% translate "Tags" context "cast-vue" %}{% else %}{% translate "Categories" context "cast-vue" %}{% endif %} <span class="cv-count">{{ facet.all|length }}</span></summary>
+  <div class="cv-facet__panel">
+    {% if facet.has_more %}
+      <label class="cv-facet__find" data-cv-finder-field hidden>
+        <span class="cv-sr-only">{% if kind == "tags" %}{% translate "Find a tag" context "cast-vue" %}{% else %}{% translate "Find a category" context "cast-vue" %}{% endif %}</span>
+        <input class="cv-input" type="search" placeholder="{% if kind == 'tags' %}{% translate 'Find a tag' context 'cast-vue' %}{% else %}{% translate 'Find a category' context 'cast-vue' %}{% endif %}" autocomplete="off">
+      </label>
+      <p class="cv-facet__none" role="status" data-cv-finder-status data-none="{% if kind == 'tags' %}{% translate 'No matching tags.' context 'cast-vue' %}{% else %}{% translate 'No matching categories.' context 'cast-vue' %}{% endif %}"></p>
+    {% endif %}
+    <ul class="cv-facet__list" role="list">
+      {% for entry in facet.all %}
+        <li data-name="{{ entry.name }}" data-count="{{ entry.count }}"><a href="{{ entry.url }}"{% if entry.selected %} aria-current="true"{% endif %}>{{ entry.name }} <span class="cv-count">{{ entry.count }}</span></a></li>
+      {% endfor %}
+    </ul>
+  </div>
+</details>

@@ -1,0 +1,29 @@
+{% load i18n cast_vue_page %}
+{% comment %}
+  The full player with the elements of components/AudioPlayer.vue, so nothing
+  moves when the component takes over. Without JavaScript the browser plays.
+{% endcomment %}
+<div class="cv-player-slot" data-cv-island="player" data-cv-props="{{ player.props|cast_vue_props }}">
+  <section class="cv-player" aria-label="{% blocktranslate with title=player.title context 'cast-vue' %}Audio player: {{ title }}{% endblocktranslate %}">
+    <div class="cv-player__transport">
+      <span class="cv-player__play" aria-hidden="true">{% include "./subscribe_icon.html" with icon="play" only %}</span>
+      <div class="cv-player__skips" aria-hidden="true"></div>
+      <div class="cv-player__timeline">
+        <span class="cv-player__time">0:00</span>
+        <div class="cv-player__seek"></div>
+        <span class="cv-player__time cv-player__time--remaining">{% if player.duration %}-{{ player.duration }}{% endif %}</span>
+      </div>
+      <div class="cv-player__options"></div>
+    </div>
+    <div class="cv-player__tools">
+      {% if player.download %}<a class="cv-player__tool" href="{{ player.download.url }}" download>{% include "./subscribe_icon.html" with icon="download" only %} {% translate "Download" context "cast-vue" %}{% if player.download.size %} <span class="cv-player__tool-note">{{ player.download.size }}</span>{% endif %}</a>{% endif %}
+    </div>
+    {% if player.chapters %}
+      <ol class="cv-stops" aria-label="{% translate 'Chapters' context 'cast-vue' %}">
+        {% for chapter in player.chapters %}
+          <li class="cv-stop"><span class="cv-stop__button"><span class="cv-stop__time">{{ chapter.time }}</span> <span class="cv-stop__title">{{ chapter.title }}</span></span></li>
+        {% endfor %}
+      </ol>
+    {% endif %}
+  </section>
+</div>

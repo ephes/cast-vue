@@ -1,5 +1,39 @@
-{% extends "./spa.html" %}
-{% block head %}
-  <!-- Used to determine the route name of vue route -->
-  <script id="vue-route-name" type="application/json">"PostList"</script>
-{% endblock head %}
+{% extends "./base.html" %}
+{% load i18n wagtailcore_tags cast_vue_page %}
+
+{% block meta %}
+  {{ block.super }}
+  {% cast_vue_canonical canonical_url as cv_canonical %}
+  {% if cv_canonical %}<link rel="canonical" href="{{ cv_canonical }}">{% endif %}
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ blog.title }}">
+  {% if cv_canonical %}<meta property="og:url" content="{{ cv_canonical }}">{% endif %}
+{% endblock meta %}
+
+{% block page %}
+  {% cast_vue_list as cv_list %}
+  <div class="cv-list">
+    <header class="cv-masthead">
+      <h1 class="cv-masthead__title">{{ blog.title }}</h1>
+      {% if blog.subtitle %}<p class="cv-masthead__subtitle">{{ blog.subtitle }}</p>{% endif %}
+      {% if blog.description %}<div class="cv-masthead__description cv-prose">{{ blog.description|richtext|cast_vue_headings:2 }}</div>{% endif %}
+    </header>
+    {% if cv_list %}{% include "./filters.html" with list=cv_list %}{% endif %}
+    <section class="cv-results" id="cv-results" aria-labelledby="cv-results-title">
+      <h2 class="cv-results__count" id="cv-results-title">
+        {{ cv_list.count_label }}{% if cv_list.pages > 1 %}, {% blocktranslate with number=page_number total=cv_list.pages context 'cast-vue' %}page {{ number }} of {{ total }}{% endblocktranslate %}{% endif %}
+      </h2>
+      <ol class="cv-stream" role="list">
+        {% for post in posts %}
+          <li class="cv-stream__item">{% include "./post_entry.html" with page=post render_detail=False first=forloop.first %}</li>
+        {% empty %}
+          <li class="cv-empty">
+            <strong>{% translate "No posts found." context "cast-vue" %}</strong>
+            {% if cv_list.active %}<a href="{{ cv_list.clear_url }}">{% translate "Clear all" context "cast-vue" %}</a>{% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+      {% include "./pagination.html" %}
+    </section>
+  </div>
+{% endblock page %}

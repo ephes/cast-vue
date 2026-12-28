@@ -19,9 +19,9 @@
         <img v-if="player.meta?.poster" class="cv-player-bar__cover" :src="player.meta.poster" alt="" width="44" height="44" />
         <div class="cv-player-bar__info">
           <component
-            :is="titleLink ? PreviewLink : 'span'"
+            :is="player.ref?.url ? 'a' : 'span'"
             class="cv-player-bar__title"
-            v-bind="titleLink ? { to: titleLink } : {}"
+            :href="player.ref?.url || undefined"
           >{{ title }}</component>
           <span v-if="player.status === 'error'" class="cv-player-bar__meta cv-player-bar__meta--error" role="alert">{{ player.error }}</span>
           <span v-else class="cv-player-bar__meta">{{ format(shownTime) }}<template v-if="player.duration > 0"> / {{ format(player.duration) }}</template><template v-if="chapter">, {{ chapter }}</template></span>
@@ -54,8 +54,6 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
-import PreviewLink from './PreviewLink.vue';
 import CvIcon from './CvIcon.vue';
 import { RATES, closePlayer, player, resume, pause, seek, setRate, skip } from '../player/engine';
 import { formatTime, spokenTime } from '../helpers/time';
@@ -77,9 +75,6 @@ const shownTime = computed(() => scrubTime.value ?? player.currentTime);
 const progress = computed(() => (player.duration > 0 ? Math.min(100, (shownTime.value / player.duration) * 100) : 0));
 const busy = computed(() => player.status === 'loading' || player.waiting);
 const title = computed(() => player.meta?.title || player.ref?.title || t('Episode'));
-// The styleguide has no post route: the title stays plain text there.
-const router = useRouter();
-const titleLink = computed(() => (player.ref?.slug && router.hasRoute('PostDetail') ? { name: 'PostDetail', params: { slug: player.ref.slug } } : null));
 const chapter = computed(() => {
   let found = '';
   for (const candidate of player.meta?.chapters ?? []) {

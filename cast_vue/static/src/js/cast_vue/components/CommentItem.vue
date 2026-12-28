@@ -1,7 +1,6 @@
 <template>
     <div class="comment cv-comment">
         <div class="cv-comment__head">
-            <span class="cv-avatar" aria-hidden="true">{{ (comment.user || '?').charAt(0) }}</span>
             <span class="comment-user cv-comment__user">{{ comment.user }}</span>
             <time class="comment-date cv-comment__date" :datetime="comment.date">{{ dateLabel }}</time>
         </div>
@@ -64,6 +63,7 @@ export default defineComponent({
         const hasChildren = computed(() => children.value.length > 0);
 
         const dateLabel = computed(() => {
+            if (props.comment.dateLabel) return props.comment.dateLabel;
             const date = new Date(props.comment.date);
             if (Number.isNaN(date.getTime())) return props.comment.date;
             return new Intl.DateTimeFormat(document.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);

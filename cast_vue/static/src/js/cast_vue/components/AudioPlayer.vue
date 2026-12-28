@@ -1,31 +1,7 @@
 <template>
-  <!-- compact: one button per post in the list; playback controls live in the player bar -->
-  <div v-if="variant === 'compact'" class="cv-player cv-player--compact" :class="{ 'is-current': current }">
-    <button
-      type="button"
-      class="cv-player__compact-button"
-      :aria-label="compactAction"
-      @pointerenter="prefetch"
-      @focus="prefetch"
-      @click="onToggle"
-    >
-      <span class="cv-player__play" aria-hidden="true">
-        <span v-if="busy" class="cv-spinner"></span>
-        <cv-icon v-else :name="playing ? 'pause' : 'play'" />
-      </span>
-      <span class="cv-player__compact-label">{{ compactLabel }}</span>
-    </button>
-    <span v-if="progress > 0" class="cv-player__progress" aria-hidden="true">
-      <span :style="{ width: progress + '%' }"></span>
-    </span>
-    <p v-if="error" class="cv-player__error" role="alert">{{ error }}</p>
-  </div>
-
-  <!-- full: transport, chapters and transcript on the post page -->
   <section
-    v-else
     ref="root"
-    class="cv-player cv-player--full"
+    class="cv-player"
     :class="{ 'is-current': current }"
     :aria-label="title ? t('Audio player: %(title)s', { title }) : t('Audio player')"
     @keydown="onKeydown"
@@ -106,33 +82,23 @@
       {{ error }} <button type="button" class="cv-button cv-button--small" @click="retry">{{ t('Retry') }}</button>
     </p>
 
-    <div v-if="meta" class="cv-player__tabs">
+    <div v-if="meta" class="cv-player__tools">
       <button
-        v-if="chapters.length > 0"
+        v-if="meta.hasTranscript"
         type="button"
-        class="cv-player__tab"
-        :aria-expanded="panel === 'chapters'"
-        :aria-controls="ids.chapters"
-        @click="togglePanel('chapters')"
-      >
-        <cv-icon name="list" /> {{ t('Chapters') }} <span class="cv-player__tab-count">{{ chapters.length }}</span>
-      </button>
-      <button
-        v-if="meta.cues.length > 0"
-        type="button"
-        class="cv-player__tab"
-        :aria-expanded="panel === 'transcript'"
+        class="cv-player__tool"
+        :aria-expanded="showTranscript"
         :aria-controls="ids.transcript"
-        @click="togglePanel('transcript')"
+        @click="toggleTranscript"
       >
         <cv-icon name="transcript" /> {{ t('Transcript') }}
       </button>
-      <a v-if="download" class="cv-player__tab" :href="download.url" download target="_blank" rel="noopener">
-        <cv-icon name="download" /> {{ t('Download') }}<span v-if="download.label" class="cv-player__tab-count">{{ download.label }}</span>
+      <a v-if="download" class="cv-player__tool" :href="download.url" download target="_blank" rel="noopener">
+        <cv-icon name="download" /> {{ t('Download') }}<span v-if="download.label" class="cv-player__tool-note">{{ download.label }}</span>
       </a>
       <button
         type="button"
-        class="cv-player__tab cv-player__tab--help"
+        class="cv-player__tool cv-player__tool--help"
         :aria-expanded="showShortcuts"
         :aria-controls="ids.shortcuts"
         :aria-label="t('Keyboard shortcuts')"
@@ -152,26 +118,33 @@
       <p>{{ t('Shortcuts work while the focus is inside the player.') }}</p>
     </div>
 
-    <div v-if="meta && chapters.length > 0" v-show="panel === 'chapters'" :id="ids.chapters" class="cv-player__panel">
-      <ol class="cv-chapters">
-        <li v-for="(chapter, index) in chapters" :key="chapter.start">
-          <button
-            type="button"
-            class="cv-chapters__item"
-            :class="{ 'is-active': currentChapter?.number === index + 1 }"
-            :aria-current="currentChapter?.number === index + 1 ? 'true' : undefined"
-            @click="jumpTo(chapter.start)"
-          >
-            <span class="cv-chapters__time">{{ format(chapter.start) }}</span>
-            <span class="cv-chapters__title">{{ chapter.title }}</span>
-          </button>
-        </li>
-      </ol>
+    <div v-show="showTranscript" :id="ids.transcript" class="cv-player__panel">
+      <p v-if="transcriptError" class="cv-player__error" role="alert">
+        {{ transcriptError }} <button type="button" class="cv-button cv-button--small" @click="loadTranscript(true)">{{ t('Retry') }}</button>
+      </p>
+      <transcript-panel v-else-if="cues.length > 0" :cues="cues" :current-time="shownTime" :active="current" @seek="jumpTo" />
+      <p v-else-if="transcriptOpened" role="status">{{ t('Loading…') }}</p>
     </div>
 
-    <div v-if="meta && meta.cues.length > 0 && transcriptOpened" v-show="panel === 'transcript'" :id="ids.transcript" class="cv-player__panel">
-      <transcript-panel :cues="meta.cues" :current-time="shownTime" :active="current" @seek="jumpTo" />
-    </div>
+    <ol v-if="chapters.length > 0" class="cv-stops" :aria-label="t('Chapters')">
+      <li
+        v-for="(chapter, index) in chapters"
+        :key="index"
+        class="cv-stop"
+        :class="{ 'is-active': currentChapter?.number === index + 1, 'is-passed': chapterProgress[index] >= 1 }"
+        :style="{ '--cv-passed': chapterProgress[index] }"
+      >
+        <button
+          type="button"
+          class="cv-stop__button"
+          :aria-current="currentChapter?.number === index + 1 ? 'true' : undefined"
+          @click="jumpTo(chapter.start)"
+        >
+          <span class="cv-stop__time">{{ format(chapter.start) }}</span>
+          <span class="cv-stop__title">{{ chapter.title }}</span>
+        </button>
+      </li>
+    </ol>
   </section>
 </template>
 
@@ -179,26 +152,25 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
 import CvIcon from './CvIcon.vue';
 import TranscriptPanel from './TranscriptPanel.vue';
-import { absoluteApiUrl, loadEpisode, type EpisodeMeta } from '../player/episode';
+import { absoluteApiUrl, loadEpisode, pageEpisode, type Cue, type EpisodeMeta } from '../player/episode';
 import { RATES, player, playEpisode, resume, savedPosition, seek, setRate, skip, toggle, toggleMute } from '../player/engine';
-import { formatDuration, formatTime, spokenTime } from '../helpers/time';
+import { formatTime, spokenTime } from '../helpers/time';
 import { t } from '../helpers/texts';
 
-// The theme's own lightweight audio player. It reads the episode from the
-// Podlove-format audio endpoint delivered in a post's `podlove_players` and
-// plays through the app-wide audio engine (player/engine.ts).
+// The full player of a post page. Django renders it complete (audio.html) with
+// the same elements; this component takes over with the same data and plays
+// through the app-wide audio engine (player/engine.ts). Only the transcript is
+// loaded on demand, from the Podlove-format audio endpoint.
 
 defineOptions({ name: 'AudioPlayer' });
 
 const props = withDefaults(defineProps<{
   apiUrl: string;
-  elementId?: string;
-  // Accepted for compatibility with the former Podlove wrapper; not used.
-  playerConfig?: URL | string;
-  variant?: 'full' | 'compact';
   title?: string;
-  slug?: string;
-}>(), { variant: 'full', elementId: '', title: '', slug: '', playerConfig: undefined });
+  url?: string;
+  // The episode as the page delivers it (`cast_vue_player`).
+  episode?: unknown;
+}>(), { title: '', url: '', episode: undefined });
 
 const rates = RATES;
 const format = formatTime;
@@ -206,15 +178,16 @@ const spoken = spokenTime;
 
 const root = ref<HTMLElement | null>(null);
 const uid = useId();
-const ids = { chapters: `${uid}-chapters`, transcript: `${uid}-transcript`, shortcuts: `${uid}-shortcuts` };
+const ids = { transcript: `${uid}-transcript`, shortcuts: `${uid}-shortcuts` };
 
 const key = computed(() => absoluteApiUrl(props.apiUrl));
 const current = computed(() => player.key !== '' && player.key === key.value);
-const episodeRef = computed(() => ({ apiUrl: props.apiUrl, title: props.title, slug: props.slug }));
 
-// Episode data of this player, loaded on its own so chapters, transcript and
-// duration show before (and without) playing.
-const ownMeta = shallowRef<EpisodeMeta | null>(null);
+// Episode data of this player, so chapters and duration show without playing.
+const ownMeta = shallowRef<EpisodeMeta | null>(pageEpisode(props.episode));
+const episodeRef = computed(() => ({
+  apiUrl: props.apiUrl, title: props.title, url: props.url, meta: ownMeta.value ?? undefined,
+}));
 const metaLoading = ref(false);
 const metaError = ref('');
 let loadId = 0;
@@ -233,14 +206,9 @@ async function loadMeta(refresh = false) {
   }
 }
 
-function prefetch() {
-  if (!ownMeta.value && !metaLoading.value && !current.value) void loadMeta();
-}
-
 const meta = computed(() => (current.value && player.meta ? player.meta : ownMeta.value));
 const playing = computed(() => current.value && player.playing);
-const busy = computed(() => (current.value && (player.status === 'loading' || player.waiting)) || (metaLoading.value && props.variant === 'compact' && wantsPlay.value));
-const wantsPlay = ref(false);
+const busy = computed(() => current.value && (player.status === 'loading' || player.waiting));
 const error = computed(() => (current.value && player.status === 'error' ? player.error : metaError.value));
 const duration = computed(() => (current.value && player.duration > 0 ? player.duration : meta.value?.duration ?? 0));
 
@@ -267,6 +235,13 @@ const currentChapter = computed(() => {
   return found >= 0 ? { number: found + 1, title: chapters.value[found].title } : null;
 });
 
+// How far the play head has travelled between each chapter and the next.
+const chapterProgress = computed(() => chapters.value.map((chapter, index) => {
+  const end = chapters.value[index + 1]?.start ?? duration.value;
+  if (shownTime.value <= chapter.start || end <= chapter.start) return 0;
+  return Math.min(1, (shownTime.value - chapter.start) / (end - chapter.start));
+}));
+
 const download = computed(() => {
   const sources = meta.value?.sources ?? [];
   const source = sources.find((candidate) => candidate.mimeType === 'audio/mpeg') ?? sources[0];
@@ -274,35 +249,34 @@ const download = computed(() => {
   return { url: source.url, label: source.size > 0 ? `${(source.size / 1048576).toFixed(source.size < 10485760 ? 1 : 0)} MB` : '' };
 });
 
-const compactAction = computed(() => {
-  if (playing.value) return props.title ? t('Pause %(title)s', { title: props.title }) : t('Pause episode');
-  return props.title ? t('Play %(title)s', { title: props.title }) : t('Play episode');
-});
-
-const compactLabel = computed(() => {
-  if (current.value && player.status === 'loading') return t('Loading…');
-  if (current.value && player.status === 'ready') {
-    const position = `${format(shownTime.value)}${duration.value > 0 ? ' / ' + format(duration.value) : ''}`;
-    return `${playing.value ? t('Playing') : t('Paused')}, ${position}`;
-  }
-  if (restingTime.value > 0) return t('Resume at %(time)s', { time: format(restingTime.value) });
-  const length = formatDuration(duration.value);
-  return length ? `${t('Play episode')}, ${length}` : t('Play episode');
-});
-
-const panel = ref<'chapters' | 'transcript' | null>(null);
-const transcriptOpened = ref(false);
 const showShortcuts = ref(false);
+const showTranscript = ref(false);
+const transcriptOpened = ref(false);
+const transcriptError = ref('');
+const cues = shallowRef<Cue[]>(meta.value?.cues ?? []);
 
-function togglePanel(name: 'chapters' | 'transcript') {
-  panel.value = panel.value === name ? null : name;
-  if (name === 'transcript') transcriptOpened.value = true;
+async function loadTranscript(refresh = false) {
+  const id = loadId;
+  transcriptError.value = '';
+  try {
+    const loaded = await loadEpisode(props.apiUrl, refresh);
+    if (id === loadId) cues.value = loaded.cues;
+    if (id === loadId && loaded.cues.length === 0) transcriptError.value = t('Could not load the transcript. Please retry.');
+  } catch {
+    if (id === loadId) transcriptError.value = t('Could not load the transcript. Please retry.');
+  }
+}
+
+function toggleTranscript() {
+  showTranscript.value = !showTranscript.value;
+  if (!showTranscript.value || transcriptOpened.value) return;
+  transcriptOpened.value = true;
+  if (cues.value.length === 0) void loadTranscript();
 }
 
 function onToggle() {
   if (!current.value) {
-    wantsPlay.value = true;
-    void playEpisode(episodeRef.value, restingMoved.value ? restingTime.value : undefined).finally(() => { wantsPlay.value = false; });
+    void playEpisode(episodeRef.value, restingMoved.value ? restingTime.value : undefined);
     return;
   }
   toggle(episodeRef.value);
@@ -368,7 +342,7 @@ const onScreen = ref(false);
 const countedVisible = ref(false);
 let observer: IntersectionObserver | undefined;
 
-watch(() => current.value && onScreen.value && props.variant === 'full', (visible) => {
+watch(() => current.value && onScreen.value, (visible) => {
   if (visible === countedVisible.value) return;
   countedVisible.value = visible;
   player.inlineVisible = Math.max(0, player.inlineVisible + (visible ? 1 : -1));
@@ -378,21 +352,9 @@ watch(current, (isNowCurrent) => {
   if (!isNowCurrent) readRestingTime();
 });
 
-watch(() => props.apiUrl, () => {
-  loadId += 1;
-  ownMeta.value = null;
-  metaError.value = '';
-  metaLoading.value = false;
-  panel.value = null;
-  transcriptOpened.value = false;
-  readRestingTime();
-  if (props.variant === 'full') void loadMeta();
-});
-
 onMounted(() => {
   readRestingTime();
-  if (props.variant !== 'full') return;
-  void loadMeta();
+  if (!ownMeta.value) void loadMeta();
   if (root.value && typeof IntersectionObserver === 'function') {
     observer = new IntersectionObserver((entries) => {
       onScreen.value = entries.some((entry) => entry.isIntersecting);

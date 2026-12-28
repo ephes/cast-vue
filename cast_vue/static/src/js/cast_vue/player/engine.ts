@@ -2,14 +2,15 @@ import { reactive } from "vue";
 import { absoluteApiUrl, loadEpisode, type EpisodeMeta } from "./episode";
 import { t } from "../helpers/texts";
 
-// One audio element for the whole single-page app. Inline players (post list,
-// post detail) and the player bar are views on this state, so playback
-// continues while the reader moves between pages.
+// One audio element for the whole app. Inline players (post list, post page)
+// and the player bar are views on this state, so playback continues while the
+// reader moves between pages (helpers/pageSwap.ts).
 
 export interface EpisodeRef {
   apiUrl: string; // as delivered in `podlove_players`
   title?: string;
-  slug?: string; // route slug of the post, when the caller knows it
+  url?: string; // the post's page, when the caller knows it
+  meta?: EpisodeMeta; // the episode as the page delivered it; saves the request
 }
 
 export const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -223,7 +224,7 @@ export async function playEpisode(ref: EpisodeRef, startAt?: number, refresh = f
   player.duration = 0;
   let meta: EpisodeMeta;
   try {
-    meta = await loadEpisode(ref.apiUrl, refresh);
+    meta = !refresh && ref.meta ? ref.meta : await loadEpisode(ref.apiUrl, refresh);
   } catch {
     if (id !== generation) return;
     player.status = "error";

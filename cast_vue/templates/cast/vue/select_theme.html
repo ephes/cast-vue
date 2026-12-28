@@ -1,6 +1,22 @@
 {% load i18n %}
-<form action='{% url "cast:select-theme" %}' method="post">
-  {% csrf_token %}
-  {{ theme_form.as_p }}
-  <input role="button" type="submit" value="{% translate 'Select theme' %}" />
-</form>
+{% if template_base_dir_choices|length > 1 %}
+  <form class="cv-theme" action="{% url 'cast:select-theme' %}" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next_url|default:request.get_full_path }}">
+    <label class="cv-theme__label" for="cv-theme-choice">{% translate "Site theme" %}</label>
+    <select class="cv-select" id="cv-theme-choice" name="template_base_dir">
+      {% for slug, name in template_base_dir_choices %}
+        <option value="{{ slug }}"{% if slug == template_base_dir %} selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+    <button class="cv-button" type="submit">{% translate "Apply" context "theme" %}</button>
+  </form>
+{% elif theme_form %}
+  <form class="cv-theme cv-theme--page" action="{% url 'cast:select-theme' %}" method="post">
+    {% csrf_token %}
+    {{ theme_form.as_p }}
+    <button class="cv-button" type="submit">{% translate "Select theme" %}</button>
+  </form>
+{% else %}
+  <a href="{% url 'cast:select-theme' %}">{% translate "Select theme" %}</a>
+{% endif %}

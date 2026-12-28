@@ -1,4 +1,5 @@
-{% extends "./spa.html" %}
+{% extends "./base.html" %}
+{% load i18n cast_vue_filters cast_vue_page %}
 
 {% block meta %}
   {{ block.super }}
@@ -8,9 +9,27 @@
   {% endblock social_meta %}
 {% endblock meta %}
 
-{% block vuejs-data %}
-  {{ block.super }}
-  data-vue-route-name="PostDetail" {# Used to determine the route name of vue route #}
-  data-post-slug="{{ page.slug }}" {# Used to determine the slug parameter of vue route #}
-  data-page-type="{{ page.page_type }}" {# Used to determine the type parameter for the api url #}
-{% endblock vuejs-data %}
+{% block page %}
+  {% cast_vue_cover_url page as cv_cover %}
+  {% with render_detail=True %}{% cast_vue_leads_with_cover as cv_leads_with_cover %}
+  <article class="cv-post{% if page.podcast_audio %} cv-post--episode{% endif %}">
+    <header class="cv-post__header">
+      <p class="cv-post__meta">
+        <a class="cv-back" href="{{ blog.url }}">{% include "./subscribe_icon.html" with icon="arrowLeft" only %} {{ blog.title }}</a>
+        <time datetime="{{ page.visible_date|date:'c' }}">{{ page.visible_date|date }}</time>
+        {% if page.owner %}<span class="cv-post__author">{{ page.owner.username|title }}</span>{% endif %}
+      </p>
+      <h1 class="cv-post__title">{{ page.title }}</h1>
+    </header>
+    {% block player %}{% endblock player %}
+    {% if cv_cover and not cv_leads_with_cover %}
+      <img class="cv-post__cover" src="{{ cv_cover }}" alt="{{ page.cover_alt_text }}" width="512" height="512" fetchpriority="high">
+    {% endif %}
+    <div class="cv-post__body cv-prose">
+      {# The first image opens the page only when no cover or player stands above it. #}
+      {% include "./post_body.html" with heading_level=2 %}
+    </div>
+    {% include "./comments.html" %}
+  </article>
+  {% endwith %}
+{% endblock page %}

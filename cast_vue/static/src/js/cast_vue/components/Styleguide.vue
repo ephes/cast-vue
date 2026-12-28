@@ -74,40 +74,40 @@
 
       <section id="forms">
         <h2>Forms</h2>
-        <filter-form
-          :form="form"
-          :facetCounts="facetCounts"
-          :dateRangeEnabled="dateRangeEnabled"
-          @submit-filter-form="handleSubmitFilterForm"
-        />
+        <form class="cv-search" role="search" @submit.prevent>
+          <label class="cv-sr-only" for="styleguide-search">Search posts</label>
+          <input id="styleguide-search" class="cv-input" type="search" placeholder="Search posts">
+          <button class="cv-search__button" type="submit" aria-label="Search posts"><cv-icon name="search" /></button>
+        </form>
+        <div class="cv-comments"><comment-form /></div>
       </section>
 
       <section id="post-list">
         <h2>Post list</h2>
-        <p v-if="isListLoading">Loading data...</p>
-        <div v-else>
-          <pagination-buttons
-            :currentPage="currentPage"
-            :totalPages="totalPages"
-            @change-page="changePage"
-          />
-          <div v-if="!listError && postsFromApi.items && postsFromApi.items.length === 0" class="cv-empty">
-            <strong>No posts found.</strong>
-            <span v-if="isFiltered">Try a different search or remove a filter.</span>
-          </div>
-          <post-list :blog="blog" :posts="postsFromApi" />
-        </div>
+        <p v-if="listState === 'loading'" role="status">Loading data...</p>
+        <p v-else-if="listState === 'error'" class="cv-form-error" role="alert">Could not load the posts.</p>
+        <ol v-else class="cv-stream" role="list">
+          <li v-for="post in posts" :key="post.id" class="cv-stream__item">
+            <article class="cv-entry">
+              <header class="cv-entry__header">
+                <p class="cv-entry__meta"><time :datetime="post.visible_date">{{ dateLabel(post.visible_date) }}</time></p>
+                <h3 class="cv-entry__title"><a :href="post.meta.html_url">{{ post.title }}</a></h3>
+              </header>
+              <div class="cv-entry__body cv-prose" v-html="post.html_overview"></div>
+            </article>
+          </li>
+          <li v-if="posts.length === 0" class="cv-empty"><strong>No posts found.</strong></li>
+        </ol>
       </section>
 
       <section id="content-blocks">
         <h2>Content blocks</h2>
-        <p v-if="isDetailLoading">Loading post...</p>
-        <post-item
-          v-else
-          :post="detailPost"
-          :detail="true"
-          @comment-posted="handleCommentPosted"
-        />
+        <p v-if="detailState === 'loading'" role="status">Loading post...</p>
+        <p v-else-if="detailState === 'error'" class="cv-form-error" role="alert">Could not load the sample post.</p>
+        <article v-else-if="detailPost" class="cv-post">
+          <h3 class="cv-post__title">{{ detailPost.title }}</h3>
+          <div ref="detailBody" class="cv-post__body cv-prose" v-html="detailPost.html_detail"></div>
+        </article>
       </section>
 
       <section id="errors">
@@ -133,244 +133,85 @@
   </section>
 </template>
 
-<script lang="ts">
-import { computed, onMounted, ref, type Ref } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import config from '../config';
+<script setup lang="ts">
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import AudioPlayer from './AudioPlayer.vue';
+import CommentForm from './CommentForm.vue';
 import CvIcon from './CvIcon.vue';
-import FilterForm from './FilterForm.vue';
-import PaginationButtons from './PaginationButtons.vue';
-import PostList from './PostList.vue';
-import PostItem from './PostItem.vue';
-import { FacetCounts, Form, Post, PostsFromApi } from './types';
-import { useDataStore } from '../stores/dataStore';
-import { getUrlSearchParams, setUrlSearchParams } from '../helpers/url';
+import { fetchJson } from '../helpers/fetchJson';
+import { mountIslands, unmountIslands } from '../helpers/islands';
+import type { Post, PostsFromApi } from './types';
 
-interface StyleguideThemeChoice {
-  slug: string;
-  name: string;
-}
-
+// django-cast's styleguide page (cast/vue/styleguide/index.html) brings only a
+// mount point and this data; the samples come from the pages API.
 interface StyleguidePayload {
   styleguide_url: string;
-  theme_choices: StyleguideThemeChoice[];
+  theme_choices: { slug: string; name: string }[];
   active_theme: string;
   active_label: string;
   warning: string | null;
   query_params: [string, string][];
   media_post_slug: string;
 }
+type LoadState = 'loading' | 'ready' | 'error';
 
-export default {
-  name: 'Styleguide',
-  components: {
-    CvIcon,
-    FilterForm,
-    PaginationButtons,
-    PostList,
-    PostItem,
-  },
-  setup() {
-    const styleguideData = config.styleguideData as StyleguidePayload | null;
-    const selectedTheme = ref(styleguideData?.active_theme ?? 'bootstrap4');
-    const route = useRoute();
-    const router = useRouter();
-    const dataStore = useDataStore();
-    const dateRangeEnabled = config.dateRangeEnabled;
+function readPayload(): StyleguidePayload | null {
+  try {
+    return JSON.parse(document.getElementById('cast-vue-styleguide-data')?.textContent || 'null');
+  } catch {
+    return null;
+  }
+}
 
-    const isListLoading = ref(true);
-    // The empty state describes the latest response only; a failed refresh
-    // leaves the previous one in place.
-    const listError = ref(false);
-    const isDetailLoading = ref(true);
+const styleguideData = readPayload();
+const apiUrl = document.getElementById('vue-configuration')?.dataset.wagtailApiPagesUrl ?? '';
+const selectedTheme = ref(styleguideData?.active_theme ?? 'vue');
+const posts = ref<Post[]>([]);
+const detailPost = ref<Post>();
+const listState = ref<LoadState>('loading');
+const detailState = ref<LoadState>('loading');
+const detailBody = ref<HTMLElement>();
 
-    const blog = ref({});
-    const postsFromApi = ref({} as PostsFromApi);
-    const detailPost = ref({} as Post);
-    const facetCounts = ref({
-      date_facets: [],
-      category_facets: [],
-      tag_facets: [],
-    } as FacetCounts);
+async function fetchPosts(params: Record<string, string>): Promise<Post[]> {
+  const url = new URL(apiUrl, window.location.href);
+  const all = { type: 'cast.Post', render_for_feed: 'false', theme: 'vue', ...params };
+  Object.entries(all).forEach(([name, value]) => url.searchParams.set(name, value));
+  return ((await fetchJson(url)) as PostsFromApi).items ?? [];
+}
 
-    const allowedQueryKeys = new Set([
-      'search',
-      'date_facets',
-      'category_facets',
-      'tag_facets',
-      'order',
-      'page',
-    ]);
-    if (dateRangeEnabled) {
-      allowedQueryKeys.add('date_after');
-      allowedQueryKeys.add('date_before');
-    }
-    const sanitizeQuery = (query: Record<string, any>) => {
-      const params = getUrlSearchParams(query);
-      Object.keys(params).forEach((key) => {
-        if (!allowedQueryKeys.has(key)) {
-          delete params[key];
-        }
-      });
-      return params;
-    };
-    const form = ref(sanitizeQuery(route.query)) as unknown as Ref<Form>;
-    const currentPage = ref(isNaN(Number(form.value.page)) ? 1 : Number(form.value.page));
-    const itemsPerPage = config.paginationPageSize;
-    const templateBaseDir = styleguideData?.active_theme ?? null;
+async function loadList() {
+  try {
+    posts.value = await fetchPosts({ fields: 'html_overview,visible_date', limit: '5', order: '-visible_date', use_post_filter: 'true' });
+    listState.value = 'ready';
+  } catch (cause) {
+    console.error('Error fetching styleguide list data: ', cause);
+    listState.value = 'error';
+  }
+}
 
-    const styleguideUrl = styleguideData?.styleguide_url || config.styleguideUrl || window.location.pathname;
+async function loadDetail() {
+  const slug = styleguideData?.media_post_slug;
+  try {
+    detailPost.value = slug ? (await fetchPosts({ fields: 'html_detail,visible_date', slug }))[0] : undefined;
+    detailState.value = 'ready';
+    await nextTick();
+    if (detailBody.value) mountIslands({ player: AudioPlayer }, detailBody.value);
+  } catch (cause) {
+    console.error('Error fetching styleguide detail post: ', cause);
+    detailState.value = 'error';
+  }
+}
 
-    const updateSearchParams = (url: URL, data: Form) => {
-      const { page: _, ...params } = data;
-      setUrlSearchParams(url, { ...params, order: data.order || '-visible_date' });
-    };
+const dateLabel = (value: string) => new Date(value).toLocaleDateString(document.documentElement.lang || undefined, { dateStyle: 'medium' });
 
-    const calculateFirstOffset = (data: Form) => {
-      const { page: _, ...rest } = data;
-      const params: Record<string, string> = { ...rest, offset: '0' } as Record<string, string>;
-      if (data.page) {
-        params.offset = ((Number(data.page) - 1) * itemsPerPage).toString();
-      }
-      return params;
-    };
+function switchTheme() {
+  if (!styleguideData) return;
+  const url = new URL(styleguideData.styleguide_url || window.location.pathname, window.location.origin);
+  for (const [key, value] of styleguideData.query_params || []) url.searchParams.append(key, value);
+  url.searchParams.set('theme', selectedTheme.value);
+  window.location.assign(url.toString());
+}
 
-    const wagtailApiUrl = new URL(config.postListUrl.toString());
-    wagtailApiUrl.searchParams.set('type', 'cast.Post');
-    wagtailApiUrl.searchParams.set('fields', 'html_overview,html_detail,visible_date,podlove_players');
-    wagtailApiUrl.searchParams.set('offset', '0');
-    wagtailApiUrl.searchParams.set('limit', itemsPerPage.toString());
-    wagtailApiUrl.searchParams.set('use_post_filter', 'true');
-    wagtailApiUrl.searchParams.set('render_for_feed', 'false');
-    if (templateBaseDir) {
-      wagtailApiUrl.searchParams.set('template_base_dir', templateBaseDir);
-    }
-    updateSearchParams(wagtailApiUrl, calculateFirstOffset(form.value) as unknown as Form);
-
-    const facetCountsApiUrl = new URL(config.apiFacetCountsUrl.toString());
-
-    // Only the latest list request may update the list, its facets and its
-    // error state; an older response or failure that arrives later is dropped.
-    let listRequest = 0;
-    const fetchListData = async () => {
-      const id = ++listRequest;
-      try {
-        const nextBlog = await dataStore.fetchJson(config.blogDetailUrl);
-        if (id !== listRequest) return;
-        blog.value = nextBlog;
-        const facetResult = await dataStore.fetchJson(facetCountsApiUrl);
-        if (id !== listRequest) return;
-        facetCounts.value = facetResult.facet_counts as FacetCounts;
-        const posts = await dataStore.fetchJson(wagtailApiUrl) as unknown as PostsFromApi;
-        if (id !== listRequest) return;
-        dataStore.setSlugToId(posts);
-        postsFromApi.value = posts;
-        listError.value = false;
-      } catch (error) {
-        if (id !== listRequest) return;
-        listError.value = true;
-        console.error('Error fetching styleguide list data: ', error);
-      } finally {
-        if (id === listRequest) isListLoading.value = false;
-      }
-    };
-
-    const fetchDetailPost = async (invalidateCache = false) => {
-      if (!styleguideData?.media_post_slug) {
-        isDetailLoading.value = false;
-        return;
-      }
-      const postDetailUrl = new URL(config.postListUrl.toString());
-      postDetailUrl.searchParams.set('type', 'cast.Post');
-      postDetailUrl.searchParams.set('slug', styleguideData.media_post_slug);
-      postDetailUrl.searchParams.set(
-        'fields',
-        'html_detail,visible_date,comments,comments_security_data,comments_are_enabled,podlove_players'
-      );
-      postDetailUrl.searchParams.set('render_for_feed', 'false');
-      if (templateBaseDir) {
-        postDetailUrl.searchParams.set('template_base_dir', templateBaseDir);
-      }
-      try {
-        const posts = await dataStore.fetchJson(postDetailUrl, invalidateCache) as unknown as PostsFromApi;
-        detailPost.value = posts.items[0];
-      } catch (error) {
-        console.error('Error fetching styleguide detail post: ', error);
-      } finally {
-        isDetailLoading.value = false;
-      }
-    };
-
-    const handleSubmitFilterForm = async (data: Form) => {
-      currentPage.value = 1;
-      form.value = { ...sanitizeQuery(data), page: 1 } as Form;
-      updateSearchParams(wagtailApiUrl, form.value);
-      wagtailApiUrl.searchParams.set('offset', '0');
-      const theme = route.query.theme ? { theme: route.query.theme } : {};
-      const { order, ...query } = form.value;
-      await router.push({ query: { ...theme, ...query, order: order || undefined } });
-      await fetchListData();
-    };
-
-    const changePage = async (delta: number) => {
-      currentPage.value += delta;
-      wagtailApiUrl.searchParams.set('offset', ((currentPage.value - 1) * itemsPerPage).toString());
-      const theme = route.query.theme ? { theme: route.query.theme } : {};
-      router.push({ query: { ...theme, ...route.query, page: currentPage.value } });
-      await fetchListData();
-    };
-
-    const isFiltered = computed(() => Object.entries(form.value).some(
-      ([key, value]) => key !== 'order' && key !== 'page' && Boolean(value),
-    ));
-
-    const totalPages = computed(() => {
-      if (!postsFromApi.value.meta?.total_count) {
-        return 1;
-      }
-      return Math.ceil(postsFromApi.value.meta.total_count / itemsPerPage);
-    });
-
-    const switchTheme = () => {
-      if (!styleguideData) {
-        return;
-      }
-      const url = new URL(styleguideUrl, window.location.origin);
-      for (const [key, value] of styleguideData.query_params || []) {
-        url.searchParams.append(key, value);
-      }
-      url.searchParams.set('theme', selectedTheme.value);
-      window.location.assign(url.toString());
-    };
-
-    const handleCommentPosted = async () => {
-      await fetchDetailPost(true);
-    };
-
-    onMounted(async () => {
-      await Promise.all([fetchListData(), fetchDetailPost()]);
-    });
-
-    return {
-      styleguideData,
-      selectedTheme,
-      switchTheme,
-      isListLoading,
-      isDetailLoading,
-      blog,
-      postsFromApi,
-      detailPost,
-      facetCounts,
-      dateRangeEnabled,
-      form,
-      currentPage,
-      totalPages,
-      isFiltered,
-      listError,
-      handleSubmitFilterForm,
-      changePage,
-      handleCommentPosted,
-    };
-  },
-};
+onMounted(() => { void loadList(); void loadDetail(); });
+onBeforeUnmount(() => { if (detailBody.value) unmountIslands(detailBody.value); });
 </script>

@@ -1,0 +1,64 @@
+"""Adjusts the rendered HTML of a post body to the page it is shown on.
+
+The body comes from the editor and from django-cast's block templates, which
+know neither the heading above it nor its place on the page.
+"""
+
+import re
+
+_HEADING = re.compile(r"<(/?)h([1-6])(?=[\s>])", re.IGNORECASE)
+_IMAGE = re.compile(r"<img(?=\s)([^>]*)>", re.IGNORECASE)
+_FRAME = re.compile(r"<iframe(?=\s)([^>]*)>", re.IGNORECASE)
+_LOADING = re.compile(r"\s(?:loading|fetchpriority)\s*=", re.IGNORECASE)
+
+
+def nest_headings(html: str, level: int) -> str:
+    """Put the headings below a heading of ``level - 1`` without skipping a level.
+
+    Editors choose headings by size: a post may begin with an ``h3`` or contain
+    an ``h1``. The highest heading of the body gets ``level``, the others keep
+    their distance as far as no level is left out.
+    """
+    used = sorted({int(number) for slash, number in _HEADING.findall(html) if not slash})
+    if not used:
+        return html
+    shift = level - used[0]
+    previous = level - 1
+    open_levels: list[int] = []
+
+    def replace(match: re.Match[str]) -> str:
+        nonlocal previous
+        slash, number = match.group(1), int(match.group(2))
+        if slash:
+            return f"</h{open_levels.pop() if open_levels else min(number + shift, 6)}"
+        new = min(number + shift, previous + 1, 6)
+        previous = new
+        open_levels.append(new)
+        return f"<h{new}"
+
+    return _HEADING.sub(replace, html)
+
+
+def load_images(html: str, *, first_is_prominent: bool) -> str:
+    """Load images and frames when they come into view.
+
+    With ``first_is_prominent`` the first image is likely what the reader sees
+    first: it is loaded at once and before other files.
+    """
+    seen = 0
+
+    def image(match: re.Match[str]) -> str:
+        nonlocal seen
+        seen += 1
+        attributes = match.group(1)
+        if _LOADING.search(attributes):
+            return match.group(0)
+        if seen == 1 and first_is_prominent:
+            return f'<img fetchpriority="high"{attributes}>'
+        return f'<img loading="lazy" decoding="async"{attributes}>'
+
+    def frame(match: re.Match[str]) -> str:
+        attributes = match.group(1)
+        return match.group(0) if _LOADING.search(attributes) else f'<iframe loading="lazy"{attributes}>'
+
+    return _FRAME.sub(frame, _IMAGE.sub(image, html))

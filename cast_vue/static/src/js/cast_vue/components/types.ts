@@ -4,6 +4,7 @@ export interface Comment {
   user: string;
   date: string;
   comment: string;
+  dateLabel?: string; // as Django wrote it into the page; the API has none
 }
 
 export interface CommentMeta {
@@ -11,7 +12,7 @@ export interface CommentMeta {
   object_pk: string;
   timestamp: string;
   security_hash: string;
-  postCommentUrl: URL;
+  postCommentUrl: URL | string;
   csrfToken: string;
   commentsAreEnabled: boolean;
 }
@@ -65,14 +66,11 @@ export interface Post {
   id: number;
   title: string;
   visible_date: string;
-  cover_image_poster_url?: string | null;
-  cover_alt_text?: string;
   html_overview: string;
   html_detail: string;
   comments_are_enabled: boolean;
   comments: Comment[];
   comments_security_data: CommentSecurityData,
-  podlove_players: [string, string][]; // [elementId, apiUrl]
   meta: {
     type: string;
     detail_url: string;
@@ -89,54 +87,8 @@ export interface PostsFromApi {
   items: Post[];
 }
 
-export interface ModalSource {
-  src: string;
-  srcset: string;
-  type: string;
-  sizes: string;
-}
-
-export interface ModalImage {
-  src: string;
-  alt: string;
-  srcset: string;
-  sizes: string;
-  height: string;
-  width: string;
-}
-
-export interface Form {
-  search: string;
-  date_after: string;
-  date_before: string;
-  date_facets: string;
-  category_facets: string;
-  tag_facets: string;
-  order: string;
-  page: number;
-}
-
-export interface ArticleData {
-  articleDate: string;
-  articleDateTime: string;
-  articleAuthor: string;
-}
-
 export interface Facet {
   slug: string;
   name: string;
   count: number;
-}
-
-export interface FacetCounts {
-  date_facets: Facet[];
-  category_facets: Facet[];
-  tag_facets: Facet[];
-}
-
-
-export interface Theme {
-  slug: string;
-  name: string;
-  selected: boolean;
 }

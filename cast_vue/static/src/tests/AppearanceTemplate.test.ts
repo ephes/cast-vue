@@ -6,7 +6,10 @@ const templates = import.meta.glob<string>('../../../templates/cast/vue/*.html',
   eager: true, query: '?raw', import: 'default',
 });
 const base = templates['../../../templates/cast/vue/base.html'];
-const [, headScriptTag, headScript] = base.match(/(<script[^>]*>)([\s\S]*?)<\/script>/)!;
+const [, headScriptTag, headInclude] = base.match(/(<script[^>]*>)([\s\S]*?)<\/script>/)!;
+const headScript = Object.values(import.meta.glob<string>('../../../templates/cast/vue/_color_scheme.js', {
+  eager: true, query: '?raw', import: 'default',
+}))[0];
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -34,8 +37,9 @@ test('full-page Vue templates inherit the pre-paint script in the shared head', 
   }
   const head = base.split('<head>')[1].split('</head>')[0];
   expect(head).toContain('<meta name="color-scheme" content="light dark">');
-  expect(head.indexOf(headScript)).toBeLessThan(head.indexOf('{% vite_asset'));
-  expect(head).toContain(headScript);
+  // cast_vue.csp hashes the file, so it must be the whole content of the script element.
+  expect(headInclude).toBe('{% include "cast/vue/_color_scheme.js" %}');
+  expect(head.indexOf(headInclude)).toBeLessThan(head.indexOf('{% vite_asset'));
 });
 
 test('the pre-paint script renders the lazy CSP nonce and omits the attribute when it is absent', () => {

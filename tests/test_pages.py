@@ -1,0 +1,269 @@
+"""The pages Django renders: complete without JavaScript, with data for the Vue components."""
+
+import html
+import json
+import re
+from base64 import b64encode
+from datetime import datetime, timedelta
+from datetime import timezone as tz
+from hashlib import sha256
+
+import pytest
+from cast.models import Audio, Blog, Episode, Podcast, Post
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.core.files.base import ContentFile
+from django.urls import reverse
+from wagtail.models import Page, Site
+
+from cast_vue.csp import COLOR_SCHEME_SCRIPT_HASH
+from cast_vue.page_html import load_images, nest_headings
+
+# Page HTML
+
+
+@pytest.mark.parametrize(
+    ("body", "level", "expected"),
+    [
+        ("<h3>a</h3><h4>b</h4>", 2, "<h2>a</h2><h3>b</h3>"),
+        ('<h1 id="x">a</h1><h2>b</h2>', 2, '<h2 id="x">a</h2><h3>b</h3>'),
+        ("<h2>a</h2><h5>b</h5><h2>c</h2>", 2, "<h2>a</h2><h3>b</h3><h2>c</h2>"),
+        ("<h4>a</h4><h2>b</h2>", 3, "<h3>a</h3><h3>b</h3>"),
+        ("<h2>a</h2><h6>b</h6>", 6, "<h6>a</h6><h6>b</h6>"),
+        ("<p>no heading, <hr> only</p>", 2, "<p>no heading, <hr> only</p>"),
+    ],
+)
+def test_headings_follow_the_heading_above_without_a_gap(body, level, expected):
+    assert nest_headings(body, level) == expected
+
+
+def test_only_the_first_image_of_an_opening_body_loads_at_once():
+    body = '<img src="a"><img src="b"><img src="c" loading="eager"><iframe src="d"></iframe>'
+    assert load_images(body, first_is_prominent=True) == (
+        '<img fetchpriority="high" src="a"><img loading="lazy" decoding="async" src="b">'
+        '<img src="c" loading="eager"><iframe loading="lazy" src="d"></iframe>'
+    )
+    assert load_images('<img src="a">', first_is_prominent=False) == '<img loading="lazy" decoding="async" src="a">'
+
+
+# Pages
+
+
+@pytest.fixture
+def root(db, settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+    cache.clear()
+    root = Page.get_first_root_node()
+    Site.objects.filter(is_default_site=True).update(hostname="testserver", root_page=root)
+    return root
+
+
+@pytest.fixture
+def owner(db):
+    return get_user_model().objects.create_user(username="synthetic-editor")
+
+
+@pytest.fixture
+def make_audio(owner, root):
+    def make(title):
+        audio = Audio(user=owner, title=title, duration=timedelta(seconds=754))
+        audio.mp3.save("sample.mp3", ContentFile(b"synthetic media"), save=False)
+        audio.save(duration=False)
+        return audio
+
+    return make
+
+
+def body(*overview, detail=()):
+    return json.dumps(
+        [
+            {"type": "overview", "value": [{"type": kind, "value": value} for kind, value in overview]},
+            {"type": "detail", "value": [{"type": kind, "value": value} for kind, value in detail]},
+        ]
+    )
+
+
+@pytest.fixture
+def podcast(root):
+    return root.add_child(instance=Podcast(title="Synthetic show", slug="show", description="<p>About it</p>"))
+
+
+@pytest.fixture
+def blog(root):
+    return root.add_child(instance=Blog(title="Synthetic blog", slug="blog"))
+
+
+def get_page(client, url, **params):
+    response = client.get(url, {"theme": "vue", **params})
+    assert response.status_code == 200
+    return response.content.decode()
+
+
+def islands(content, name):
+    found = re.findall(rf'data-cv-island="{name}" data-cv-props="([^"]*)"', content)
+    return [json.loads(html.unescape(props)) for props in found]
+
+
+def headings(content):
+    return [int(level) for level in re.findall(r"<h([1-6])[\s>]", content)]
+
+
+def assert_no_heading_gap(content):
+    levels = headings(content)
+    assert levels.count(1) == 1
+    assert all(new <= old + 1 for old, new in zip([0, *levels], levels))
+
+
+def test_episode_page_brings_player_chapters_and_show_notes(client, podcast, owner, make_audio):
+    audio = make_audio("Synthetic audio")
+    audio.chaptermarks.create(start="00:00:00", title="Intro")
+    audio.chaptermarks.create(start="00:06:40", title="Second <b>part</b>")
+    other = make_audio("Bonus")
+    episode = podcast.add_child(
+        instance=Episode(
+            title="Synthetic episode",
+            slug="episode",
+            owner=owner,
+            podcast_audio=audio,
+            body=body(
+                ("paragraph", "<h3>Topics</h3>"),
+                ("audio", audio.pk),
+                detail=[("paragraph", "<h5>Links</h5>"), ("audio", other.pk)],
+            ),
+        )
+    )
+    content = get_page(client, episode.url)
+
+    main, bonus = islands(content, "player")  # the episode's own audio block is not a second player
+    assert main["apiUrl"] == audio.get_podlove_url(episode.pk)
+    assert main["url"] == episode.url
+    assert main["episode"]["duration"] == 754
+    assert main["episode"]["chapters"][1] == {"start": 400.0, "title": "Second <b>part</b>"}
+    assert main["episode"]["transcript"] is False
+    assert bonus["apiUrl"] == other.get_podlove_url(episode.pk)
+    assert "Second &lt;b&gt;part&lt;/b&gt;" in content
+    assert "6:40" in content and "12:34" in content
+    assert content.index("Synthetic episode</h1>") < content.index('data-cv-island="player"') < content.index("Topics</h2>")
+    assert_no_heading_gap(content)
+    assert "podlove-player" not in content
+
+
+def test_list_renders_posts_with_play_buttons_and_no_full_player(client, podcast, owner, make_audio):
+    audio = make_audio("Synthetic audio")
+    episode = podcast.add_child(
+        instance=Episode(
+            title="Synthetic episode",
+            slug="episode",
+            owner=owner,
+            podcast_audio=audio,
+            body=body(("paragraph", "<h2>Topics</h2>"), detail=[("paragraph", "<p>Only on the page</p>")]),
+        )
+    )
+    post = podcast.add_child(
+        instance=Post(title="Synthetic post", slug="post", owner=owner, body=body(("audio", audio.pk)))
+    )
+    post.save(sync_media=True)
+    content = get_page(client, podcast.url)
+
+    buttons = {button["title"]: button for button in islands(content, "play")}
+    assert buttons["Synthetic episode"] == {
+        "apiUrl": audio.get_podlove_url(episode.pk),
+        "title": "Synthetic episode",
+        "url": episode.url,
+        "duration": 754,
+    }
+    assert set(buttons) == {"Synthetic episode", "Synthetic post"}
+    assert islands(content, "player") == []
+    assert "Topics" in content and "About it" in content
+    assert "Only on the page" not in content
+    assert_no_heading_gap(content)
+    assert f'<link rel="canonical" href="{podcast.full_url}">' in content
+
+
+def test_feed_keeps_django_casts_own_markup(client, podcast, owner, make_audio):
+    podcast.add_child(
+        instance=Post(title="Post", slug="post", owner=owner, body=body(("audio", make_audio("Audio").pk)))
+    )
+    content = client.get(reverse("cast:latest_entries_feed", kwargs={"slug": podcast.slug})).content.decode()
+    assert "data-cv-island" not in content
+
+
+def test_search_filters_and_archive_are_links_that_keep_each_other(client, blog, owner):
+    for title, month, tag in [("One", 3, "python"), ("Two", 3, "css"), ("Three", 5, "python")]:
+        post = blog.add_child(
+            instance=Post(title=title, slug=title.lower(), owner=owner, visible_date=datetime(2024, month, 2, tzinfo=tz.utc))
+        )
+        post.tags.add(tag)
+        post.save()
+    content = get_page(client, blog.url, tag_facets="python", page="1")
+
+    links = [html.unescape(link) for link in re.findall(r'href="([^"]*)"', content)]
+    assert f"{blog.url}?theme=vue&tag_facets=python&date_facets=2024-03" in links
+    assert f"{blog.url}?theme=vue&tag_facets=python&o=visible_date" in links
+    assert f"{blog.url}?theme=vue" in links  # the active filter links to the list without it
+    assert '<input type="hidden" name="tag_facets" value="python">' in content
+    assert "2 posts" in content
+    assert ">One</a>" in content and ">Two</a>" not in content
+
+
+def test_an_empty_result_offers_the_way_back(client, blog):
+    content = get_page(client, blog.url, search="nothing-at-all")
+    assert "No posts found." in content
+    assert f'class="cv-active__clear" href="{blog.url}?theme=vue"' in content
+
+
+def test_further_pages_are_their_own_canonical_address(client, blog, owner, settings, monkeypatch):
+    from cast import appsettings
+
+    monkeypatch.setattr(appsettings, "POST_LIST_PAGINATION", 1, raising=False)
+    for number in range(3):
+        blog.add_child(instance=Post(title=f"Post {number}", slug=f"post-{number}", owner=owner))
+    content = get_page(client, blog.url, page="2")
+    assert f'<link rel="canonical" href="{blog.full_url}?page=2">' in content
+    assert 'rel="next" href="?page=3&amp;theme=vue"' in content
+
+
+def test_comments_are_nested_in_the_page_and_handed_to_the_component(client, blog, owner, settings):
+    from django.contrib.contenttypes.models import ContentType
+    from django_comments import get_model
+
+    settings.CAST_COMMENTS_ENABLED = True
+    blog.comments_enabled = True
+    blog.save()
+    post = blog.add_child(instance=Post(title="Post", slug="post", owner=owner, comments_enabled=True))
+    target = {"content_type": ContentType.objects.get_for_model(Post), "object_pk": str(post.pk), "site_id": 1}
+    first = get_model().objects.create(user_name="Ada", comment="<i>First</i>", **target)
+    get_model().objects.create(user_name="Bob", comment="Answer", parent=first, **target)
+    content = get_page(client, post.url)
+
+    [props] = islands(content, "comments")
+    assert [(comment["user"], comment["parent"]) for comment in props["comments"]] == [("Ada", None), ("Bob", first.pk)]
+    assert props["commentMeta"]["commentsAreEnabled"] is True
+    assert props["commentMeta"]["object_pk"] == str(post.pk)
+    assert props["commentMeta"]["security_hash"]
+    assert "&lt;i&gt;First&lt;/i&gt;</div>" in content
+    assert content.index('cv-comment__children') < content.index("Answer</div>")
+
+    answer = client.get(props["apiUrl"]).json()["items"]
+    assert [comment["user"] for comment in answer[0]["comments"]] == ["Ada", "Bob"]
+
+
+def test_a_missing_or_foreign_post_shows_no_comment_section(client, blog, owner):
+    post = blog.add_child(instance=Post(title="Post", slug="post", owner=owner, comments_enabled=False))
+    assert 'data-cv-island="comments"' not in get_page(client, post.url)
+
+
+def test_the_csp_hash_covers_the_only_inline_script(client, blog):
+    content = get_page(client, blog.url)
+    scripts = re.findall(r"<script(?![^>]*(?:src=|application/))[^>]*>(.*?)</script>", content, re.S)
+    [script] = [script for script in scripts if script.strip()]
+    assert COLOR_SCHEME_SCRIPT_HASH == f"'sha256-{b64encode(sha256(script.encode()).digest()).decode()}'"
+
+
+def test_the_theme_can_be_changed_without_javascript(client, blog):
+    content = get_page(client, blog.url)
+    assert f'action="{reverse("cast:select-theme")}"' in content
+    assert '<option value="vue" selected>' in content
+    response = client.post(reverse("cast:select-theme"), {"template_base_dir": "plain", "next": blog.url})
+    assert response.status_code == 302
+    assert 'id="cv-app"' not in client.get(blog.url).content.decode()

@@ -1,10 +1,8 @@
 {
   "dependencies": {
     "@vitejs/plugin-vue": "^6.0.3",
-    "pinia": "^3.0.4",
     "vite": "^7.3.1",
-    "vue": "^3",
-    "vue-router": "^4.6.4"
+    "vue": "^3"
   },
   "scripts": {
     "dev": "vite",

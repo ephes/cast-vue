@@ -1,0 +1,18 @@
+{% load i18n cast_vue_page %}
+{% cast_vue_comments as cv_comments %}
+{% if cv_comments and cv_comments.count or cv_comments.enabled %}
+  <section class="cv-comments" aria-labelledby="cv-comments-title">
+    <h2 class="cv-comments__title" id="cv-comments-title">{% translate "Comments" context "cast-vue" %}{% if cv_comments.count %} ({{ cv_comments.count }}){% endif %}</h2>
+    <div data-cv-island="comments" data-cv-props="{{ cv_comments.props|cast_vue_props }}">
+      <div class="comment-list">
+        {% if cv_comments.tree %}
+          <ul class="cv-comment-list">
+            {% for comment in cv_comments.tree %}<li>{% include "./comment.html" %}</li>{% endfor %}
+          </ul>
+        {% elif cv_comments.enabled %}
+          <p class="cv-comments__notice">{% translate "No comments yet. Start the conversation." context "cast-vue" %}</p>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+{% endif %}
