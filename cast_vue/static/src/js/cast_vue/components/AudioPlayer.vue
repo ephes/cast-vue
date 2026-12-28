@@ -111,7 +111,7 @@
         <p v-if="transcriptError" class="cv-player__error" role="alert">
           {{ transcriptError }} <button type="button" class="cv-button" @click="loadTranscript(true)">{{ t('Retry') }}</button>
         </p>
-        <p v-else-if="transcriptOpened && cues.length === 0" class="cv-transcript__empty" role="status">{{ t('Loading…') }}</p>
+        <p v-else-if="transcriptOpened && cues.length === 0" class="cv-transcript cv-transcript--loading" role="status">{{ t('Loading…') }}</p>
         <transcript-panel v-else-if="transcriptOpened" ref="panel" :cues="cues" :current-time="shownTime" :active="current" @seek="jumpTo" />
       </div>
 

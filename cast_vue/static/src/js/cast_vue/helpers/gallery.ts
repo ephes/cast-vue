@@ -26,14 +26,38 @@ function viewerImage(image: HTMLImageElement): ViewerImage {
   };
 }
 
+const IMAGE_FILE = /\.(avif|webp|jpe?g|png|gif)$/i;
+
+// A single picture of a post, which links to its own file.
+function singleImage(image: HTMLImageElement, link: HTMLAnchorElement): ViewerImage {
+  const srcset = image.getAttribute("srcset") ?? "";
+  const largest = srcset.split(",").pop()?.trim().split(/\s+/)[0];
+  return {
+    ...viewerImage(image),
+    src: largest || link.href,
+    srcset,
+    avif: image.closest("picture")?.querySelector('source[type="image/avif"]')?.getAttribute("srcset") ?? "",
+    sizes: "100vw",
+    width: image.getAttribute("width") ?? "",
+    height: image.getAttribute("height") ?? "",
+  };
+}
+
 // Thumbnails are links to the large image. A plain click opens the viewer
-// instead, with the images of the same gallery as neighbours.
+// instead, with the images of the same gallery as neighbours. A single picture
+// opens there too: its link would leave the page and end the playback.
 export function installGalleries(open: (images: ViewerImage[], index: number) => void): void {
   document.addEventListener("click", (event) => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const link = (event.target as Element | null)?.closest?.("a[data-cv-image]");
+    const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>("a[data-cv-image], .block-image a");
     const image = link?.querySelector("img");
     if (!link || !image) return;
+    if (!link.hasAttribute("data-cv-image")) {
+      if (!IMAGE_FILE.test(link.pathname)) return;
+      event.preventDefault();
+      open([singleImage(image, link)], 0);
+      return;
+    }
     const gallery = link.closest(".cast-gallery-container") ?? link;
     const images = Array.from(gallery.querySelectorAll<HTMLImageElement>(IMAGE));
     event.preventDefault();

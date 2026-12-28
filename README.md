@@ -258,7 +258,7 @@ behaviour ("islands"):
 A template marks the element and hands over the data as JSON:
 `<div data-cv-island="play" data-cv-props="{{ button.props|cast_vue_props }}">`.
 What stands inside is shown until the component starts (`helpers/islands.ts`).
-Gallery thumbnails are links to the large image; the viewer opens them in a
+Gallery thumbnails and single pictures are links to the large image; the viewer opens them in a
 dialog. The filters are links and `GET` forms built from django-cast's filterset
 (`cast_vue_list` in `templatetags/cast_vue_page.py`), so every state of the
 list has an address.

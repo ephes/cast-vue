@@ -1198,6 +1198,8 @@ pre { margin: 0; padding: 1.125rem 1rem; overflow-x: auto; background: var(--cv-
 }
 
 .cv-transcript { display: flex; flex-direction: column; max-height: 32rem; margin-bottom: 1.5rem; background: var(--cv-tint); }
+/* As tall as the transcript will be, so that the chapters below do not move. */
+.cv-transcript--loading { height: 32rem; padding: 1rem; }
 .cv-transcript__toolbar { padding: 1rem 1rem .5rem; }
 .cv-transcript__toolbar .cv-search { max-width: none; }
 .cv-transcript__toolbar .cv-input { border: .125rem solid var(--cv-field-rule); }
