@@ -22,7 +22,13 @@ from wagtail.models import Page, Site
 
 from cast_vue.csp import COLOR_SCHEME_SCRIPT_HASH
 from cast_vue.page_html import load_images, nest_headings, scrollable_code
-from cast_vue.templatetags.cast_vue_page import cast_vue_cover_url, cast_vue_people
+from cast_vue.templatetags.cast_vue_page import (
+    cast_vue_cover,
+    cast_vue_cover_url,
+    cast_vue_people,
+    cast_vue_pictures,
+    cast_vue_place_pictures,
+)
 
 # Page HTML
 
@@ -379,6 +385,34 @@ def test_an_image_that_opens_the_post_loads_at_once(client, blog, owner, cover):
     assert text.count('loading="lazy"') == (2 if cover else 1)
 
 
+@pytest.mark.parametrize("cover", [False, True])
+def test_the_first_pictures_of_a_post_come_from_the_site(client, blog, owner, cover):
+    pytest.importorskip("cast.page_pictures")
+    from cast.models import Video
+    from wagtail.images.tests.utils import get_test_image_file
+
+    image = get_image_model().objects.create(title="Synthetic image", file=get_test_image_file(size=(800, 600)))
+    video = Video(user=owner, title="Video", original="cast_videos/a.mp4", poster="cast_videos/poster/a.jpg")
+    video.save(poster=False)
+    post = blog.add_child(
+        instance=Post(
+            title="Post",
+            slug="post",
+            owner=owner,
+            cover_image=image if cover else None,
+            body=body(("paragraph", "<p>Short.</p>"), ("image", image.pk), ("video", video.pk)),
+        )
+    )
+    post.save(sync_media=True)
+    before, text = get_page(client, post.url).split('class="cv-post__body', 1)
+    assert (f'class="cv-post__cover" src="/page-pictures/picture/{image.pk}/' in before) == cover
+    # Below a cover the picture of the text can wait; the storage has it in more sizes.
+    assert (f'<source media="(max-width: 480px)" srcset="/page-pictures/picture/{image.pk}/' in text) != cover
+    assert f'poster="/page-pictures/poster/{video.pk}/' in text
+    assert "/page-pictures/" not in get_page(client, blog.url)
+    assert "/page-pictures/" not in client.get(f"{blog.url}feed/rss.xml").content.decode()
+
+
 def test_a_gallery_links_its_large_images_with_captions(client, blog, owner):
     from cast.models import Gallery
     from wagtail.images.tests.utils import get_test_image_file
@@ -391,6 +425,15 @@ def test_a_gallery_links_its_large_images_with_captions(client, blog, owner):
     post.save(sync_media=True)
     content = get_page(client, post.url)
     assert re.search(r'<a class="cv-photo" href="[^"]+" data-cv-image>', content)
+
+
+def test_pages_work_with_an_older_django_cast(monkeypatch):
+    monkeypatch.setattr("cast_vue.templatetags.cast_vue_page.page_pictures", None)
+    cover = SimpleNamespace(url="/cover.webp", width=2, height=1)
+    page = SimpleNamespace(cover_image_id=1, cover_image=SimpleNamespace(get_rendition=lambda spec: cover))
+    assert cast_vue_cover(page, from_site=True)["url"] == "/cover.webp"
+    assert cast_vue_pictures(page, lead=True) == {}
+    assert cast_vue_place_pictures("<img>", {}) == "<img>"
 
 
 def test_a_cover_without_its_original_falls_back_to_the_poster():

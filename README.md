@@ -52,6 +52,16 @@ complete site or just one blog.
 That's it! You have successfully installed and set up the Vue.js theme
 for [`django-cast`](https://github.com/ephes/django-cast).
 
+### Optional: first pictures from your own site
+
+If your media files are on another host, such as a CDN, include these addresses. The cover of a
+post, the picture its text begins with and the posters of videos then come small and from your site,
+and phones show them sooner (django-cast 0.2.71).
+
+```python
+path("page-pictures/", include("cast.picture_urls")),
+```
+
 ## Design
 
 The theme is a line map. One line runs down every page at the same place: each

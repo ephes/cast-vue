@@ -10,7 +10,7 @@
 {% endblock meta %}
 
 {% block page %}
-  {% cast_vue_cover page as cv_cover %}
+  {% cast_vue_cover page from_site=True as cv_cover %}
   {% with render_detail=True %}{% cast_vue_leads_with_cover as cv_leads_with_cover %}
     <article class="cv-post{% if page.podcast_audio %} cv-post--episode{% endif %}">
       <header class="cv-sign cv-post__header">
@@ -33,9 +33,11 @@
       <div class="cv-post__body cv-prose">
       {# Without a player or cover above, an image at the start of the text is the first thing to see. #}
         {% if page.podcast_audio or cv_cover and not cv_leads_with_cover %}
-          {% include "./post_body.html" with heading_level=2 %}
+          {% cast_vue_pictures page as cv_pictures %}
+          {% filter cast_vue_place_pictures:cv_pictures %}{% include "./post_body.html" with heading_level=2 %}{% endfilter %}
         {% else %}
-          {% include "./post_body.html" with heading_level=2 lead_image=True %}
+          {% cast_vue_pictures page lead=True as cv_pictures %}
+          {% filter cast_vue_place_pictures:cv_pictures %}{% include "./post_body.html" with heading_level=2 lead_image=True %}{% endfilter %}
         {% endif %}
       </div>
       {% include "./comments.html" %}

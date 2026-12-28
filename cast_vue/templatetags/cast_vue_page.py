@@ -22,6 +22,11 @@ from wagtail.images.models import SourceImageIOError
 from cast_vue.page_html import load_images, nest_headings, scrollable_code
 from cast_vue.templatetags.cast_vue_filters import cover_url
 
+try:
+    from cast import page_pictures
+except ImportError:  # django-cast before 0.2.71
+    page_pictures = None
+
 register = template.Library()
 
 PREVIEW_PARAMETERS = ("theme", "template_base_dir")
@@ -43,6 +48,21 @@ def cast_vue_headings(html, level):
 def cast_vue_images(html, lead=False):
     """Load images late, except one at the start when ``lead`` says nothing stands above the text."""
     return mark_safe(load_images(str(html), first_is_prominent=bool(lead)))
+
+
+@register.simple_tag
+def cast_vue_pictures(page, lead=False) -> dict:
+    """Small copies for phones: the posters of videos and, if the text leads the page, its first picture."""
+    if page_pictures is None:
+        return {}
+    first = page_pictures.phone_picture(page) if lead else ""
+    return {"phone_picture": first, "posters": page_pictures.small_posters(page)}
+
+
+@register.filter(is_safe=True)
+def cast_vue_place_pictures(html, pictures):
+    """Put the pictures of ``cast_vue_pictures`` into the text of a post."""
+    return mark_safe(page_pictures.place_pictures(str(html), **pictures)) if pictures else html
 
 
 @register.filter(is_safe=True)
@@ -252,8 +272,11 @@ def cast_vue_is_audio(value, audio_id) -> bool:
 
 
 @register.simple_tag
-def cast_vue_cover(page) -> dict:
-    """The post's own cover image with its real size; the blog's cover is not repeated on every post."""
+def cast_vue_cover(page, from_site=False) -> dict:
+    """The post's own cover image with its real size; the blog's cover is not repeated on every post.
+
+    With ``from_site`` it comes from the site itself, if the site includes ``cast.picture_urls``.
+    """
     if not getattr(page, "cover_image_id", None):
         return {}
     try:
@@ -262,7 +285,8 @@ def cast_vue_cover(page) -> dict:
         # The original is gone; django-cast's poster was probably made while it was there.
         url = page.get_cover_image_poster_url(request=None, blog=None)
         return {"url": url} if url else {}
-    return {"url": cover.url, "width": cover.width, "height": cover.height}
+    url = page_pictures.picture_address(cover) if from_site and page_pictures else cover.url
+    return {"url": url, "width": cover.width, "height": cover.height}
 
 
 @register.simple_tag
