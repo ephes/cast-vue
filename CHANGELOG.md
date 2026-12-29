@@ -22,6 +22,7 @@
 - A font that arrives after a page is painted is used from the next page on, so that the text no longer moves. Upright covers of posts are sharper: they are 512 pixels wide now, like the others.
 - Embedded pages in a post without a title get one for screen readers, with the site they come from. The poster of a video at the start of a post loads at once.
 - Safari shows a long feed address in one line of its field, no longer cut off in the middle of a second one.
+- A very long word in the name of a commenter, guest, speaker or blog, or in a tag, active filter, chapter or audio title breaks into lines. Before, it made the page scroll sideways.
 - Typing in the field for tags or categories shows every match, no longer only the first 20.
 - Lists work with django-cast 0.2.67 to 0.2.70 again. Unused styles (`.cv-choice`, `.cv-choices`) and icons are gone.
 - Links around images without an alternative text have a name for screen readers.

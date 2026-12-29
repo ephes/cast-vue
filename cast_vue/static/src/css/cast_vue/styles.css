@@ -1533,6 +1533,11 @@ pre { margin: 0; padding: 1.125rem 1rem; overflow-x: auto; background: var(--cv-
 .cv-comments__held:empty { margin: 0; }
 .episode-contributors__avatar--placeholder { display: grid; place-items: center; background: var(--cv-line); color: var(--cv-on-line); }
 
+/* Names and titles in a flex row: a word longer than the row breaks there too, instead of widening the page. */
+.cv-brand, .cv-nav a, .cv-links a, .cv-facet__list a, .cv-active__filter, .cv-entry__audio, .cv-stop__title,
+.cv-post > .cv-player-slot .cv-player__chapter, .cv-comment__user, .cv-transcript__speaker,
+.cv-transcript-page__meta strong, .episode-contributors__name { overflow-wrap: anywhere; }
+
 /* Date and way back stand in their column, however short the title is. */
 @media (min-width: 48rem) {
   .cv-post__header, .cv-page > .cv-sign:has(time) { min-height: 9rem; }
