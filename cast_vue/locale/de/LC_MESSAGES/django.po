@@ -449,6 +449,13 @@ msgctxt "cast-vue"
 msgid "Open the image"
 msgstr "Bild öffnen"
 
+#. Translators: the name of an embedded page for screen readers, with the site it comes from.
+#: templatetags/cast_vue_page.py
+#, python-format
+msgctxt "cast-vue"
+msgid "Embedded content from %(host)s"
+msgstr "Eingebetteter Inhalt von %(host)s"
+
 #: templatetags/cast_vue_page.py
 msgctxt "cast-vue"
 msgid "and"

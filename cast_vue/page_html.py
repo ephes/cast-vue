@@ -5,12 +5,14 @@ know neither the heading above it nor its place on the page.
 """
 
 import re
-from html import escape
+from html import escape, unescape
+from urllib.parse import urlsplit
 
 _HEADING = re.compile(r"<(/?)h([1-6])(?=[\s>])", re.IGNORECASE)
 _IMAGE = re.compile(r"<img(?=\s)([^>]*)>", re.IGNORECASE)
-_FRAME = re.compile(r"<(iframe|video)(?=\s)([^>]*)>", re.IGNORECASE)
-# An image after more text than this is below the first screen.
+_FRAME = re.compile(r"<iframe(?=\s)([^>]*)>", re.IGNORECASE)
+_MEDIA = re.compile(r"<(img|video|iframe)(?=\s)([^>]*)>", re.IGNORECASE)
+# An image or a video after more text than this is below the first screen.
 _OPENING_CHARACTERS = 300
 _TAG = re.compile(r"<[^>]*>")
 _SIDES = re.compile(r'\s(width|height)="(\d+)"')
@@ -20,6 +22,7 @@ _PHONE_WIDTH = re.compile(r'(?<=\ssizes=")\(max-width: 600px\) \d+px')
 _LINK = re.compile(r"<a(?=\s)((?:[^>\"']|\"[^\"]*\"|'[^']*')*)>(.*?)</a>", re.IGNORECASE | re.DOTALL)
 _NAME = re.compile(r"\s(?:aria-label|aria-labelledby|title)\s*=", re.IGNORECASE)
 _ALTERNATIVE_TEXT = re.compile(r"\salt\s*=\s*(?:\"\s*[^\"\s]|'\s*[^'\s]|[^\"'\s>])", re.IGNORECASE)
+_SOURCE = re.compile(r"\ssrc\s*=\s*[\"']?([^\"'\s>]+)", re.IGNORECASE)
 _LOADING = re.compile(r"\s(?:loading|fetchpriority)\s*=", re.IGNORECASE)
 
 
@@ -61,29 +64,47 @@ def _ratio(attributes: str) -> str:
 def load_images(html: str, *, first_is_prominent: bool) -> str:
     """Load images, frames and videos with their posters when they come into view.
 
-    With ``first_is_prominent`` an image at the start of the text is what the
-    reader sees first: it is loaded at once and before other files.
+    With ``first_is_prominent`` an image or video at the start of the text is
+    what the reader sees first: it is loaded at once, an image before other files.
     """
     # The text column of the theme is 100vw - 3.5rem. Three quarters of it are enough for photos: very sharp
     # screens still take the large file, the others the small one, which weighs less than half.
     html = _PHONE_WIDTH.sub("(max-width: 600px) calc(75vw - 2.625rem)", html)
-    first = _IMAGE.search(html) if first_is_prominent else None
-    if first and len(_TAG.sub("", html[: first.start()]).strip()) > _OPENING_CHARACTERS:
-        first = None
+    may_be_first = first_is_prominent
 
-    def image(match: re.Match[str]) -> str:
-        attributes = match.group(1)
-        if _LOADING.search(attributes):
+    def load(match: re.Match[str]) -> str:
+        nonlocal may_be_first
+        tag, attributes = match.group(1).lower(), match.group(2)
+        is_first = False
+        if may_be_first and tag != "iframe":
+            may_be_first = False
+            is_first = len(_TAG.sub("", html[: match.start()]).strip()) <= _OPENING_CHARACTERS
+        if _LOADING.search(attributes) or (is_first and tag == "video"):
             return match.group(0)
-        if first and match.start() == first.start():
+        if is_first:
             return f'<img fetchpriority="high"{_ratio(attributes)}{attributes}>'
-        return f'<img loading="lazy" decoding="async"{attributes}>'
+        decoding = ' decoding="async"' if tag == "img" else ""
+        return f'<{tag} loading="lazy"{decoding}{attributes}>'
+
+    return _MEDIA.sub(load, html)
+
+
+def name_frames(html: str, name: str) -> str:
+    """Give embedded pages without a title one. ``name`` has a place for the host they come from, ``%(host)s``."""
 
     def frame(match: re.Match[str]) -> str:
-        tag, attributes = match.groups()
-        return match.group(0) if _LOADING.search(attributes) else f'<{tag} loading="lazy"{attributes}>'
+        attributes = match.group(1)
+        source = _SOURCE.search(attributes)
+        if not source or _NAME.search(attributes):
+            return match.group(0)
+        try:
+            host = urlsplit(unescape(source.group(1))).hostname or ""
+        except ValueError:  # Not an address. The page works without the name.
+            host = ""
+        host = host.removeprefix("www.")
+        return f'<iframe title="{escape(name % {"host": host})}"{attributes}>' if host else match.group(0)
 
-    return _FRAME.sub(frame, _IMAGE.sub(image, html))
+    return _FRAME.sub(frame, html)
 
 
 def name_image_links(html: str, name: str) -> str:

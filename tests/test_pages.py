@@ -21,7 +21,7 @@ from wagtail.images.models import SourceImageIOError
 from wagtail.models import Page, Site
 
 from cast_vue.csp import COLOR_SCHEME_SCRIPT_HASH
-from cast_vue.page_html import load_images, name_image_links, nest_headings, scrollable_code
+from cast_vue.page_html import load_images, name_frames, name_image_links, nest_headings, scrollable_code
 from cast_vue.templatetags.cast_vue_page import (
     MAX_COMMENT_DEPTH,
     cast_vue_comments,
@@ -67,6 +67,13 @@ def test_only_the_first_image_of_an_opening_body_loads_at_once():
     assert 'sizes="(max-width: 600px) calc(75vw - 2.625rem), 493px"' in load_images(
         '<source sizes="(max-width: 600px) 555px, 493px">', first_is_prominent=True
     )
+    # A video at the start of the text is not kept waiting, an image after it is.
+    film = '<iframe src="d"></iframe><video poster="e"></video><img src="b">'
+    assert load_images(film, first_is_prominent=True) == (
+        '<iframe loading="lazy" src="d"></iframe><video poster="e"></video>'
+        '<img loading="lazy" decoding="async" src="b">'
+    )
+    assert load_images(film, first_is_prominent=False).count('loading="lazy"') == 3
     assert load_images('<img src="a">', first_is_prominent=False) == '<img loading="lazy" decoding="async" src="a">'
 
 
@@ -127,6 +134,14 @@ def test_a_link_with_only_an_unnamed_image_gets_a_name():
         '<a href="/a.jpg">Text</a>',
     ):
         assert name_image_links(named, "Open") == named
+
+
+def test_embedded_pages_have_a_name():
+    name = "From %(host)s"
+    frame = '<iframe src="https://www.example.com/a?b&amp;c" width="1">'
+    assert name_frames(frame, name) == frame.replace("<iframe ", '<iframe title="From example.com" ')
+    for kept in ('<iframe title="Film" src="https://example.com/">', '<iframe src="/own/">', '<iframe src="//[">'):
+        assert name_frames(kept, name) == kept
 
 
 def test_code_is_reachable_by_keyboard():

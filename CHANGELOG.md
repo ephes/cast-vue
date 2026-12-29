@@ -18,6 +18,7 @@
 - The cover of a post has its real size in the page, so the text below no longer moves when a cover that is not square arrives (new tag `cast_vue_cover`; `cast_vue_cover_url` still gives the address alone).
 - A cover whose file is missing or broken no longer turns a list or a post into an error page; the page shows no cover.
 - The image viewer shows a picture in full on a wide screen too; its lower part was cut off there.
+- Embedded pages in a post without a title get one for screen readers, with the site they come from. The poster of a video at the start of a post loads at once.
 - Safari shows a long feed address in one line of its field, no longer cut off in the middle of a second one.
 - Typing in the field for tags or categories shows every match, no longer only the first 20.
 - Lists work with django-cast 0.2.67 to 0.2.70 again. Unused styles (`.cv-choice`, `.cv-choices`) and icons are gone.

@@ -20,7 +20,7 @@ from django.utils.text import get_text_list
 from django.utils.timezone import is_aware, localtime
 from django.utils.translation import pgettext
 
-from cast_vue.page_html import load_images, name_image_links, nest_headings, scrollable_code
+from cast_vue.page_html import load_images, name_frames, name_image_links, nest_headings, scrollable_code
 from cast_vue.templatetags.cast_vue_filters import cover_url
 
 try:
@@ -50,9 +50,11 @@ def cast_vue_headings(html, level):
 def cast_vue_images(html, lead=False):
     """Load images late, except one at the start when ``lead`` says nothing stands above the text.
 
-    Links around images without an alternative text get a name.
+    Links around images without an alternative text and embedded pages without a title get a name.
     """
     html = name_image_links(str(html), pgettext("cast-vue", "Open the image"))
+    # Translators: the name of an embedded page for screen readers, with the site it comes from.
+    html = name_frames(html, pgettext("cast-vue", "Embedded content from %(host)s"))
     return mark_safe(load_images(html, first_is_prominent=bool(lead)))
 
 
