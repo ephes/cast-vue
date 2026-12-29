@@ -1,5 +1,5 @@
 import { reactive } from "vue";
-import { absoluteApiUrl, loadEpisode, type EpisodeMeta } from "./episode";
+import { absoluteApiUrl, loadEpisode, type AudioSource, type EpisodeMeta } from "./episode";
 import { t } from "../helpers/texts";
 
 // One audio element for the whole app. Inline players (post list, post page)
@@ -92,6 +92,10 @@ let generation = 0;
 let playAttempt = 0;
 let pendingSeek: number | null = null;
 let lastSaved = 0;
+let sources: string[] = [];
+let sourceIndex = 0;
+// Whether the current source has been heard. One that fails before gives way to the next.
+let sourcePlayed = false;
 
 function ensureAudio(): HTMLAudioElement {
   if (audio) return audio;
@@ -127,7 +131,11 @@ function ensureAudio(): HTMLAudioElement {
     savePosition();
   });
   element.addEventListener("waiting", () => { if (ownsMedia()) player.waiting = true; });
-  element.addEventListener("playing", () => { if (ownsMedia()) player.waiting = false; });
+  element.addEventListener("playing", () => {
+    if (!ownsMedia()) return;
+    sourcePlayed = true;
+    player.waiting = false;
+  });
   element.addEventListener("canplay", () => { if (ownsMedia()) player.waiting = false; });
   element.addEventListener("ended", () => {
     if (!ownsMedia()) return;
@@ -136,6 +144,11 @@ function ensureAudio(): HTMLAudioElement {
   });
   element.addEventListener("error", () => {
     if (!ownsMedia()) return;
+    if (!sourcePlayed && sourceIndex + 1 < sources.length) {
+      loadSource(element, sourceIndex + 1);
+      if (player.playing) void startPlayback(element);
+      return;
+    }
     player.playing = false;
     player.waiting = false;
     player.status = "error";
@@ -145,9 +158,19 @@ function ensureAudio(): HTMLAudioElement {
   return element;
 }
 
-function pickSource(element: HTMLAudioElement, meta: EpisodeMeta): string {
-  const playable = meta.sources.find((source) => source.mimeType && element.canPlayType?.(source.mimeType));
-  return (playable ?? meta.sources[0]).url;
+// The formats the browser claims to play come first.
+function orderSources(element: HTMLAudioElement, meta: EpisodeMeta): string[] {
+  const playable = ({ mimeType }: AudioSource) => Boolean(mimeType && element.canPlayType?.(mimeType));
+  return [...meta.sources].sort((a, b) => Number(playable(b)) - Number(playable(a))).map((source) => source.url);
+}
+
+// The new source goes on at the position the player shows.
+function loadSource(element: HTMLAudioElement, index: number): void {
+  sourceIndex = index;
+  sourcePlayed = false;
+  pendingSeek = player.currentTime;
+  element.src = sources[index];
+  element.playbackRate = player.rate;
 }
 
 function updateMediaSession(): void {
@@ -181,12 +204,10 @@ async function startPlayback(element: HTMLAudioElement): Promise<void> {
     await element.play();
   } catch (cause) {
     if (attempt !== playAttempt || id !== generation || !ownsMedia()) return;
+    // The source is unusable. The "error" event says so too and deals with it; WebKit sends it after this.
+    if (cause instanceof DOMException && cause.name === "NotSupportedError") return;
     // Autoplay policy or an interrupted load: the reader can press play again.
     player.playing = false;
-    if (cause instanceof DOMException && cause.name === "NotSupportedError") {
-      player.status = "error";
-      player.error = t("The audio could not be played.");
-    }
   }
 }
 
@@ -236,11 +257,10 @@ export async function playEpisode(ref: EpisodeRef, startAt?: number, refresh = f
   player.duration = meta.duration;
   player.status = "ready";
   // currentTime includes any seeks made while the episode metadata was loading.
-  pendingSeek = player.currentTime;
   lastSaved = player.currentTime;
-  element.src = pickSource(element, meta);
+  sources = orderSources(element, meta);
+  loadSource(element, 0);
   loadedKey = key;
-  element.playbackRate = player.rate;
   element.muted = player.muted;
   updateMediaSession();
   await startPlayback(element);
@@ -249,10 +269,8 @@ export async function playEpisode(ref: EpisodeRef, startAt?: number, refresh = f
 export async function resume(): Promise<void> {
   if (!player.ref) return;
   if (player.status === "error") {
-    const ref = player.ref;
-    const at = player.currentTime;
     player.key = "";
-    await playEpisode(ref, at > 0 ? at : undefined, true);
+    await playEpisode(player.ref, player.currentTime, true);
     return;
   }
   if (audio && player.status === "ready") await startPlayback(audio);

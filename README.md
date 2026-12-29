@@ -349,6 +349,14 @@ their own when the episode starts to play.
 The episode asked for last is the one that plays, even when an earlier request
 finishes later. A failed request or an audio error shows a message; the
 play button tries again.
+
+The player starts with the first format the browser says it can play. If that
+file is missing or fails before it is heard, the player goes on with the next
+format at the same position, and the message appears only when none is left. A
+file that breaks off while it plays is not replaced: the message appears, and
+the play button goes on where it stopped. WebKit (Safari) does not report such
+a break; its player counts on without sound.
+
 Only `http(s)` audio, cover and link URLs are used, and titles, chapters and
 transcripts are rendered as text, never as HTML.
 
@@ -491,6 +499,17 @@ GitHub Actions (`.github/workflows/ci.yml`) is manual-only. It runs the
 Vitest suite, the Vite build and pytest on Python 3.14. There is no Python
 lockfile, so the pytest job installs the newest django-cast, Django and Wagtail
 releases that `pyproject.toml` allows.
+
+`tests/test_player_browser.py` plays missing, damaged and interrupted audio
+files with the built bundle in Chromium and WebKit. It is skipped unless asked
+for, and Playwright is not a project dependency:
+
+```shell
+just js-build-sync
+python -m pip install playwright
+playwright install chromium webkit
+CAST_RUN_BROWSER=1 python -m pytest tests/test_player_browser.py
+```
 
 ### Build
 

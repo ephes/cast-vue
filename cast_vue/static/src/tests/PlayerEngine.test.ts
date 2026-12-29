@@ -82,13 +82,85 @@ describe("player engine", () => {
     expect(player.playing).toBe(true);
   });
 
-  test("starts at a requested time and reports audio errors", async () => {
+  // Both browsers fire "error"; WebKit rejects play() before it, Chromium after it.
+  const refused = () => new DOMException("No usable source", "NotSupportedError");
+
+  test("goes on with the next format at the same position when one does not load", async () => {
+    let reject!: (error: Error) => void;
+    play.mockImplementationOnce(function (this: HTMLAudioElement) {
+      this.dispatchEvent(new Event("play"));
+      return new Promise((_resolve, fail) => { reject = fail; });
+    });
+    setRate(1.5);
+    const started = playEpisode({ apiUrl: A }, 30);
+    answer(A, "Episode A"); await flushPromises();
+    const audio = lastAudio();
+    expect(audio.src).toContain("/media/a.m4a");
+    reject(refused()); await started;
+    expect(player.status).toBe("ready");
+    expect(player.playing).toBe(true);
+
+    audio.dispatchEvent(new Event("error")); await flushPromises();
+    expect(audio.src).toBe("https://cdn.invalid/a.mp3");
+    expect(play).toHaveBeenCalledTimes(2);
+    expect(player).toMatchObject({ status: "ready", playing: true, currentTime: 30 });
+    Object.defineProperty(audio, "readyState", { value: 1, configurable: true });
+    audio.dispatchEvent(new Event("loadedmetadata"));
+    expect(audio.currentTime).toBe(30);
+    expect(audio.playbackRate).toBe(1.5);
+  });
+
+  test("starts with the format the browser can play and keeps the others", async () => {
+    vi.spyOn(window.HTMLMediaElement.prototype, "canPlayType").mockImplementation((type) => (type === "audio/mpeg" ? "maybe" : ""));
+    const started = playEpisode({ apiUrl: A });
+    answer(A, "Episode A"); await started;
+    expect(lastAudio().src).toBe("https://cdn.invalid/a.mp3");
+    lastAudio().dispatchEvent(new Event("error"));
+    expect(lastAudio().src).toContain("/media/a.m4a");
+  });
+
+  test("does not start the next format when the reader has paused", async () => {
+    const started = playEpisode({ apiUrl: A });
+    answer(A, "Episode A"); await started;
+    toggle({ apiUrl: A });
+    lastAudio().dispatchEvent(new Event("error")); await flushPromises();
+    expect(lastAudio().src).toBe("https://cdn.invalid/a.mp3");
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(player).toMatchObject({ status: "ready", playing: false });
+  });
+
+  test("reports that no format loads and starts over at the same position", async () => {
     const started = playEpisode({ apiUrl: A }, 30);
     answer(A, "Episode A"); await started;
-    expect(player.currentTime).toBe(30);
+    play.mockImplementationOnce(() => Promise.reject(refused()));
+    lastAudio().dispatchEvent(new Event("error")); await flushPromises();
     lastAudio().dispatchEvent(new Event("error"));
-    expect(player.status).toBe("error");
-    expect(player.playing).toBe(false);
+    expect(player).toMatchObject({ status: "error", error: "The audio could not be played.", playing: false, currentTime: 30 });
+
+    toggle({ apiUrl: A }); await flushPromises();
+    answer(A, "Episode A"); await flushPromises();
+    expect(lastAudio().src).toContain("/media/a.m4a");
+    expect(player).toMatchObject({ status: "ready", error: "", playing: true, currentTime: 30 });
+  });
+
+  test.each([42, 0])("reports a format that breaks while it plays and goes on at %i", async (position) => {
+    window.localStorage.setItem("cast-vue:player", JSON.stringify({ positions: { ["http://localhost:3000" + A]: 70 } }));
+    const started = playEpisode({ apiUrl: A });
+    answer(A, "Episode A"); await started;
+    const audio = lastAudio();
+    Object.defineProperty(audio, "readyState", { value: 4, configurable: true });
+    audio.dispatchEvent(new Event("playing"));
+    seek(position);
+    audio.dispatchEvent(new Event("error"));
+    expect(audio.src).toContain("/media/a.m4a");
+    expect(player).toMatchObject({ status: "error", playing: false, currentTime: position });
+
+    toggle({ apiUrl: A }); await flushPromises();
+    answer(A, "Episode A"); await flushPromises();
+    audio.currentTime = 7;
+    audio.dispatchEvent(new Event("loadedmetadata"));
+    expect(audio.currentTime).toBe(position);
+    expect(player).toMatchObject({ status: "ready", playing: true, currentTime: position });
   });
 
   test("late media events of the previous episode never touch the next one's position", async () => {
@@ -168,6 +240,7 @@ describe("player engine", () => {
     const started = playEpisode({ apiUrl: A });
     answer(A, "Episode A"); await started;
     expect(fetch).toHaveBeenCalledTimes(1);
+    lastAudio().dispatchEvent(new Event("playing"));
     lastAudio().dispatchEvent(new Event("error"));
     expect(player.status).toBe("error");
     toggle({ apiUrl: A }); await flushPromises();
