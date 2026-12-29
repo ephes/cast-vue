@@ -57,6 +57,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import CvIcon from './CvIcon.vue';
 import { closePlayer, player, resume, pause, seek, skip } from '../player/engine';
+import { cancelVisit } from '../helpers/pageSwap';
 import { formatTime, spokenTime } from '../helpers/time';
 import { t } from '../helpers/texts';
 
@@ -106,6 +107,7 @@ function backToPlayer(event: MouseEvent) {
   const own = document.querySelector<HTMLElement>('.cv-player[data-cv-loaded]');
   if (!own) return;
   event.preventDefault();
+  cancelVisit();
   own.scrollIntoView();
   own.querySelector<HTMLElement>('.cv-player__play')?.focus({ preventScroll: true });
 }

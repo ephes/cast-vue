@@ -90,6 +90,13 @@ function focusContent(): void {
   document.getElementById("cv-main")?.focus({ preventScroll: true });
 }
 
+// The reader stays on this page: a page that is still loading must not replace it.
+export function cancelVisit(): void {
+  request?.abort();
+  request = undefined;
+  document.documentElement.removeAttribute("data-cv-loading");
+}
+
 async function visit(href: string, options: { restore?: number } = {}): Promise<void> {
   request?.abort();
   const owner = new AbortController();
@@ -109,6 +116,8 @@ async function visit(href: string, options: { restore?: number } = {}): Promise<
     const hash = new URL(href, window.location.href).hash;
     if (hash) url.hash = hash;
     const update = () => {
+      // A transition calls this a moment later; the reader may have chosen something else by then.
+      if (owner !== request) return;
       if (!back) {
         markEntry();
         positions.set(entry, window.scrollY);

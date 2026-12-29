@@ -283,7 +283,8 @@ Forward, and leaves everything it cannot exchange (another theme, a download,
 an error) to the browser. The player bar and the image viewer live in
 `#cv-overlays`, outside the exchanged element; an open picture closes with the
 page it belongs to. On the page of the loaded episode the title in the player
-bar leads back to the player without loading the page again. A site script that
+bar leads back to the player without loading the page again, and calls off a
+page that a link has begun to load. A site script that
 sets up elements inside the page has to run again after an exchange.
 
 The body of a post comes from the editor. `page_html.py` puts its headings

@@ -288,6 +288,44 @@ def test_the_title_in_the_bar_leads_to_the_player_and_keeps_a_comment(page, show
     assert not page.evaluate("audio.paused")
 
 
+def test_the_title_in_the_bar_calls_off_a_page_that_is_still_loading(page, show_site):
+    overview, episode = show_site
+    page.goto(episode)
+    page.locator(".cv-player__play").first.click()
+    page.wait_for_function("window.audio?.currentTime > 0")
+    draft = page.get_by_role("textbox", name="Comment")
+    draft.scroll_into_view_if_needed()
+    draft.fill("A draft")
+    title = page.locator("a.cv-player-bar__title")
+    expect(title).to_be_visible()
+    back = page.locator(".cv-back")
+    waiting = []
+    page.route(back.evaluate("link => link.href"), waiting.append)
+    loading = page.locator("html[data-cv-loading]")
+
+    # The click of a reader who follows a link and changes their mind.
+    back.evaluate("link => link.click()")
+    expect(loading).to_have_count(1)
+    title.click()
+    expect(loading).to_have_count(0)
+    for route in waiting:
+        try:
+            route.fulfill(body=page.request.get(overview).body(), content_type="text/html")
+        except playwright_api.Error:
+            pass  # called off by the page
+    page.wait_for_timeout(500)
+    assert page.url == episode
+    expect(draft).to_have_value("A draft")
+    expect(page.locator(".cv-player__play").first).to_be_focused()
+    assert not page.evaluate("audio.paused")
+
+    page.unroute_all()
+    back.evaluate("link => link.click()")
+    expect(page.locator(".cv-post--episode")).to_have_count(0)
+    assert page.url.startswith(overview)
+    assert not page.evaluate("audio.paused")
+
+
 def test_back_closes_the_picture_of_the_page_it_leaves(page, show_site):
     overview, episode = show_site
     page.goto(overview)

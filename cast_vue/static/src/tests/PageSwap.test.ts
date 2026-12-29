@@ -152,6 +152,76 @@ test("only the last of two quick clicks counts", async () => {
   expect(document.documentElement.hasAttribute("data-cv-loading")).toBe(false);
 });
 
+// The page of the loaded episode with a comment that is being written, and answers that wait until they are released.
+async function writeOnTheEpisode() {
+  document.body.append(overlays);
+  document.getElementById("cv-app")!.insertAdjacentHTML("beforeend",
+    `<div class="cv-player" data-cv-loaded><button class="cv-player__play"></button></div><textarea></textarea>`);
+  document.querySelector("textarea")!.value = "A draft";
+  Element.prototype.scrollIntoView = vi.fn();
+  player.key = "http://localhost:3000/api/1/";
+  player.ref = { apiUrl: "/api/1/", title: "Episode", url: "/first/" };
+  await flushPromises();
+  const signals: AbortSignal[] = [];
+  let release = () => {};
+  vi.stubGlobal("fetch", vi.fn((_url: string, init: RequestInit) => new Promise((resolve) => {
+    signals.push(init.signal!);
+    release = () => resolve(respond("/second/"));
+  })));
+  const backToPlayer = () => document.querySelector<HTMLElement>(".cv-player-bar__title")!.click();
+  return { signals, backToPlayer, answer: async () => { release(); await flushPromises(); } };
+}
+
+function expectTheEpisode(): void {
+  expect(location.pathname).toBe("/first/");
+  expect(document.title).toBe("First");
+  expect(document.querySelector("textarea")!.value).toBe("A draft");
+  expect(document.activeElement).toBe(document.querySelector(".cv-player__play"));
+  expect(document.documentElement.hasAttribute("data-cv-loading")).toBe(false);
+}
+
+test("the way back to the player calls off a page that is still loading", async () => {
+  const { signals, backToPlayer, answer } = await writeOnTheEpisode();
+  click("next");
+  expect(document.documentElement.hasAttribute("data-cv-loading")).toBe(true);
+  backToPlayer();
+  expect(signals[0].aborted).toBe(true);
+  expectTheEpisode();
+  await answer();
+  expectTheEpisode();
+});
+
+test("the way back to the player calls off an exchange that is about to happen", async () => {
+  const { backToPlayer, answer } = await writeOnTheEpisode();
+  let change = () => {};
+  const startViewTransition = vi.fn((update: () => void) => {
+    const updateCallbackDone = new Promise<void>((resolve) => { change = () => { update(); resolve(); }; });
+    return { ready: Promise.resolve(), updateCallbackDone };
+  });
+  Object.assign(document, { startViewTransition });
+  try {
+    click("next");
+    await answer();
+    expect(startViewTransition).toHaveBeenCalledTimes(1);
+    backToPlayer();
+    change();
+    await flushPromises();
+    expectTheEpisode();
+  } finally {
+    delete (document as Partial<Document>).startViewTransition;
+  }
+});
+
+test("a link still leads on after the way back to the player", async () => {
+  const { backToPlayer, answer } = await writeOnTheEpisode();
+  backToPlayer();
+  click("next");
+  await answer();
+  expect(location.pathname).toBe("/second/");
+  expect(document.title).toBe("Second");
+  expect(document.documentElement.hasAttribute("data-cv-loading")).toBe(false);
+});
+
 test("goes back to where the reader was", async () => {
   player.key = "http://localhost:3000/api/1/";
   Object.defineProperty(window, "scrollY", { value: 420, configurable: true });

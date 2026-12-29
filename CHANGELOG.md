@@ -10,7 +10,7 @@
 - The play button of a player inside the text of a post stays round on phones. It was squeezed, on small ones to less than half its width.
 - The arrow keys go on working in the image viewer at the first and last picture, and the page behind an open picture no longer scrolls.
 - The size of a download follows the language of the page: 2,7 MB on German pages.
-- On the page of an episode, its title in the player bar leads back up to the player. Before, it loaded the page again and a comment that was being written was lost.
+- On the page of an episode, its title in the player bar leads back up to the player. Before, it loaded the page again and a comment that was being written was lost. A page that is still loading from an earlier click no longer replaces the episode afterwards.
 - Going back while a picture is open in the image viewer closes it. While an episode was loaded in the player, the picture stayed open over the page before.
 - When a page has several players, the buttons for the transcript and the keyboard shortcuts of each one name its own parts to assistive technology, no longer those of the first.
 - The installation steps in the README work in a new project. They used `ROOT_DIR`, which most projects do not have, and settings that django-vite ignores next to the `DJANGO_VITE` of django-cast.
