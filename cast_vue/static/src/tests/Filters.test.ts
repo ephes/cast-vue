@@ -4,12 +4,12 @@ import { searchFacets } from '@/helpers/filters';
 const facet = (slug: string, count = 1, name = slug) => ({ slug, name, count });
 
 describe('facet discovery', () => {
-  test('search matches anywhere across case and accents and caps the results', () => {
+  test('search matches anywhere across case and accents and drops no match', () => {
     const catalog = [
       ...Array.from({ length: 21 }, (_, index) => facet(`tag-${index}`, 3, `Déjà vu ${index}`)),
       facet('unrelated'),
     ].sort((a, b) => a.name.localeCompare(b.name));
-    expect(searchFacets(catalog, '  EJA V ')).toEqual(catalog.slice(0, 20));
+    expect(searchFacets(catalog, '  EJA V ')).toEqual(catalog.slice(0, 21));
     expect(searchFacets(catalog, 'déjà vu 20')).toEqual([facet('tag-20', 3, 'Déjà vu 20')]);
     expect(searchFacets(catalog, '  ')).toEqual([]);
     expect(searchFacets(catalog, 'missing')).toEqual([]);

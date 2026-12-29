@@ -43,3 +43,5 @@ repos:
     hooks:
       - id: djhtml
         args: [-t, "2"]
+        # No indentation on purpose: a gallery can hold a hundred pictures.
+        exclude: ^cast_vue/templates/cast/vue/gallery\.html$

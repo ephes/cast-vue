@@ -7,6 +7,7 @@ that :func:`cast_vue_props` writes.
 
 import json
 import logging
+import re
 from datetime import date
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit
@@ -257,6 +258,8 @@ def episode_audio(page):
     from cast.models import Episode
 
     if not isinstance(page, Episode):
+        if getattr(page, "content_type_id", None) is None:
+            return None  # Listed by django-cast without its content type, and then already the right class.
         model = getattr(page, "specific_class", None)
         if model is None or not issubclass(model, Episode):
             return None
@@ -412,6 +415,23 @@ class ListLinks:
         return f"{self.path}?{encoded}" if encoded else self.path
 
 
+def facet_counts(facet) -> dict[Any, Any]:
+    """Posts per facet: ``{month: count}`` for the archive, ``{slug: (name, count)}`` for tags and categories."""
+    if facet.facet_counts:
+        return facet.facet_counts
+    # Up to django-cast 0.2.70 a list has only the choices of the form, such as ("python", "Python (3)").
+    counts: dict[Any, Any] = {}
+    for slug, label in facet.extra.get("choices") or []:
+        name, _, number = str(label).removesuffix(")").rpartition(" (")
+        if not number.isdigit():
+            continue
+        if name == slug and (month := re.fullmatch(r"(\d{4})-(\d{2})", slug)):
+            counts[date(int(month[1]), int(month[2]), 1)] = int(number)
+        else:
+            counts[slug] = (name, int(number))
+    return counts
+
+
 def facet_entries(filterset, name: str, links: ListLinks) -> dict[str, Any] | None:
     facet = filterset.filters.get(name)
     if facet is None:
@@ -425,7 +445,7 @@ def facet_entries(filterset, name: str, links: ListLinks) -> dict[str, Any] | No
             "selected": slug == selected,
             "url": links.url(**{name: "" if slug == selected else slug}),
         }
-        for slug, (label, count) in facet.facet_counts.items()
+        for slug, (label, count) in facet_counts(facet).items()
         if count > 0 or slug == selected
     ]
     if not entries:
@@ -446,7 +466,7 @@ def archive_years(filterset, links: ListLinks, *, whole_years: bool) -> list[dic
     current_range = {"date_after": links.get("date_after"), "date_before": links.get("date_before")}
     no_dates = {"date_facets": "", "date_after": "", "date_before": ""}
     years: dict[int, dict[str, Any]] = {}
-    for month, count in sorted(facet.facet_counts.items(), reverse=True):
+    for month, count in sorted(facet_counts(facet).items(), reverse=True):
         if count <= 0:
             continue
         slug = f"{month.year:04d}-{month.month:02d}"
@@ -474,7 +494,7 @@ def day_label(value: str) -> str:
 
 def facet_name(filterset, name: str, slug: str) -> str:
     facet = filterset.filters.get(name)
-    label, _ = facet.facet_counts.get(slug, (slug, 0)) if facet is not None else (slug, 0)
+    label, _ = facet_counts(facet).get(slug, (slug, 0)) if facet is not None else (slug, 0)
     return label
 
 
@@ -528,6 +548,9 @@ def cast_vue_list(context):
     date_range = "date" in names
     chips = active_filters(filterset, links)
     count = filterset.qs.count()
+    if not count and "date_facets" in names:
+        # Up to django-cast 0.2.70 the filterset of a list holds no posts, but how many each month has.
+        count = sum(facet_counts(filterset.filters["date_facets"]).values())
     clear = links.url(
         **dict.fromkeys(
             ("search", "category_facets", "tag_facets", "date_facets", "date_after", "date_before", "o"), ""

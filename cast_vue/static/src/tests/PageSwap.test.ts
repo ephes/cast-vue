@@ -33,8 +33,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function click(id: string): MouseEvent {
-  const event = new MouseEvent("click", { bubbles: true, cancelable: true });
+function click(id: string, init: MouseEventInit = {}): MouseEvent {
+  const event = new MouseEvent("click", { bubbles: true, cancelable: true, ...init });
   // jsdom cannot navigate: stop whatever the app left to the browser.
   window.addEventListener("click", (last) => { claimed = last.defaultPrevented; last.preventDefault(); }, { once: true });
   document.getElementById(id)!.dispatchEvent(event);
@@ -79,6 +79,85 @@ test("sends a search form through the same exchange", async () => {
   document.querySelector("form")!.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true }));
   await flushPromises();
   expect(fetch).toHaveBeenCalledWith("http://localhost:3000/second/?search=vue", expect.anything());
+});
+
+test("keeps the browser's own clicks: another tab, a download, a form that changes something", () => {
+  player.key = "http://localhost:3000/api/1/";
+  const next = document.getElementById("next")!;
+  for (const init of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
+    click("next", init);
+    expect(claimed).toBe(false);
+  }
+  next.setAttribute("target", "_blank");
+  click("next");
+  expect(claimed).toBe(false);
+  next.removeAttribute("target");
+  next.setAttribute("download", "");
+  click("next");
+  expect(claimed).toBe(false);
+  const form = document.querySelector("form")!;
+  form.method = "post";
+  const submit = new SubmitEvent("submit", { bubbles: true, cancelable: true });
+  form.dispatchEvent(submit);
+  expect(submit.defaultPrevented).toBe(false);
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test.each([
+  ["a page in another language", () => new Response(page("Second", "", "de"), { headers: { "Content-Type": "text/html" } })],
+  ["a page of another theme", () => new Response("<!DOCTYPE html><html lang=en><title>Other</title><main></main></html>", { headers: { "Content-Type": "text/html" } })],
+  ["a file", () => new Response("ID3", { headers: { "Content-Type": "audio/mpeg" } })],
+])("hands %s to the browser instead of showing it itself", async (_name, answer) => {
+  // jsdom cannot navigate, but reports the attempt.
+  const attempts = vi.fn();
+  const { virtualConsole } = (globalThis as unknown as { jsdom: { virtualConsole: Record<"on" | "off", (name: string, listener: () => void) => void> } }).jsdom;
+  virtualConsole.on("jsdomError", attempts);
+  player.key = "http://localhost:3000/api/1/";
+  respond = answer;
+  click("next");
+  await flushPromises();
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(document.title).toBe("First");
+  expect(location.pathname).toBe("/first/");
+  expect(document.querySelector("#cv-app b")!.textContent).toBe("probe one");
+  expect(attempts).toHaveBeenCalledTimes(1);
+  expect(String(attempts.mock.calls[0][0])).toContain("navigation");
+  virtualConsole.off("jsdomError", attempts);
+});
+
+test("only the last of two quick clicks counts", async () => {
+  player.key = "http://localhost:3000/api/1/";
+  document.getElementById("away")!.setAttribute("href", "/third/");
+  const waiting: Record<string, () => void> = {};
+  const signals: Record<string, AbortSignal> = {};
+  vi.stubGlobal("fetch", vi.fn((url: string, init: RequestInit) => new Promise((resolve) => {
+    const title = url.includes("second") ? "Second" : "Third";
+    signals[title] = init.signal!;
+    waiting[title] = () => resolve(new Response(page(title, ""), { headers: { "Content-Type": "text/html" } }));
+  })));
+  click("next");
+  click("away");
+  expect(signals.Second.aborted).toBe(true);
+  waiting.Third();
+  await flushPromises();
+  waiting.Second();
+  await flushPromises();
+  expect(document.title).toBe("Third");
+  expect(location.pathname).toBe("/third/");
+  expect(document.documentElement.hasAttribute("data-cv-loading")).toBe(false);
+});
+
+test("goes back to where the reader was", async () => {
+  player.key = "http://localhost:3000/api/1/";
+  Object.defineProperty(window, "scrollY", { value: 420, configurable: true });
+  click("next");
+  await flushPromises();
+  expect(window.scrollTo).toHaveBeenLastCalledWith(0, 0);
+  Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+  respond = () => new Response(page("First", ""), { headers: { "Content-Type": "text/html" } });
+  history.back();
+  await vi.waitFor(() => expect(document.title).toBe("First"));
+  expect(window.scrollTo).toHaveBeenLastCalledWith(0, 420);
 });
 
 test("a broken island leaves its server markup and the others alone", () => {

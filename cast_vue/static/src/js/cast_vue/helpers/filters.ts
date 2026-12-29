@@ -1,7 +1,5 @@
 import type { Facet } from '../components/types';
 
-export const FACET_SEARCH_LIMIT = 20;
-
 function compareNames(a: Facet, b: Facet): number {
   return a.name.localeCompare(b.name) || a.slug.localeCompare(b.slug);
 }
@@ -21,6 +19,5 @@ export function searchFacets(facets: Facet[], query: string): Facet[] {
   });
   return matches
     .sort((a, b) => a.rank - b.rank || b.facet.count - a.facet.count || compareNames(a.facet, b.facet))
-    .slice(0, FACET_SEARCH_LIMIT)
     .map(({ facet }) => facet);
 }

@@ -15,7 +15,7 @@ const photo = (name: string) => `<a href="/large-${name}.jpg" data-cv-image><pic
 test("opens a thumbnail in the viewer and steps only through its own gallery", async () => {
   document.body.innerHTML = `
     <div class="cast-gallery-container">${photo("a")}${photo("b")}</div>
-    <div class="cast-gallery-container">${photo("b")}${photo("c")}</div>`;
+    <div class="cast-gallery-container">${photo("b")}<figure>${photo("c")}<figcaption> A caption </figcaption></figure></div>`;
   const wrapper = mount(PageOverlays, { attachTo: document.body });
   const second = document.querySelectorAll(".cast-gallery-container")[1].querySelector("img")!;
   const click = new MouseEvent("click", { bubbles: true, cancelable: true });
@@ -25,9 +25,16 @@ test("opens a thumbnail in the viewer and steps only through its own gallery", a
   const image = () => new URL(wrapper.get(".cv-viewer__image").attributes("src")!).pathname;
   expect(image()).toBe("/large-b.jpg");
   expect(wrapper.get(".cv-viewer__step--prev").attributes("disabled")).toBeDefined();
+  const caption = () => wrapper.get(".cv-viewer__caption").text();
+  expect(caption()).toBe("b");  // The alternative text, where there is no caption.
   await wrapper.get("dialog").trigger("keydown", { key: "ArrowRight" });
+  expect(caption()).toBe("A caption");
   expect(image()).toBe("/large-c.jpg");
   expect(wrapper.get(".cv-viewer__step--next").attributes("disabled")).toBeDefined();
+  await wrapper.get("dialog").trigger("keydown", { key: "ArrowLeft" });
+  expect(image()).toBe("/large-b.jpg");
+  await wrapper.get("dialog").trigger("keydown", { key: "ArrowLeft" });
+  expect(image()).toBe("/large-b.jpg");  // The first one stays.
   await wrapper.get('[aria-label="Close image viewer"]').trigger("click");
   expect(wrapper.find(".cv-viewer__image").exists()).toBe(false);
   wrapper.unmount();

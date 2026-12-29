@@ -45,3 +45,13 @@ test("marks the chapters of the episode along the bar", async () => {
   expect(stops.map((stop) => stop.classes("is-passed"))).toEqual([true, false]);
   wrapper.unmount();
 });
+
+test("tells in the bar when an episode cannot be played", async () => {
+  const wrapper = await render("/show/episode/");
+  player.status = "error";
+  player.error = "The audio could not be loaded.";
+  await wrapper.vm.$nextTick();
+  expect(wrapper.get('[role="alert"]').text()).toBe("The audio could not be loaded.");
+  expect(wrapper.get(".cv-player-bar__title").text()).toBe("Episode");
+  wrapper.unmount();
+});

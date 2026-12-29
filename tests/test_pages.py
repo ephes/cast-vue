@@ -15,7 +15,7 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.urls import reverse
-from django.utils import translation
+from django.utils import timezone, translation
 from wagtail.images import get_image_model
 from wagtail.images.models import SourceImageIOError
 from wagtail.models import Page, Site
@@ -23,11 +23,15 @@ from wagtail.models import Page, Site
 from cast_vue.csp import COLOR_SCHEME_SCRIPT_HASH
 from cast_vue.page_html import load_images, name_image_links, nest_headings, scrollable_code
 from cast_vue.templatetags.cast_vue_page import (
+    MAX_COMMENT_DEPTH,
+    cast_vue_comments,
     cast_vue_cover,
     cast_vue_cover_url,
     cast_vue_people,
     cast_vue_pictures,
     cast_vue_place_pictures,
+    comment_tree,
+    length_label,
 )
 
 # Page HTML
@@ -52,7 +56,8 @@ def test_only_the_first_image_of_an_opening_body_loads_at_once():
     body = '<img src="a"><img src="b"><img src="c" loading="eager"><iframe src="d"></iframe><video poster="e"></video>'
     assert load_images(body, first_is_prominent=True) == (
         '<img fetchpriority="high" src="a"><img loading="lazy" decoding="async" src="b">'
-        '<img src="c" loading="eager"><iframe loading="lazy" src="d"></iframe><video loading="lazy" poster="e"></video>'
+        '<img src="c" loading="eager"><iframe loading="lazy" src="d"></iframe>'
+        '<video loading="lazy" poster="e"></video>'
     )
     below = f"<p>{'word ' * 100}</p><img src='a'>"
     assert "fetchpriority" not in load_images(below, first_is_prominent=True)
@@ -434,7 +439,7 @@ def test_a_gallery_links_its_large_images_with_captions(client, blog, owner):
     gallery.images.add(image)
     value = {"layout": "default", "gallery": [{"type": "item", "value": image.pk}]}
     post = blog.add_child(instance=Post(title="Post", slug="post", owner=owner, body=body(("gallery", value))))
-    post.save(sync_media=True)
+    post.save(sync_media=True, create_renditions=True)
     content = get_page(client, post.url)
     assert re.search(r'<a class="cv-photo" href="[^"]+" data-cv-image>', content)
 
@@ -487,3 +492,138 @@ def test_a_cover_without_its_original_falls_back_to_the_poster():
         get_cover_image_poster_url=lambda request, blog: "/poster.webp",
     )
     assert cast_vue_cover_url(page) == "/poster.webp"
+
+
+# Lists and players in detail
+
+
+def test_the_cover_of_a_podcast_stands_on_its_list_and_may_be_broken(client, podcast):
+    from wagtail.images.tests.utils import get_test_image_file
+
+    image = get_image_model().objects.create(title="Synthetic image", file=get_test_image_file(size=(800, 800)))
+    podcast.cover_image = image
+    podcast.save()
+    assert 'class="cv-masthead__cover" src="/' in get_page(client, podcast.url)
+
+    image.renditions.all().delete()
+    cache.clear()
+    image.file.storage.delete(image.file.name)
+    content = get_page(client, podcast.url)
+    assert "cv-masthead__cover" not in content and "Synthetic show" in content
+
+
+@pytest.fixture
+def dated_posts(blog, owner):
+    for number, (year, month) in enumerate([(2024, 3), (2024, 5), (2023, 5)]):
+        post = blog.add_child(
+            instance=Post(
+                title=f"Post {number}",
+                slug=f"post-{number}",
+                owner=owner,
+                visible_date=datetime(year, month, 2, tzinfo=tz.utc),
+            )
+        )
+        post.tags.add(*(["python"] if number else [f"tag-{index:02}" for index in range(12)]))
+        post.save()
+
+
+def active_filters(content):
+    """The filters in use, as {label: address of the list without the filter}."""
+    [block] = re.findall(r'<(?:ul|div|p)[^>]*class="cv-active".*?cv-active__clear', content, re.DOTALL)
+    links = re.findall(r'<a[^>]*href="([^"]*)"[^>]*>(.*?)</a>', block, re.DOTALL)
+    return {" ".join(re.sub(r"<[^>]+>", " ", label).split()): html.unescape(url) for url, label in links}
+
+
+@pytest.mark.parametrize(
+    ("query", "label"),
+    [
+        ({"date_facets": "2024-03"}, "March 2024"),
+        ({"date_after": "2024-01-01", "date_before": "2024-12-31"}, "2024"),
+        ({"o": "visible_date"}, "Oldest first"),
+        ({"tag_facets": "python"}, "Tag: python"),
+    ],
+)
+def test_a_filter_in_use_is_named_and_can_be_dropped(client, blog, dated_posts, query, label):
+    filters = active_filters(get_page(client, blog.url, search="Post", **query))
+    [(text, url)] = [(text, url) for text, url in filters.items() if label in text]
+    assert url == f"{blog.url}?theme=vue&search=Post"
+
+
+def test_a_whole_year_can_be_chosen_and_dropped(client, blog, dated_posts):
+    year = f"{blog.url}?theme=vue&date_after=2024-01-01&date_before=2024-12-31"
+    links = [html.unescape(link) for link in re.findall(r'href="([^"]*)"', get_page(client, blog.url))]
+    assert year in links
+    content = client.get(year).content.decode()
+    assert "2 posts" in content
+    [chosen] = re.findall(r'<a[^>]*href="([^"]*)"[^>]*aria-current="true"[^>]*>\s*2024', content)
+    assert html.unescape(chosen) == f"{blog.url}?theme=vue"
+    assert "1 post<" in " ".join(get_page(client, blog.url, date_facets="2024-03").split()).replace(" <", "<")
+
+
+def test_many_tags_bring_a_field_to_narrow_them(client, blog, dated_posts):
+    assert "data-cv-finder-field" in get_page(client, blog.url)  # 13 tags
+    post = Post.objects.get(slug="post-0")
+    post.tags.clear()
+    post.save()
+    cache.clear()
+    assert "data-cv-finder-field" not in get_page(client, blog.url)
+
+
+def test_the_player_marks_chapters_and_offers_the_mp3(client, podcast, owner, make_audio):
+    from cast.models import Transcript
+
+    audio = make_audio("Synthetic audio")
+    audio.m4a.save("sample.m4a", ContentFile(b"synthetic media"), save=False)
+    audio.save(duration=False)
+    for start, title in (("00:00:00", "Intro"), ("00:06:17", "Middle"), ("01:00:00", "Beyond the end")):
+        audio.chaptermarks.create(start=start, title=title)
+    transcript = Transcript(audio=audio)
+    transcript.podlove.save("transcript.json", ContentFile(b'{"transcripts": []}'), save=False)
+    transcript.save()
+    episode = podcast.add_child(instance=Episode(title="Episode", slug="episode", owner=owner, podcast_audio=audio))
+    content = get_page(client, episode.url)
+    [player] = islands(content, "player")
+    assert player["episode"]["transcript"] is True
+    assert re.findall(r"cv-seek__stop[^>]*--cv-at: ([\d.]+)%", content) == ["50.00"]
+    [download] = re.findall(r"<a[^>]* download>", content)
+    assert ".mp3" in download
+
+
+@pytest.mark.parametrize(
+    ("seconds", "label"),
+    [(0, ""), (20, "1 min"), (89, "1 min"), (90, "2 min"), (3570, "1 h"), (3600, "1 h"), (4663, "1 h 18 min")],
+)
+def test_lengths_are_rounded_to_minutes(seconds, label):
+    assert length_label(seconds) == label
+
+
+def test_replies_nest_no_deeper_than_the_limit():
+    comments = [{"id": number, "parent": number - 1 if number > 1 else None} for number in range(1, 40)]
+    depth, level = 0, comment_tree(comments)
+    while level:
+        depth, level = depth + 1, level[0]["children"]
+    assert depth == MAX_COMMENT_DEPTH
+
+
+def test_the_time_of_a_comment_is_local(settings):
+    settings.TIME_ZONE = "Europe/Berlin"
+    page = SimpleNamespace(
+        pk=1,
+        slug="post",
+        page_type="cast.Post",
+        comments=[{"id": 1, "parent": None, "date": datetime(2024, 6, 30, 22, 30, tzinfo=tz.utc)}],
+    )
+    blog = SimpleNamespace(pk=2, comment_post_url="/post/", wagtail_api_pages_url="/api/")
+    with timezone.override("Europe/Berlin"):
+        [comment] = cast_vue_comments({"page": page, "blog": blog})["props"]["comments"]
+    assert comment["dateLabel"].startswith("July 1, 2024")
+
+
+def test_code_and_script_of_a_finished_page(client, blog, owner):
+    code = {"language": "python", "source": "print(1)"}
+    post = blog.add_child(instance=Post(title="Post", slug="post", owner=owner, body=body(("code", code))))
+    content = get_page(client, post.url)
+    assert re.search(r'<(?:pre|div)[^>]*tabindex="0"', content)
+    assert re.search(
+        r'<script[^>]*type="module"[^>]*fetchpriority="low"|fetchpriority="low"[^>]*type="module"', content
+    )

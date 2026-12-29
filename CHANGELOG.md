@@ -17,6 +17,9 @@
 - Headings of a post body follow the heading of the page or list entry without skipping a level, images, frames and videos with their posters load when they come into view, and the first image of a post page loads at once. The script gives way to images and text, and phones get the size of a photo that fits the theme's text column. Covers of posts are about half as heavy.
 - The cover of a post has its real size in the page, so the text below no longer moves when a cover that is not square arrives (new tag `cast_vue_cover`; `cast_vue_cover_url` still gives the address alone).
 - A cover whose file is missing or broken no longer turns a list or a post into an error page; the page shows no cover.
+- The image viewer shows a picture in full on a wide screen too; its lower part was cut off there.
+- Typing in the field for tags or categories shows every match, no longer only the first 20.
+- Lists work with django-cast 0.2.67 to 0.2.70 again. Unused styles (`.cv-choice`, `.cv-choices`) and icons are gone.
 - Links around images without an alternative text have a name for screen readers.
 - The cover of a post, the picture its text begins with and the posters of videos come small and from the site itself, if the site includes `cast.picture_urls` (django-cast 0.2.71). On a phone the largest picture then needs no connection to another host. Without the addresses everything stays as it was.
 - The markup of a gallery is about a tenth smaller: `data-fullsrc`, `data-modal-src` and the repeated sizes are gone, the viewer takes the large picture from the link.

@@ -367,8 +367,8 @@ expects for this theme.
 ### Styleguide with local demo data
 
 django-cast's development styleguide renders this theme's `Styleguide.vue`
-(typography, buttons, filter form, post list, one post with media and
-comments, error texts) from a synthetic data set it creates itself. Use the
+(typography, buttons, search field and comment form, post list, one post with
+media, error texts) from a synthetic data set it creates itself. Use the
 example project of a django-cast checkout next to this one
 (`../django-cast`); its development settings add `../cast-vue` to the Python
 path and register the theme. In the django-cast checkout:
@@ -397,8 +397,8 @@ in with the staff account, then open
 owned by an inactive `styleguide` account. The Theme menu at the top reloads
 the page in another theme and keeps the query parameters the page was opened
 with. Check the page at 320 px and on a desktop width in light and dark mode;
-the section links jump to their sections, and a search without results shows
-the empty state.
+the section links jump to their sections. Filters and the empty result are part
+of the list page itself; open one of the seeded blogs for them.
 
 `CAST_VUE_VITE_PORT` (default 5173) sets the Vite port. Development asset URLs
 name the port Vite actually listens on, so the bundled fonts load from Vite

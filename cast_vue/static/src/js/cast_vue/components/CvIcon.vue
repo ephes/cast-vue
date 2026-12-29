@@ -17,12 +17,9 @@ import { computed } from 'vue';
 const ICONS: Record<string, string[]> = {
   play: ['M8 5.5v13a.5.5 0 0 0 .77.42l10-6.5a.5.5 0 0 0 0-.84l-10-6.5A.5.5 0 0 0 8 5.5z'],
   pause: ['M6 4h4.5v16H6z', 'M13.5 4H18v16h-4.5z'],
-  back: ['M3 12a9 9 0 1 0 3-6.7', 'M3 4v5h5'],
-  forward: ['M21 12a9 9 0 1 1-3-6.7', 'M21 4v5h-5'],
   volume: ['M11 5 6 9H3v6h3l5 4z', 'M15.5 8.5a5 5 0 0 1 0 7', 'M18.5 5.5a9 9 0 0 1 0 13'],
   muted: ['M11 5 6 9H3v6h3l5 4z', 'm16 9 5 6', 'm21 9-5 6'],
   search: ['M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z', 'm20 20-3.5-3.5'],
-  filter: ['M4 6h16', 'M7 12h10', 'M10 18h4'],
   close: ['M6 6l12 12', 'M18 6 6 18'],
   left: ['M15 5l-7 7 7 7'],
   right: ['M9 5l7 7-7 7'],
@@ -38,11 +35,6 @@ const ICONS: Record<string, string[]> = {
   system: ['M3 5h18v11H3z', 'M8 20h8', 'M12 16v4'],
   check: ['m5 12 4 4L19 6'],
   reply: ['M9 14 4 9l5-5', 'M4 9h9a7 7 0 0 1 7 7v3'],
-  rss: ['M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16M4 20h.01'],
-  podcast: ['M9 14a4 4 0 1 1 6 0m-8 3a8 8 0 1 1 10 0m-5-5h.01M12 16v5'],
-  headphones: ['M4 14v-2a8 8 0 0 1 16 0v2M4 14h4v6H6a2 2 0 0 1-2-2zm16 0h-4v6h2a2 2 0 0 0 2-2z'],
-  music: ['M9 18V6l11-2v12M9 18a2.5 2.5 0 1 1-2.5-2.5H9zm11-2a2.5 2.5 0 1 1-2.5-2.5H20z'],
-  video: ['M3 5h18v14H3zM10 9l5 3-5 3z'],
 };
 const FILLED = new Set(['play', 'pause']);
 

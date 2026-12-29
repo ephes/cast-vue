@@ -1,3 +1,5 @@
 [flake8]
 max-line-length = 119
+# black puts a space before the colon of a slice
+extend-ignore = E203
 exclude = .tox,.git,*/migrations/*,CACHE,docs,node_modules
