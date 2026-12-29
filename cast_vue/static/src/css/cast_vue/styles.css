@@ -513,6 +513,8 @@ main:focus { outline: none; box-shadow: none; }
 }
 .cv-search__button:hover { background: var(--cv-here); color: var(--cv-on-here); }
 
+/* Safari would break a long value into lines that the field cuts off. */
+.cv-input { white-space: nowrap; hyphens: none; }
 .cv-input,
 .cv-select,
 .cv-textarea {
