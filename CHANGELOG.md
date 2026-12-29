@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The installation steps in the README work in a new project. They used `ROOT_DIR`, which most projects do not have, and settings that django-vite ignores next to the `DJANGO_VITE` of django-cast.
 - Update dependencies.
 - When an audio file is missing or damaged, the player goes on with the next format of the episode at the same position. Before, it only showed that the audio could not be played. The message now appears when no format is left, and the play button starts over at the same position, also at the very beginning.
 - **Django renders every page in full; Vue takes over only the player, play buttons, comments, image viewer and appearance menu.** Posts, search, filters, archive, pagination, comments and chapters are in the HTML and work without JavaScript, for readers and search engines alike. Links are ordinary page loads; while an episode is loaded in the player the theme exchanges the page content itself, so playback continues. The bundle no longer contains vue-router and pinia. See "How the pages work" and "Upgrading from 0.0.30 or older" in the README: `cast/vue/spa.html` and `data-cv-spa` are gone, and sites with their own `base.html` need `#cv-app` and `#cv-overlays`.

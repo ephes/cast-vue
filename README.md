@@ -16,36 +16,33 @@ The theme needs Python 3.11 or newer and django-cast 0.2.67 or newer for
 feed visibility. With django-cast 0.2.67, podcast feeds can fail when their
 episodes use different audio formats.
 
-### 2. Add entries to INSTALLED_APPS
+### 2. Add the theme to your settings
 
-You will need to add `django_vite` and `cast_vue.apps.CastVueConfig`
-to your INSTALLED_APPS in your Django settings.
-
-Then, set the DJANGO_VITE_ASSETS_PATH and DJANGO_VITE_DEV_MODE like so:
+Your project needs a working django-cast, see its
+[installation guide](https://django-cast.readthedocs.io/en/develop/installation.html).
+Add this at the end of your settings, after `INSTALLED_APPS` and `DJANGO_VITE`:
 
 ```python
-INSTALLED_APPS = [
-    ...
-    'django_vite',
-    'cast_vue.apps.CastVueConfig',
-    ...
-]
+INSTALLED_APPS += ["cast_vue.apps.CastVueConfig"]
 
-# For production
-DJANGO_VITE_ASSETS_PATH = ROOT_DIR.path("staticfiles").path("cast_vue")  # does not matter for development
-DJANGO_VITE_MANIFEST_PATH = DJANGO_VITE_ASSETS_PATH.path("manifest.json")
-DJANGO_VITE_STATIC_URL_PREFIX = "cast_vue/"  # really important for production!
-DJANGO_VITE_DEV_MODE = DEBUG
+# The JavaScript of the theme, next to the "cast" entry of django-cast
+DJANGO_VITE["cast_vue"] = {"static_url_prefix": "cast_vue/"}
+```
 
-# For development
-DJANGO_VITE_ASSETS_PATH = "need to be set but doesn't matter"
-DJANGO_VITE_DEV_MODE = True
+Without the `DJANGO_VITE` entry every page in the `vue` theme answers with an
+error 500 ("Cannot find cast_vue in DJANGO_VITE settings").
+
+Then collect the static files, also for `runserver`, because django-vite reads
+the manifest of the theme from `STATIC_ROOT`, and restart the server:
+
+```shell
+python manage.py collectstatic
 ```
 
 ### 3. Set the theme in Wagtail admin
 
-You can set the theme to `vue` in the Wagtail admin for the
-complete site or just one blog.
+Select `vue` under **Settings → Template base directory** for the complete
+site, or in the field **Template base dir** of a single blog.
 
 ### End
 
@@ -364,6 +361,14 @@ Seeking needs a media host that answers HTTP range requests (any production
 web server or object store does; Django's `runserver` does not).
 
 ### Run Vite Development Server
+
+Tell django-vite to load the theme from the Vite server instead of the
+collected files. Replace the entry from the installation in your development
+settings:
+
+```python
+DJANGO_VITE["cast_vue"] = {"dev_mode": True}
+```
 
 ```shell
 npx vite
