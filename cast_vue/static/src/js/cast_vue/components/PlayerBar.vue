@@ -13,6 +13,7 @@
           :is="player.ref?.url ? 'a' : 'span'"
           class="cv-player-bar__title"
           :href="player.ref?.url || undefined"
+          @click.exact="backToPlayer"
         >{{ title }}</component>
       </div>
       <div class="cv-player-bar__seek cv-seek" :style="{ '--cv-progress': progress + '%' }">
@@ -95,6 +96,18 @@ function onToggle() {
   if (player.status === 'loading') return;
   if (player.playing) pause();
   else void resume();
+}
+
+// On the page of the episode the title leads back up to the player. Loading the
+// page again would lose a comment that is being written.
+function backToPlayer(event: MouseEvent) {
+  const url = player.ref?.url;
+  if (!url || new URL(url, window.location.href).pathname !== window.location.pathname) return;
+  const own = document.querySelector<HTMLElement>('.cv-player[data-cv-loaded]');
+  if (!own) return;
+  event.preventDefault();
+  own.scrollIntoView();
+  own.querySelector<HTMLElement>('.cv-player__play')?.focus({ preventScroll: true });
 }
 
 // Content must not hide behind the bar: publish its height as --cv-bar-h.

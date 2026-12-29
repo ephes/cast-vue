@@ -280,8 +280,10 @@ while the reader browses. It crossfades with the View Transitions API unless
 the reader prefers reduced motion, restores the scroll position on Back and
 Forward, and leaves everything it cannot exchange (another theme, a download,
 an error) to the browser. The player bar and the image viewer live in
-`#cv-overlays`, outside the exchanged element. A site script that sets up
-elements inside the page has to run again after an exchange.
+`#cv-overlays`, outside the exchanged element; an open picture closes with the
+page it belongs to. On the page of the loaded episode the title in the player
+bar leads back to the player without loading the page again. A site script that
+sets up elements inside the page has to run again after an exchange.
 
 The body of a post comes from the editor. `page_html.py` puts its headings
 below the heading of the page or list entry without skipping a level, loads
@@ -508,8 +510,9 @@ lockfile, so the pytest job installs the newest django-cast, Django and Wagtail
 releases that `pyproject.toml` allows.
 
 `tests/test_player_browser.py` plays missing, damaged and interrupted audio
-files with the built bundle in Chromium and WebKit. It is skipped unless asked
-for, and Playwright is not a project dependency:
+files with the built bundle in Chromium and WebKit, and moves between pages
+while an episode plays. It is skipped unless asked for, and Playwright is not a
+project dependency:
 
 ```shell
 just js-build-sync

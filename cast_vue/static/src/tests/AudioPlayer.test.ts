@@ -84,6 +84,22 @@ describe("AudioPlayer.vue full player", () => {
     vi.unstubAllGlobals();
   });
 
+  test("two players on one page name their own parts", async () => {
+    document.body.innerHTML = [1, 2].map((id) => `<div data-cv-island="player" data-cv-props='{"apiUrl": "/api/${id}/"}'></div>`).join("");
+    mountIslands({ player: AudioPlayer });
+    await flushPromises();
+    for (const slot of document.querySelectorAll<HTMLElement>("[data-cv-island]")) {
+      const transcript = [...slot.querySelectorAll<HTMLElement>(".cv-player__tool")].find((tool) => tool.textContent!.includes("Transcript"))!;
+      transcript.click();
+      await flushPromises();
+      const controls = [...slot.querySelectorAll("[aria-controls]")].map((button) => button.getAttribute("aria-controls")!);
+      expect(controls).toHaveLength(2);
+      for (const id of controls) expect(slot.contains(document.getElementById(id)), id).toBe(true);
+    }
+    unmountIslands(document.body);
+    document.body.innerHTML = "";
+  });
+
   test("hands over to the player bar when its display leaves the screen", async () => {
     let report: (entries: { isIntersecting: boolean }[]) => void = () => {};
     const observed: Element[] = [];

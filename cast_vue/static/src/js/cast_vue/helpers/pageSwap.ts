@@ -60,6 +60,8 @@ async function fetchPage(url: string, signal: AbortSignal): Promise<{ page: Docu
 function exchange(page: Document): void {
   const current = document.getElementById(SHELL)!;
   const next = document.importNode(page.getElementById(SHELL)!, true);
+  // A picture open in the viewer belongs to the page that goes.
+  document.querySelector<HTMLDialogElement>("#cv-overlays dialog[open]")?.close();
   hooks.leave(current);
   current.replaceWith(next);
   document.title = page.title;

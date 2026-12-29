@@ -1,5 +1,6 @@
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { mount } from "@vue/test-utils";
+import AudioPlayer from "@/components/AudioPlayer.vue";
 import PlayerBar from "@/components/PlayerBar.vue";
 import { player, resetPlayerForTests } from "@/player/engine";
 
@@ -54,4 +55,30 @@ test("tells in the bar when an episode cannot be played", async () => {
   expect(wrapper.get('[role="alert"]').text()).toBe("The audio could not be loaded.");
   expect(wrapper.get(".cv-player-bar__title").text()).toBe("Episode");
   wrapper.unmount();
+});
+
+test.each([
+  ["the page of the episode", "/show/episode/?theme=vue", {}, true],
+  ["the page of the episode, in a new tab", "/show/episode/", { metaKey: true }, false],
+  ["another page that shows the player", "/show/", {}, false],
+])("the title leads back to the player instead of loading the page again: %s", async (_, address, keys, stays) => {
+  history.replaceState(null, "", address);
+  const slot = document.body.appendChild(document.createElement("div"));
+  const episode = { duration: 96, audio: [], chapters: [] };
+  const other = mount(AudioPlayer, { attachTo: slot, props: { apiUrl: "/api/2/", url: "/show/episode/", episode } });
+  const own = mount(AudioPlayer, { attachTo: slot, props: { apiUrl: "/api/1/", url: "/show/episode/", episode } });
+  const wrapper = await render("/show/episode/");
+  player.inlineVisible = 0;
+  await wrapper.vm.$nextTick();
+  const scrolled: Element[] = [];
+  Element.prototype.scrollIntoView = vi.fn(function (this: Element) { scrolled.push(this); });
+
+  const click = new MouseEvent("click", { bubbles: true, cancelable: true, ...keys });
+  wrapper.get(".cv-player-bar__title").element.dispatchEvent(click);
+  expect(click.defaultPrevented).toBe(stays);
+  expect(scrolled).toEqual(stays ? [own.element] : []);
+  expect(document.activeElement === own.get(".cv-player__play").element).toBe(stays);
+  for (const mounted of [wrapper, own, other]) mounted.unmount();
+  slot.remove();
+  history.replaceState(null, "", "/");
 });

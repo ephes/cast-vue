@@ -3,6 +3,7 @@
     ref="root"
     class="cv-player"
     :class="{ 'is-started': shownTime > 0 || current, 'is-playing': playing }"
+    :data-cv-loaded="current || undefined"
     :aria-label="title ? t('Audio player: %(title)s', { title }) : t('Audio player')"
     @keydown="onKeydown"
   >

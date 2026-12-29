@@ -1,4 +1,5 @@
-"""The built player with audio files that are missing, damaged or break off, in Chromium and WebKit.
+"""The built player in Chromium and WebKit: audio files that are missing, damaged or break off, and
+what a reader keeps while an episode plays.
 
 CAST_RUN_BROWSER=1 python -m pytest tests/test_player_browser.py
 """
@@ -104,6 +105,13 @@ def media_site():
     server.server_close()
 
 
+def with_bundle(content: str) -> bytes:
+    manifest = json.loads(Path(finders.find("cast_vue/manifest.json")).read_text())["js/cast_vue/main.ts"]
+    built = f'<link rel="stylesheet" href="/static/cast_vue/{manifest["css"][0]}">'
+    built += f'<script type="module" src="/static/cast_vue/{manifest["file"]}"></script>'
+    return content.replace("</head>", f"{built}</head>").encode()
+
+
 @pytest.fixture
 def open_player(client, podcast, owner, make_audio, media_site):  # noqa: F811
     """Puts the page of an episode with the named files on the site. The database is only needed here."""
@@ -117,9 +125,6 @@ def open_player(client, podcast, owner, make_audio, media_site):  # noqa: F811
     content = get_page(client, episode.url)
     api_url = audio.get_podlove_url(episode.pk)
     api = client.get(api_url).json()
-    manifest = json.loads(Path(finders.find("cast_vue/manifest.json")).read_text())["js/cast_vue/main.ts"]
-    built = f'<link rel="stylesheet" href="/static/cast_vue/{manifest["css"][0]}">'
-    built += f'<script type="module" src="/static/cast_vue/{manifest["file"]}"></script>'
 
     def with_files(match: re.Match, files: list[dict]) -> str:
         props = json.loads(html.unescape(match[1]))
@@ -132,16 +137,48 @@ def open_player(client, podcast, owner, make_audio, media_site):  # noqa: F811
             r'data-cv-island="player" data-cv-props="([^"]*)"', lambda match: with_files(match, files), content
         )
         assert players == 1
-        media_site.files["/episode/"] = shown.replace("</head>", f"{built}</head>").encode()
+        media_site.files["/episode/"] = with_bundle(shown)
         media_site.files[urlsplit(api_url).path] = json.dumps({**api, "audio": files}).encode()
         page.goto(f"{media_site.url}/episode/")
 
     return show
 
 
-# Django refuses the ORM once Playwright runs, so `open_player` has to come first.
+@pytest.fixture
+def show_site(client, podcast, owner, make_audio, media_site, settings):  # noqa: F811
+    """Puts a list and its episode on the site: two players, a picture and a comment form."""
+    settings.CAST_COMMENTS_ENABLED = True
+    podcast.comments_enabled = True
+    podcast.save()
+    audio, bonus = make_audio("Synthetic audio"), make_audio("Bonus")
+    text = [("paragraph", "<p>Synthetic show notes.</p>" * 40), ("audio", bonus.pk)]
+    episode = podcast.add_child(
+        instance=Episode(
+            title="Synthetic episode",
+            slug="episode",
+            owner=owner,
+            podcast_audio=audio,
+            comments_enabled=True,
+            body=body(detail=text),
+        )
+    )
+    comments = '<section class="cv-comments"'
+    photo = '<a id="photo" href="/photo.svg" data-cv-image><img src="/photo.svg" alt="Photo"></a>'
+    media_site.files["/photo.svg"] = b'<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60"/>'
+    for address in (podcast.url, episode.url):
+        content = get_page(client, address)
+        media_site.files[address] = with_bundle(content.replace(comments, photo + comments))
+    for sound in (audio, bonus):
+        media_site.files[sound.mp3.url] = media_site.good
+        api_url = sound.get_podlove_url(episode.pk)
+        media_site.files[urlsplit(api_url).path] = json.dumps(client.get(api_url).json()).encode()
+    return media_site.url + podcast.url, media_site.url + episode.url
+
+
+# Django refuses the ORM once Playwright runs, so the pages have to come first.
 @pytest.fixture(params=["chromium", "webkit"])
-def page(request, open_player, media_site):
+def page(request, media_site):
+    request.getfixturevalue("show_site" if "show_site" in request.fixturenames else "open_player")
     with playwright_api.sync_playwright() as playwright:
         browser_type = getattr(playwright, request.param)
         if not Path(browser_type.executable_path).exists():
@@ -224,3 +261,60 @@ def test_the_player_goes_on_where_a_file_broke_off(page, open_player, media_site
     play_button(page).click()
     page.wait_for_function("audio.error === null && !audio.paused")
     assert expect_playback(page, "breaking", after=position) < position + 5
+
+
+def test_the_title_in_the_bar_leads_to_the_player_and_keeps_a_comment(page, show_site):
+    _, episode = show_site
+    page.goto(episode)
+    player = page.locator(".cv-player").first
+    player.locator(".cv-player__play").click()
+    page.wait_for_function("window.audio?.currentTime > 0")
+    draft = page.get_by_role("textbox", name="Comment")
+    draft.scroll_into_view_if_needed()
+    draft.fill("A draft")
+    title = page.locator("a.cv-player-bar__title")
+    expect(title).to_be_visible()
+    before = page.evaluate("[location.href, history.length]")
+    requests = []
+    page.on("request", lambda sent: requests.append(sent.url))
+
+    title.click()
+    expect(page.locator(".cv-player-bar")).to_have_count(0)
+    expect(player.locator(".cv-player__display")).to_be_in_viewport(ratio=0.9)
+    expect(player.locator(".cv-player__play")).to_be_focused()
+    expect(draft).to_have_value("A draft")
+    assert page.evaluate("[location.href, history.length]") == before
+    assert not [url for url in requests if url.startswith(episode)]
+    assert not page.evaluate("audio.paused")
+
+
+def test_back_closes_the_picture_of_the_page_it_leaves(page, show_site):
+    overview, episode = show_site
+    page.goto(overview)
+    page.locator(".cv-play").first.click()
+    page.wait_for_function("window.audio?.currentTime > 0")
+    page.locator(".cv-stream__item a", has_text="Synthetic episode").first.click()
+    expect(page.locator(".cv-post--episode")).to_have_count(1)
+    page.locator("#photo").click()
+    viewer = page.locator("dialog.cv-viewer")
+    expect(viewer).to_be_visible()
+
+    page.go_back()
+    expect(page.locator(".cv-post--episode")).to_have_count(0)
+    assert page.url.startswith(overview)
+    expect(viewer).to_be_hidden()
+    expect(page.locator("#cv-main")).to_be_focused()
+    assert not page.evaluate("audio.paused")
+
+    page.go_forward()
+    expect(page.locator(".cv-post--episode")).to_have_count(1)
+    page.locator("#photo").click()
+    expect(viewer.locator(".cv-viewer__image")).to_be_visible()
+
+
+def test_the_buttons_of_each_player_name_its_own_parts(page, show_site):
+    page.goto(show_site[1])
+    controls = page.locator(".cv-player [aria-controls]")
+    expect(controls).to_have_count(2)
+    own = "one => one.closest('.cv-player').contains(document.getElementById(one.getAttribute('aria-controls')))"
+    assert controls.evaluate_all(f"all => all.map({own})") == [True, True]

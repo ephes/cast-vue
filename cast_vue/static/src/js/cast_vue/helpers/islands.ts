@@ -7,6 +7,7 @@ import { createApp, type App, type Component } from "vue";
 // without JavaScript get.
 
 const mounted = new Map<HTMLElement, App>();
+let started = 0;
 
 export function mountIslands(islands: Record<string, Component>, root: ParentNode = document): void {
   root.querySelectorAll<HTMLElement>("[data-cv-island]").forEach((element) => {
@@ -15,6 +16,8 @@ export function mountIslands(islands: Record<string, Component>, root: ParentNod
     try {
       const app = createApp(component, JSON.parse(element.dataset.cvProps || "{}"));
       app.provide("cv-island", element);
+      // Every app counts its ids (useId) from zero.
+      app.config.idPrefix = `cv${++started}`;
       app.mount(element);
       mounted.set(element, app);
     } catch (cause) {

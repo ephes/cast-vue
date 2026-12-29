@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- On the page of an episode, its title in the player bar leads back up to the player. Before, it loaded the page again and a comment that was being written was lost.
+- Going back while a picture is open in the image viewer closes it. While an episode was loaded in the player, the picture stayed open over the page before.
+- When a page has several players, the buttons for the transcript and the keyboard shortcuts of each one name its own parts to assistive technology, no longer those of the first.
 - The installation steps in the README work in a new project. They used `ROOT_DIR`, which most projects do not have, and settings that django-vite ignores next to the `DJANGO_VITE` of django-cast.
 - Update dependencies.
 - When an audio file is missing or damaged, the player goes on with the next format of the episode at the same position. Before, it only showed that the audio could not be played. The message now appears when no format is left, and the play button starts over at the same position, also at the very beginning.

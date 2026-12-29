@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
-import { defineComponent, h } from "vue";
+import { createApp, defineComponent, h } from "vue";
+import PageOverlays from "@/components/PageOverlays.vue";
 import { mountIslands, unmountIslands } from "@/helpers/islands";
 import { installPageSwap } from "@/helpers/pageSwap";
 import { player, resetPlayerForTests } from "@/player/engine";
@@ -11,6 +12,10 @@ const page = (title: string, body: string, lang = "en") => `<!DOCTYPE html><html
   <link rel="canonical" href="https://example.org/${title}/"></head><body><div id="cv-app">${body}<main id="cv-main" tabindex="-1"></main></div></body></html>`;
 
 const enter = (root: ParentNode) => mountIslands({ probe: Probe }, root);
+// As in main.ts: the overlays hear a click before the page exchange does.
+const overlays = document.createElement("div");
+overlays.id = "cv-overlays";
+createApp(PageOverlays).mount(overlays);
 installPageSwap({ leave: unmountIslands, enter });
 
 let respond: (url: string) => Response;
@@ -158,6 +163,28 @@ test("goes back to where the reader was", async () => {
   history.back();
   await vi.waitFor(() => expect(document.title).toBe("First"));
   expect(window.scrollTo).toHaveBeenLastCalledWith(0, 420);
+});
+
+test("an open picture closes when Back leaves its page, and playback goes on", async () => {
+  // jsdom knows <dialog> but not its methods.
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new Event("close")); };
+  document.body.append(overlays);
+  player.key = "http://localhost:3000/api/1/";
+  player.playing = true;
+  respond = () => new Response(page("Second", `<a id="photo" href="/a.jpg" data-cv-image><img src="/s.jpg"></a>`), { headers: { "Content-Type": "text/html" } });
+  click("next");
+  await flushPromises();
+  click("photo");
+  await flushPromises();
+  expect(document.querySelector("dialog")!.open).toBe(true);
+
+  respond = () => new Response(page("First", ""), { headers: { "Content-Type": "text/html" } });
+  history.back();
+  await vi.waitFor(() => expect(document.title).toBe("First"));
+  expect(document.querySelector("dialog")!.open).toBe(false);
+  expect(document.activeElement?.id).toBe("cv-main");
+  expect(player.playing).toBe(true);
 });
 
 test("a broken island leaves its server markup and the others alone", () => {
