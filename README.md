@@ -203,9 +203,10 @@ primary buttons (`.cast-newsletter-form`, `.cast-newsletter`).
 The bundle contains Sofia Sans as three WOFF2 files, cut down to the characters
 of Western and Central European languages: Latin with the weights 400 to 900 in
 one file (24 kB), Latin Extended and italic (13 kB each). `base.html` preloads
-the first, a browser loads the others only when a page uses them. Until the font
-has loaded, text is set in Arial, scaled to the metrics of Sofia Sans so nothing
-moves when it arrives. The licence text is in
+the first, a browser loads the others only when a page uses them. If the font
+arrives after the page is painted (`font-display: optional`), this page stays in
+Arial, scaled to the metrics of Sofia Sans, so nothing moves; the font is used
+from the next page on. The licence text is in
 `cast_vue/static/src/fonts/sofia-sans/OFL.txt`.
 
 - The stylesheet refers to the fonts with relative URLs, so they work under any

@@ -18,6 +18,7 @@
 - The cover of a post has its real size in the page, so the text below no longer moves when a cover that is not square arrives (new tag `cast_vue_cover`; `cast_vue_cover_url` still gives the address alone).
 - A cover whose file is missing or broken no longer turns a list or a post into an error page; the page shows no cover.
 - The image viewer shows a picture in full on a wide screen too; its lower part was cut off there.
+- A font that arrives after a page is painted is used from the next page on, so that the text no longer moves. Upright covers of posts are sharper: they are 512 pixels wide now, like the others.
 - Embedded pages in a post without a title get one for screen readers, with the site they come from. The poster of a video at the start of a post loads at once.
 - Safari shows a long feed address in one line of its field, no longer cut off in the middle of a second one.
 - Typing in the field for tags or categories shows every match, no longer only the first 20.

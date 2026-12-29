@@ -34,8 +34,9 @@ register = template.Library()
 PREVIEW_PARAMETERS = ("theme", "template_base_dir")
 MAX_COMMENT_DEPTH = 32
 COVER_RENDITION = "fill-512x512|format-webp"
-# Often the largest picture on a phone, so lighter than django-cast's poster of the same size.
-POST_COVER_RENDITION = "max-512x512|format-webp|webpquality-65"
+# Often the largest picture on a phone, so lighter than django-cast's poster. As wide as the text
+# of a phone at 1.5 pixels per point, also if it is upright.
+POST_COVER_RENDITION = "max-512x768|format-webp|webpquality-65"
 # From this many tags or categories on, a field narrows the list.
 SEARCHABLE_FACETS = 12
 

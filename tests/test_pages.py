@@ -417,6 +417,14 @@ def test_an_image_that_opens_the_post_loads_at_once(client, blog, owner, cover):
     assert text.count('loading="lazy"') == (2 if cover else 1)
 
 
+def test_an_upright_cover_is_as_wide_as_the_others(client, blog, owner):
+    from wagtail.images.tests.utils import get_test_image_file
+
+    image = get_image_model().objects.create(title="Synthetic image", file=get_test_image_file(size=(600, 900)))
+    post = blog.add_child(instance=Post(title="Post", slug="post", owner=owner, cover_image=image))
+    assert 'width="512" height="768"' in get_page(client, post.url)
+
+
 @pytest.mark.parametrize("cover", [False, True])
 def test_the_first_pictures_of_a_post_come_from_the_site(client, blog, owner, cover):
     pytest.importorskip("cast.page_pictures")
