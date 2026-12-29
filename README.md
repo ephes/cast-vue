@@ -376,7 +376,6 @@ path and register the theme. In the django-cast checkout:
 
 ```shell
 cd example
-export CAST_STYLEGUIDE_REMOTE_MEDIA=0  # generated tone, video and images, no downloads
 export CAST_VITE_DEV_MODE=0 CAST_BOOTSTRAP5_VITE_DEV_MODE=0
 uv run python manage.py migrate
 uv run python manage.py createsuperuser
