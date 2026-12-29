@@ -163,6 +163,54 @@ describe("player engine", () => {
     expect(player).toMatchObject({ status: "ready", playing: true, currentTime: position });
   });
 
+  // The fixture's episode lasts 96 seconds.
+  function endAt(time: number) {
+    const audio = lastAudio();
+    Object.defineProperty(audio, "readyState", { value: 4, configurable: true });
+    for (const name of ["loadedmetadata", "playing"]) audio.dispatchEvent(new Event(name));
+    audio.currentTime = time;
+    for (const name of ["timeupdate", "pause", "ended"]) audio.dispatchEvent(new Event(name));
+    return audio;
+  }
+
+  test("an end long before the end of the episode is a broken connection, as WebKit reports it", async () => {
+    const started = playEpisode({ apiUrl: A });
+    answer(A, "Episode A"); await started;
+    const audio = endAt(42);
+    expect(audio.src).toContain("/media/a.m4a");
+    expect(player).toMatchObject({ status: "error", error: "The audio could not be played.", playing: false, currentTime: 42 });
+    expect(savedPosition(A)).toBe(42);
+
+    // The browser cannot go further with what it has, but the next try can.
+    skip(30);
+    audio.dispatchEvent(new Event("timeupdate"));
+    expect(audio.currentTime).toBe(42);
+    expect(player.currentTime).toBe(72);
+
+    toggle({ apiUrl: A }); await flushPromises();
+    answer(A, "Episode A"); await flushPromises();
+    audio.dispatchEvent(new Event("loadedmetadata"));
+    expect(audio.currentTime).toBe(72);
+    expect(player).toMatchObject({ status: "ready", error: "", playing: true, currentTime: 72 });
+  });
+
+  test("an end near the end of the episode is no failure and forgets the position", async () => {
+    window.localStorage.setItem("cast-vue:player", JSON.stringify({ positions: { ["http://localhost:3000" + A]: 70 } }));
+    const started = playEpisode({ apiUrl: A });
+    answer(A, "Episode A"); await started;
+    endAt(90);
+    expect(player).toMatchObject({ status: "ready", error: "", playing: false });
+    expect(savedPosition(A)).toBe(0);
+  });
+
+  test("a file shorter than the episode's data says ends normally", async () => {
+    const started = playEpisode({ apiUrl: A });
+    answer(A, "Episode A"); await started;
+    Object.defineProperty(lastAudio(), "duration", { value: 60, configurable: true });
+    endAt(60);
+    expect(player).toMatchObject({ status: "ready", error: "", playing: false });
+  });
+
   test("late media events of the previous episode never touch the next one's position", async () => {
     const first = playEpisode({ apiUrl: A });
     answer(A, "Episode A"); await first;

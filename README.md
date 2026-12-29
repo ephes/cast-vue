@@ -351,8 +351,10 @@ The player starts with the first format the browser says it can play. If that
 file is missing or fails before it is heard, the player goes on with the next
 format at the same position, and the message appears only when none is left. A
 file that breaks off while it plays is not replaced: the message appears, and
-the play button goes on where it stopped. WebKit (Safari) does not report such
-a break; its player counts on without sound.
+the play button goes on where it stopped. WebKit (Safari) reports a broken
+connection as the end of the file, so an end more than ten seconds before the
+end of the episode counts as such a break. Sometimes WebKit reports nothing at
+all; then the player keeps showing that it is loading.
 
 Only `http(s)` audio, cover and link URLs are used, and titles, chapters and
 transcripts are rendered as text, never as HTML.

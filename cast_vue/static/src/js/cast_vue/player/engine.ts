@@ -139,6 +139,12 @@ function ensureAudio(): HTMLAudioElement {
   element.addEventListener("canplay", () => { if (ownsMedia()) player.waiting = false; });
   element.addEventListener("ended", () => {
     if (!ownsMedia()) return;
+    // WebKit also says "ended", and shortens `element.duration`, when the connection broke.
+    const length = Math.min(player.duration, player.meta?.duration || Infinity);
+    if (element.currentTime < length - RESUME_MARGIN_SECONDS) {
+      reportFailure();
+      return;
+    }
     player.playing = false;
     savePosition();
   });
@@ -149,13 +155,17 @@ function ensureAudio(): HTMLAudioElement {
       if (player.playing) void startPlayback(element);
       return;
     }
-    player.playing = false;
-    player.waiting = false;
-    player.status = "error";
-    player.error = t("The audio could not be played.");
+    reportFailure();
   });
   audio = element;
   return element;
+}
+
+function reportFailure(): void {
+  player.playing = false;
+  player.waiting = false;
+  player.status = "error";
+  player.error = t("The audio could not be played.");
 }
 
 // The formats the browser claims to play come first.
@@ -298,7 +308,8 @@ export function seek(time: number): void {
   const target = Math.min(Math.max(0, time), limit);
   player.currentTime = target;
   if (!ownsMedia()) return;
-  if (audio.readyState >= 1) {
+  // After a failure the element may know only a part of the file; the next try starts at the target.
+  if (audio.readyState >= 1 && player.status !== "error") {
     pendingSeek = null;
     audio.currentTime = target;
   } else {

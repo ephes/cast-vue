@@ -4,13 +4,11 @@ CAST_RUN_BROWSER=1 python -m pytest tests/test_player_browser.py
 """
 
 import html
-import io
 import json
 import mimetypes
 import os
 import re
 import threading
-import wave
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -26,19 +24,14 @@ if os.environ.get("CAST_RUN_BROWSER") != "1":
 playwright_api = pytest.importorskip("playwright.sync_api")
 expect = playwright_api.expect
 
-DURATION = 60
+DURATION = 754  # of the episode in `make_audio`
+BREAK = 200  # seconds of /breaking.mp3 that arrive
 FAILED = "The audio could not be played."
 
 
 def silence() -> bytes:
-    """A readable audio file, long enough that no browser reads all of it at once."""
-    buffer = io.BytesIO()
-    with wave.open(buffer, "wb") as audio:
-        audio.setnchannels(2)
-        audio.setsampwidth(2)
-        audio.setframerate(44100)
-        audio.writeframes(bytes(4 * 44100 * DURATION))
-    return buffer.getvalue()
+    """An MP3 file of silent frames (128 kbit/s, 44.1 kHz), long enough that no browser reads all of it at once."""
+    return bytes.fromhex("fffb9000").ljust(417, b"\0") * (DURATION * 44100 // 1152)
 
 
 class Site(ThreadingHTTPServer):
@@ -50,8 +43,8 @@ class Site(ThreadingHTTPServer):
         super().__init__(("127.0.0.1", 0), Handler)
         self.url = f"http://127.0.0.1:{self.server_port}"
         self.good = silence()
-        self.files = {"/good.wav": self.good, "/damaged.wav": b"damaged" * 1000}
-        self.broken_off = threading.Event()  # ends /breaking.wav after its first seconds
+        self.files = {"/good.mp3": self.good, "/damaged.mp3": b"damaged" * 1000}
+        self.broken_off = threading.Event()  # until then /breaking.mp3 stops at BREAK, but the connection holds
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -63,11 +56,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         path = urlsplit(self.path).path
         content = self.server.files.get(path)
-        breaks = False
-        if content is None and path == "/interrupted.wav":
+        start, breaks = 0, False
+        if content is None and path == "/interrupted.mp3":
             self.close_connection = True
             return
-        if content is None and path == "/breaking.wav" and not self.server.broken_off.is_set():
+        if content is None and path == "/breaking.mp3" and not self.server.broken_off.is_set():
             content, breaks = self.server.good, True
         if content is None and path.startswith("/static/") and (found := finders.find(path.removeprefix("/static/"))):
             content = Path(found).read_bytes()
@@ -91,8 +84,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if breaks:
                 self.close_connection = True
-                self.wfile.write(content[: len(self.server.good) // 6])
-                self.server.broken_off.wait(60)
+                arrives = max(0, len(self.server.good) * BREAK // DURATION - start)
+                self.wfile.write(content[:arrives])
+                if len(content) > arrives:
+                    self.server.broken_off.wait(60)
             else:
                 self.wfile.write(content)
         except OSError:
@@ -115,6 +110,7 @@ def open_player(client, podcast, owner, make_audio, media_site):  # noqa: F811
     audio = make_audio("Synthetic audio")
     audio.chaptermarks.create(start="00:00:00", title="Intro")
     audio.chaptermarks.create(start="00:00:07", title="Second part")
+    audio.chaptermarks.create(start="00:03:10", title="Third part")
     episode = podcast.add_child(
         instance=Episode(title="Synthetic episode", slug="episode", owner=owner, podcast_audio=audio, body=body())
     )
@@ -131,7 +127,7 @@ def open_player(client, podcast, owner, make_audio, media_site):  # noqa: F811
         return f'data-cv-island="player" data-cv-props="{html.escape(json.dumps(props))}"'
 
     def show(page, *names: str) -> None:
-        files = [{"url": f"/{name}.wav", "mimeType": "audio/wav", "size": 1, "title": name} for name in names]
+        files = [{"url": f"/{name}.mp3", "mimeType": "audio/mpeg", "size": 1, "title": name} for name in names]
         shown, players = re.subn(
             r'data-cv-island="player" data-cv-props="([^"]*)"', lambda match: with_files(match, files), content
         )
@@ -181,7 +177,7 @@ def expect_playback(page, file: str, *, after: float = 0) -> float:
     expect(play_button(page)).to_have_attribute("aria-label", "Pause")
     expect(page.locator(".cv-player [role=alert]")).to_have_count(0)
     expect(page.locator(".cv-player .cv-spinner")).to_have_count(0)
-    assert page.evaluate("audio.src").endswith(f"/{file}.wav")
+    assert page.evaluate("audio.src").endswith(f"/{file}.mp3")
     return page.evaluate("audio.currentTime")
 
 
@@ -193,7 +189,7 @@ def test_the_player_says_that_no_file_plays_and_tries_again(page, open_player, m
     play_button(page).click()
     expect_failure(page)
 
-    media_site.files[f"/{names[-1]}.wav"] = media_site.good  # the file is back
+    media_site.files[f"/{names[-1]}.mp3"] = media_site.good  # the file is back
     play_button(page).click()
     assert expect_playback(page, names[-1], after=7) < 12
 
@@ -209,20 +205,22 @@ def test_the_player_goes_on_with_the_second_file(page, open_player, broken):
     assert page.evaluate("audio.paused")
 
 
-def test_the_player_goes_on_where_a_file_broke_off(page, open_player, media_site):
+@pytest.mark.parametrize("skip", [0, 30])
+def test_the_player_goes_on_where_a_file_broke_off(page, open_player, media_site, skip):
     open_player(page, "breaking", "good")
-    play_button(page).click()
-    expect_playback(page, "breaking", after=2)
+    page.get_by_role("button", name="Third part").click()
+    expect_playback(page, "breaking", after=190)
     media_site.broken_off.set()
-    if page.context.browser.browser_type.name == "webkit":
-        # WebKit reports nothing and counts on in silence, so only the way back is tested there.
-        page.evaluate("audio.dispatchEvent(new Event('error'))")
     expect_failure(page)
-    assert page.evaluate("audio.src").endswith("/breaking.wav")
+    assert page.evaluate("audio.src").endswith("/breaking.mp3")
     position = page.evaluate("audio.currentTime")
-    assert position > 2
+    assert 190 < position <= BREAK
 
-    media_site.files["/breaking.wav"] = media_site.good
+    media_site.files["/breaking.mp3"] = media_site.good
+    if skip:
+        # Further than the browser can go with the part that it has.
+        page.locator(".cv-player__controls").get_by_role("button", name="Forward 30 seconds").click()
+        position += skip
     play_button(page).click()
     page.wait_for_function("audio.error === null && !audio.paused")
     assert expect_playback(page, "breaking", after=position) < position + 5
