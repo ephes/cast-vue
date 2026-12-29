@@ -1230,6 +1230,66 @@ pre { margin: 0; padding: 1.125rem 1rem; overflow-x: auto; background: var(--cv-
   .cv-transcript { position: sticky; top: 1.5rem; height: min(44rem, 100vh - 3rem - var(--cv-bar-h, 0px)); max-height: none; margin: 0; }
 }
 
+/* A player inside a text has the width of its column, not of the page. Where time,
+   name and controls do not fit side by side it is arranged as on a phone. */
+.block-audio { container: cv-inline-player / inline-size; }
+@media (min-width: 48rem) {
+  /* The row of the name is two lines high; a third one would lie on the seek line. */
+  .block-audio .cv-player__chapter { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
+  @container cv-inline-player (max-width: 43.99rem) {
+    /* AudioPlayer.vue: no room for the transcript beside the chapters. */
+    .cv-player-slot { --cv-stacked: 1; }
+    .cv-player {
+      --cv-w: .75rem;
+      --cv-x: 1.625rem;
+      --cv-gap: 1.875rem;
+      --cv-end: 1rem;
+      --cv-start: calc(var(--cv-x) - var(--cv-w) / 2);
+      --cv-text: calc(var(--cv-x) + var(--cv-gap));
+    }
+    .cv-player__display {
+      grid-template:
+        "time total" auto
+        "chapter chapter" auto
+        "seek seek" auto
+        "controls controls" auto
+        "tools tools" auto / 1fr auto;
+      align-items: baseline;
+      column-gap: 0;
+      padding: 1.25rem var(--cv-end) .5rem var(--cv-start);
+    }
+    .cv-player__display::before,
+    .cv-player__display::after { content: none; }
+    .cv-player__display .cv-player__play { position: static; width: 4rem; height: 4rem; }
+    .cv-player__time { position: static; font-size: 2.5rem; transform: none; }
+    .block-audio .cv-player__chapter { display: block; margin-top: .375rem; font-size: inherit; font-weight: 600; line-height: 1.3; }
+    .cv-player__controls { gap: 0; min-height: 4.25rem; }
+    .cv-seek { --cv-thumb: 1.5rem; }
+
+    .cv-player__route { display: block; }
+    .is-started .cv-player__panel::before { content: ""; }
+    .cv-stop { min-height: calc(2.75rem + var(--cv-min, 0) * .125rem); }
+    .cv-stop__button { gap: 1rem; justify-content: space-between; width: calc(100% + var(--cv-text)); margin-left: calc(var(--cv-text) * -1); padding-left: var(--cv-text); }
+    .cv-stop__title { order: -1; }
+    .cv-stop__time { width: auto; }
+    .cv-transcript { position: static; height: auto; max-height: 32rem; margin-bottom: 1.5rem; }
+    .cv-transcript--loading { height: 32rem; }
+  }
+}
+
+/* The gutter of the page grows with the window, the column of the text does not. */
+@media (min-width: 72rem) {
+  @container cv-inline-player (min-width: 44rem) {
+    .cv-player {
+      --cv-gutter: 3rem;
+      --cv-x: calc(var(--cv-gutter) + 12.5rem);
+      --cv-text: calc(var(--cv-x) + var(--cv-gap));
+      --cv-end: var(--cv-gutter);
+    }
+  }
+}
+
 /* Hosts and guests stand beside the show notes. */
 .episode-contributors { margin-bottom: 2.5rem; }
 .episode-contributors__heading.episode-contributors__heading { margin: 0 0 1rem; font-size: 1.4375rem; }
@@ -1535,7 +1595,7 @@ pre { margin: 0; padding: 1.125rem 1rem; overflow-x: auto; background: var(--cv-
 
 /* Names and titles in a flex row: a word longer than the row breaks there too, instead of widening the page. */
 .cv-brand, .cv-nav a, .cv-links a, .cv-facet__list a, .cv-active__filter, .cv-entry__audio, .cv-stop__title,
-.cv-post > .cv-player-slot .cv-player__chapter, .cv-comment__user, .cv-transcript__speaker,
+.cv-player__chapter, .cv-comment__user, .cv-transcript__speaker,
 .cv-transcript-page__meta strong, .episode-contributors__name { overflow-wrap: anywhere; }
 
 /* Date and way back stand in their column, however short the title is. */

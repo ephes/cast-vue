@@ -3,6 +3,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import AudioPlayer from "@/components/AudioPlayer.vue";
 import TranscriptPanel from "@/components/TranscriptPanel.vue";
 import { clearEpisodeCacheForTests } from "@/player/episode";
+import { mountIslands, unmountIslands } from "@/helpers/islands";
 import { player, resetPlayerForTests } from "@/player/engine";
 import { memoryStorage, podlove } from "./fixtures";
 
@@ -61,6 +62,25 @@ describe("AudioPlayer.vue full player", () => {
     player.playing = true;
     await flushPromises();
     expect(wrapper.findAllComponents(TranscriptPanel)).toHaveLength(panels);
+    vi.unstubAllGlobals();
+  });
+
+  // As the page exchange does it: it scrolls right after mounting, so the
+  // transcript has to be there, or not, from the first render on.
+  test.each([["", true], ["--cv-stacked: 1", false]])("a player of the playing episode, mounted in '%s', shows the transcript at once: %s", async (style, shown) => {
+    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true })));
+    const first = render({});
+    await flushPromises();
+    await first.find(".cv-player__play").trigger("click");
+    player.playing = true;
+    await flushPromises();
+    document.body.innerHTML = `<div data-cv-island="player" data-cv-props="" style="${style}"></div>`;
+    const slot = document.body.firstElementChild as HTMLElement;
+    slot.dataset.cvProps = JSON.stringify({ apiUrl: API, title: "Episode", url: "/show/episode/" });
+    mountIslands({ player: AudioPlayer });
+    expect(Boolean(slot.querySelector(".cv-transcript"))).toBe(shown);
+    unmountIslands(document.body);
+    document.body.innerHTML = "";
     vi.unstubAllGlobals();
   });
 

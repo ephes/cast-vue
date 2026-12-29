@@ -139,7 +139,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
 import CvIcon from './CvIcon.vue';
 import TranscriptPanel from './TranscriptPanel.vue';
 import { absoluteApiUrl, loadEpisode, pageEpisode, type Cue, type EpisodeMeta } from '../player/episode';
@@ -279,8 +279,13 @@ function toggleTranscript() {
 
 // On wide screens the transcript stands beside the chapters and rides along
 // from the moment the episode plays. Until then the page stays as it loaded.
+// In a narrow column of a text (--cv-stacked, styles.css) it would push the
+// chapters down, so there only the button opens it.
+const island = inject<HTMLElement | null>('cv-island', null);
+
 watch(playing, (isPlaying) => {
   if (!isPlaying || transcriptOpened.value || !meta.value?.hasTranscript) return;
+  if (island && getComputedStyle(island).getPropertyValue('--cv-stacked')) return;
   if (window.matchMedia?.('(min-width: 72rem)').matches) toggleTranscript();
 }, { immediate: true });
 

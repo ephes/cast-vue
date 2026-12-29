@@ -14,6 +14,7 @@ export function mountIslands(islands: Record<string, Component>, root: ParentNod
     if (!component || mounted.has(element)) return;
     try {
       const app = createApp(component, JSON.parse(element.dataset.cvProps || "{}"));
+      app.provide("cv-island", element);
       app.mount(element);
       mounted.set(element, app);
     } catch (cause) {

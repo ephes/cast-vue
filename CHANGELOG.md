@@ -23,6 +23,7 @@
 - Embedded pages in a post without a title get one for screen readers, with the site they come from. The poster of a video at the start of a post loads at once.
 - Safari shows a long feed address in one line of its field, no longer cut off in the middle of a second one.
 - A very long word in the name of a commenter, guest, speaker or blog, or in a tag, active filter, chapter or audio title breaks into lines. Before, it made the page scroll sideways.
+- A player inside the text of a post stays within its column. Where the column is narrower than 44rem (tablets, episode pages) it is arranged as on a phone; before, it ran over the edge and made the page scroll sideways. Its transcript then opens only with its button. In very wide windows it keeps its room for the title and the chapters. A title too long for two lines ends in an ellipsis in a wide column, instead of lying on the seek bar. The player at the top of an episode is unchanged.
 - Typing in the field for tags or categories shows every match, no longer only the first 20.
 - Lists work with django-cast 0.2.67 to 0.2.70 again. Unused styles (`.cv-choice`, `.cv-choices`) and icons are gone.
 - Links around images without an alternative text have a name for screen readers.
