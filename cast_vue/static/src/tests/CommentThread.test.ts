@@ -41,8 +41,10 @@ test("reads the thread again after a comment was sent", async () => {
     if (init.method === "POST") return new Response(JSON.stringify({ success: true }));
     return new Response(JSON.stringify({ items: [{ comments: [comment(1, "First"), comment(3, "New")], comments_security_data: {} }] }));
   }));
+  document.body.innerHTML = '<h2 id="cv-comments-title">Kommentare (12)</h2>';
   const wrapper = mount(CommentThread, { props: props() });
   await send(wrapper, "New");
+  expect(document.body.textContent).toBe("Kommentare (2)");
   expect(requests).toEqual(["POST /comments/post/", "GET /api/pages/"]);
   expect(wrapper.findAll(".cv-comment__body").map((body) => body.text())).toEqual(["First", "New"]);
 });
@@ -57,4 +59,40 @@ test("renews the signature of a page that is older than an hour", async () => {
   const wrapper = mount(CommentThread, { props: props("1000") });
   await send(wrapper, "Late");
   expect(body).toContain("security_hash=fresh");
+});
+
+test("shows the text of a rejected field, not its HTML", async () => {
+  const error = (text: string) => `\n<div class="invalid-feedback">\n <span><strong>${text}</strong></span>\n</div>\n`;
+  const errors = { name: error("At most 50 characters."), comment: error("Use &lt;b&gt; less.") };
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ success: false, errors }))));
+  const wrapper = mount(CommentThread, { props: props() });
+  await send(wrapper, "Kept");
+  expect(wrapper.get("[role=alert]").text())
+    .toBe("Some other error occurred saving comment: Name: At most 50 characters. Comment: Use <b> less.");
+  expect((wrapper.findAll("form").at(-1)!.get("textarea").element as HTMLTextAreaElement).value).toBe("Kept");
+});
+
+test("the heading has no number while the first comment waits for approval", async () => {
+  document.body.innerHTML = '<h2 id="cv-comments-title">Comments</h2>';
+  vi.stubGlobal("fetch", vi.fn(async (_url: URL, init: RequestInit = {}) => new Response(JSON.stringify(
+    init.method === "POST" ? { success: true, awaiting_approval: true } : { items: [{ comments: [], comments_security_data: {} }] },
+  ))));
+  const wrapper = mount(CommentThread, { props: { ...props(), comments: [] } });
+  await send(wrapper, "Held");
+  expect(document.body.textContent).toBe("Comments");
+});
+
+test("a late answer leaves the heading of the next page alone", async () => {
+  document.body.innerHTML = '<h2 id="cv-comments-title">Comments (2)</h2>';
+  let answer!: (response: Response) => void;
+  vi.stubGlobal("fetch", vi.fn(async (_url: URL, init: RequestInit = {}) => (
+    init.method === "POST" ? new Response(JSON.stringify({ success: true })) : new Promise<Response>((resolve) => { answer = resolve; })
+  )));
+  const wrapper = mount(CommentThread, { props: props() });
+  await send(wrapper, "Sent");
+  wrapper.unmount();
+  document.body.innerHTML = '<h2 id="cv-comments-title">Comments (7)</h2>';
+  answer(new Response(JSON.stringify({ items: [{ comments: [comment(1, "First")], comments_security_data: {} }] })));
+  await flushPromises();
+  expect(document.body.textContent).toBe("Comments (7)");
 });

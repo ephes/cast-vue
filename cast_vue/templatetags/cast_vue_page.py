@@ -14,7 +14,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from django import template
 from django.core.serializers.json import DjangoJSONEncoder
-from django.utils.formats import date_format
+from django.utils.formats import date_format, number_format
 from django.utils.safestring import mark_safe
 from django.utils.text import get_text_list
 from django.utils.timezone import is_aware, localtime
@@ -165,7 +165,9 @@ def download_source(sources: list[dict[str, str]]) -> dict[str, str] | None:
         return None
     size = int(source.get("size") or 0)
     megabytes = size / 1048576
-    label = f"{megabytes:.{1 if megabytes < 10 else 0}f} MB" if size > 0 else ""
+    digits = 1 if megabytes < 10 else 0
+    # number_format cuts digits off. formatSize in helpers/time.ts writes the same label.
+    label = f"{number_format(round(megabytes, digits), digits)} MB" if size > 0 else ""
     return {"url": source["url"], "size": label}
 
 

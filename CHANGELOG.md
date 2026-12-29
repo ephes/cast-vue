@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- A comment the site rejects, for example one that is too long, shows the reason as text with the name of the field. Before, the message contained the HTML of the server's answer.
+- The number in the heading of the comments counts a comment that was just sent.
+- On wide screens the time of the player stays beside its play button when an error message or the keyboard shortcuts are open. It slid down over the chapters.
+- "Download" in a player inside the text of a post is white on the black display, no longer dark green, and "Retry" in the player can be seen as a button in the light scheme.
+- The chapters of a player inside the text of a post have room for their titles on wide screens. They stood in a very narrow column beside the place of the transcript, which now opens above them where the column is narrower than 66rem. Their stops and the mark in the transcript stand on the line again, not beside it.
+- The play button of a player inside the text of a post stays round on phones. It was squeezed, on small ones to less than half its width.
+- The arrow keys go on working in the image viewer at the first and last picture, and the page behind an open picture no longer scrolls.
+- The size of a download follows the language of the page: 2,7 MB on German pages.
 - On the page of an episode, its title in the player bar leads back up to the player. Before, it loaded the page again and a comment that was being written was lost.
 - Going back while a picture is open in the image viewer closes it. While an episode was loaded in the player, the picture stayed open over the page before.
 - When a page has several players, the buttons for the transcript and the keyboard shortcuts of each one name its own parts to assistive technology, no longer those of the first.

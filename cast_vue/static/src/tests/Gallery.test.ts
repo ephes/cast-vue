@@ -27,7 +27,12 @@ test("opens a thumbnail in the viewer and steps only through its own gallery", a
   expect(wrapper.get(".cv-viewer__step--prev").attributes("disabled")).toBeDefined();
   const caption = () => wrapper.get(".cv-viewer__caption").text();
   expect(caption()).toBe("b");  // The alternative text, where there is no caption.
-  await wrapper.get("dialog").trigger("keydown", { key: "ArrowRight" });
+  const next = wrapper.get<HTMLButtonElement>(".cv-viewer__step--next");
+  next.element.focus();
+  await next.trigger("click");
+  await flushPromises();
+  // The button is disabled now; without the focus in the dialog the arrow keys would be dead.
+  expect(document.activeElement).toBe(wrapper.get("dialog").element);
   expect(caption()).toBe("A caption");
   expect(image()).toBe("/large-c.jpg");
   expect(wrapper.get(".cv-viewer__step--next").attributes("disabled")).toBeDefined();

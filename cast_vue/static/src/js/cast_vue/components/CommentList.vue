@@ -23,6 +23,7 @@
 import { defineComponent, PropType, ref, computed, watch, onBeforeUnmount, provide } from 'vue';
 import CommentItem from './CommentItem.vue';
 import { buildCommentTree, commentTreeKey } from '../helpers/commentTree';
+import { commentErrors } from '../helpers/commentErrors';
 import { t } from '../helpers/texts';
 import CommentForm from './CommentForm.vue';
 import { Comment, CommentMeta, CommentFormData, CommentInputData, CommentResponse, RefreshCommentSecurity } from './types';
@@ -149,7 +150,7 @@ export default defineComponent({
                     if (owner === generation) context.emit("comment-posted", { content_type: target.content_type, object_pk: target.object_pk });
                 } else {
                     // comment not successfully saved
-                    const errorMessage = JSON.stringify(json.errors);
+                    const errorMessage = commentErrors(json.errors);
                     if (json.is_moderated) {
                         commentError.value = t("Your comment was moderated: %(errors)s", { errors: errorMessage })
                     } else {

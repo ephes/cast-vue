@@ -318,3 +318,64 @@ def test_the_buttons_of_each_player_name_its_own_parts(page, show_site):
     expect(controls).to_have_count(2)
     own = "one => one.closest('.cv-player').contains(document.getElementById(one.getAttribute('aria-controls')))"
     assert controls.evaluate_all(f"all => all.map({own})") == [True, True]
+
+
+def test_a_message_leaves_the_time_beside_the_play_button(page, open_player):
+    page.set_viewport_size({"width": 1280, "height": 800})
+    open_player(page, "missing")
+    middle = "one => { const box = one.getBoundingClientRect(); return box.top + box.height / 2; }"
+    colour = "one => getComputedStyle(one).backgroundColor"
+    clock, display = page.locator(".cv-player__time"), page.locator(".cv-player__display")
+
+    page.get_by_role("button", name="Keyboard shortcuts").click()
+    expect(page.locator(".cv-player__shortcuts")).to_be_visible()
+    assert abs(clock.evaluate(middle) - play_button(page).evaluate(middle)) < 2
+    page.get_by_role("button", name="Keyboard shortcuts").click()
+
+    play_button(page).click()
+    expect_failure(page)
+    assert abs(clock.evaluate(middle) - play_button(page).evaluate(middle)) < 2
+    # The button can be told from the display.
+    assert page.locator(".cv-player__error .cv-button").evaluate(colour) != display.evaluate(colour)
+
+
+def test_the_download_of_a_player_in_a_text_has_the_colour_of_the_display(page, show_site):
+    page.goto(show_site[1])
+    colour = "one => getComputedStyle(one).color"
+    downloads = page.locator("a.cv-player__tool")
+    expect(downloads).to_have_count(2)
+    display = page.locator(".cv-player__display").first.evaluate(colour)
+    assert [downloads.nth(index).evaluate(colour) for index in range(2)] == [display, display]
+
+
+def test_the_page_behind_an_open_picture_stays_in_place(page, show_site):
+    page.goto(show_site[1])
+    page.locator("#photo").click()
+    viewer = page.locator("dialog.cv-viewer")
+    expect(viewer).to_be_visible()
+    before = page.evaluate("scrollY")
+    assert before > 0
+    page.mouse.move(200, 300)
+    page.mouse.wheel(0, -400)
+    page.wait_for_timeout(300)
+    assert page.evaluate("scrollY") == before
+    page.keyboard.press("Escape")
+    expect(viewer).to_be_hidden()
+    assert page.evaluate("scrollY") == before
+
+
+@pytest.mark.parametrize("width", [320, 375])
+def test_the_play_button_in_a_text_stays_round_on_a_phone(page, show_site, width):
+    page.set_viewport_size({"width": width, "height": 640})
+    page.goto(show_site[1])
+    controls = page.locator(".block-audio .cv-player__controls")
+    controls.scroll_into_view_if_needed()
+    box = controls.locator(".cv-player__play").bounding_box()
+    assert box["width"] == box["height"] == 64
+    # In one row without lying on each other, and nothing breaks into a second line.
+    places = [one.bounding_box() for one in controls.locator(":scope > *").all()]
+    assert all(left["x"] + left["width"] <= right["x"] + 0.5 for left, right in zip(places, places[1:]))
+    assert places[-1]["x"] + places[-1]["width"] <= width
+    assert controls.locator(".cv-player__skip > span").evaluate_all(
+        "all => all.every(one => one.scrollWidth <= one.parentElement.clientWidth && one.offsetHeight < 40)"
+    )

@@ -2,6 +2,7 @@
   <dialog
     ref="dialog"
     class="cv-viewer"
+    tabindex="-1"
     :aria-label="t('Image viewer')"
     @close="onClose"
     @click="onBackdrop"
@@ -62,8 +63,12 @@ async function open(gallery: ViewerImage[], at: number) {
   dialog.value?.showModal();
 }
 
-function show(next: number) {
-  if (next >= 0 && next < images.value.length) index.value = next;
+async function show(next: number) {
+  if (next < 0 || next >= images.value.length) return;
+  index.value = next;
+  await nextTick();
+  // At either end the button just used is disabled and drops the focus, and with it the arrow keys.
+  if (document.activeElement?.matches('body, :disabled')) dialog.value?.focus();
 }
 
 function onBackdrop(event: MouseEvent) {

@@ -95,7 +95,8 @@ have to be light in the dark scheme). In a stylesheet added in the `head` block:
   longer they are. On wide screens the transcript opens beside them when the
   episode starts to play; "Transcript" closes it and opens it on phones.
   A player inside the text goes by the width of its column: below 44rem it is
-  arranged as on a phone, and only "Transcript" opens the transcript.
+  arranged as on a phone, and below 66rem only "Transcript" opens the
+  transcript, above the chapters.
 - **Search and filters** stand in the sign: categories and tags with counts, a
   table of years and months, a date range where `CAST_FILTERSET_FACETS`
   includes `date`, and the order. With more than twelve tags, a field finds them. Active filters appear as yellow signs that remove them.

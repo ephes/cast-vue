@@ -32,10 +32,14 @@ async function refreshSecurity(): Promise<CommentSecurityData | undefined> {
 }
 
 async function reload(): Promise<void> {
+  // Django wrote the heading with the number (comments.html). By the time of the answer the page may be another.
+  const title = document.getElementById('cv-comments-title');
   try {
     const post = await fetchPost();
     if (!post || !Array.isArray(post.comments)) return;
     shownComments.value = post.comments;
+    const count = post.comments.length;
+    if (title) title.textContent = title.textContent!.replace(/\s*\(\d+\)\s*$/, '') + (count > 0 ? ` (${count})` : '');
     if (post.comments_security_data?.security_hash) security.value = post.comments_security_data;
   } catch (cause) {
     // The comment is saved; it shows with the next page load.

@@ -46,3 +46,12 @@ export function formatDuration(value: number): string {
 export function formatRate(rate: number): string {
   return `${rate.toLocaleString(document.documentElement.lang || undefined)}×`;
 }
+
+// 2831155 -> 2.7 MB or 2,7 MB, in the language of the page.
+export function formatSize(bytes: number): string {
+  if (!(bytes > 0)) return "";
+  const megabytes = bytes / 1048576;
+  const digits = megabytes < 10 ? 1 : 0;
+  const options = { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false };
+  return `${megabytes.toLocaleString(document.documentElement.lang || undefined, options)} MB`;
+}

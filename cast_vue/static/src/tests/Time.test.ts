@@ -1,5 +1,7 @@
-import { describe, expect, test } from "vitest";
-import { formatDuration, formatTime, parseClock, spokenTime } from "@/helpers/time";
+import { afterEach, describe, expect, test } from "vitest";
+import { formatDuration, formatSize, formatTime, parseClock, spokenTime } from "@/helpers/time";
+
+afterEach(() => { document.documentElement.lang = ""; });
 
 describe("time helpers", () => {
   test.each([
@@ -23,5 +25,9 @@ describe("time helpers", () => {
     expect(formatDuration(754)).toBe("13 min");
     expect(formatDuration(3600)).toBe("1 h");
     expect(formatDuration(4663)).toBe("1 h 18 min");
+  });
+  test.each([["en", 2831155, "2.7 MB"], ["de", 2831155, "2,7 MB"], ["de", 81788928, "78 MB"], ["de", 0, ""]])("formats a size in %s: %s", (lang, bytes, label) => {
+    document.documentElement.lang = lang;
+    expect(formatSize(bytes)).toBe(label);
   });
 });

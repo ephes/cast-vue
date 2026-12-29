@@ -20,10 +20,13 @@ afterEach(() => {
 });
 
 test("only a player inside a text is measured by its column", () => {
-  expect(flat.split("cv-inline-player")).toHaveLength(4);
+  expect(flat.split("cv-inline-player")).toHaveLength(5);
   expect(declaration(flat, ".block-audio", "container")).toBe("cv-inline-player / inline-size");
   expect(flat).toContain(query);
-  expect(declaration(narrow, ".cv-player-slot", "--cv-stacked")).toBe("1");
+  // Chapters and transcript need more room side by side than the display.
+  const [, stacked = ""] = flat.split("@container cv-inline-player (max-width: 65.99rem) {");
+  expect(declaration(stacked, ".cv-player-slot", "--cv-stacked")).toBe("1");
+  expect(declaration(stacked, ".cv-player__route", "display")).toBe("block");
 });
 
 test.each([

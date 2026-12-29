@@ -145,7 +145,7 @@ import CvIcon from './CvIcon.vue';
 import TranscriptPanel from './TranscriptPanel.vue';
 import { absoluteApiUrl, loadEpisode, pageEpisode, type Cue, type EpisodeMeta } from '../player/episode';
 import { RATES, player, playEpisode, resume, savedPosition, seek, setRate, skip, toggle, toggleMute } from '../player/engine';
-import { formatRate, formatTime, spokenTime } from '../helpers/time';
+import { formatRate, formatSize, formatTime, spokenTime } from '../helpers/time';
 import { t } from '../helpers/texts';
 
 // The full player of a post page. Django renders it complete (audio.html) with
@@ -246,7 +246,7 @@ const download = computed(() => {
   const sources = meta.value?.sources ?? [];
   const source = sources.find((candidate) => candidate.mimeType === 'audio/mpeg') ?? sources[0];
   if (!source) return null;
-  return { url: source.url, label: source.size > 0 ? `${(source.size / 1048576).toFixed(source.size < 10485760 ? 1 : 0)} MB` : '' };
+  return { url: source.url, label: formatSize(source.size) };
 });
 
 const showShortcuts = ref(false);

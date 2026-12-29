@@ -31,6 +31,7 @@ from cast_vue.templatetags.cast_vue_page import (
     cast_vue_pictures,
     cast_vue_place_pictures,
     comment_tree,
+    download_source,
     length_label,
 )
 
@@ -610,6 +611,14 @@ def test_the_player_marks_chapters_and_offers_the_mp3(client, podcast, owner, ma
     assert re.findall(r"cv-seek__stop[^>]*--cv-at: ([\d.]+)%", content) == ["50.00"]
     [download] = re.findall(r"<a[^>]* download>", content)
     assert ".mp3" in download
+
+
+@pytest.mark.parametrize(
+    "language, size, label", [("en", 2831155, "2.7 MB"), ("de", 2831155, "2,7 MB"), ("de", 82418073, "79 MB")]
+)
+def test_the_size_of_a_download_is_written_in_the_language_of_the_page(language, size, label):
+    with translation.override(language):
+        assert download_source([{"url": "/a.mp3", "mimeType": "audio/mpeg", "size": str(size)}])["size"] == label
 
 
 @pytest.mark.parametrize(

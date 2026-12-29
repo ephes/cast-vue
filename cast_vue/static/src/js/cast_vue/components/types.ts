@@ -20,7 +20,7 @@ export interface CommentMeta {
 export interface CommentResponse {
   success: boolean;
   action: string;
-  errors: string;
+  errors: Record<string, string> | string;
   object_id: string;
   parent_id: string | null;
   comment_id: string;
