@@ -6,6 +6,7 @@ that :func:`cast_vue_props` writes.
 """
 
 import json
+import logging
 from datetime import date
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit
@@ -17,7 +18,6 @@ from django.utils.safestring import mark_safe
 from django.utils.text import get_text_list
 from django.utils.timezone import is_aware, localtime
 from django.utils.translation import pgettext
-from wagtail.images.models import SourceImageIOError
 
 from cast_vue.page_html import load_images, name_image_links, nest_headings, scrollable_code
 from cast_vue.templatetags.cast_vue_filters import cover_url
@@ -27,6 +27,7 @@ try:
 except ImportError:  # django-cast before 0.2.71
     page_pictures = None
 
+logger = logging.getLogger(__name__)
 register = template.Library()
 
 PREVIEW_PARAMETERS = ("theme", "template_base_dir")
@@ -285,9 +286,13 @@ def cast_vue_cover(page, from_site=False) -> dict:
         return {}
     try:
         cover = page.cover_image.get_rendition(POST_COVER_RENDITION)
-    except SourceImageIOError:
-        # The original is gone; django-cast's poster was probably made while it was there.
-        url = page.get_cover_image_poster_url(request=None, blog=None)
+    except Exception:  # The original is gone or broken; every storage has errors of its own.
+        logger.warning("No cover rendition for page %s", getattr(page, "pk", None), exc_info=True)
+        try:
+            # django-cast's poster was probably made while the original was there.
+            url = page.get_cover_image_poster_url(request=None, blog=None)
+        except Exception:
+            url = ""
         return {"url": url} if url else {}
     url = page_pictures.picture_address(cover) if from_site and page_pictures else cover.url
     return {"url": url, "width": cover.width, "height": cover.height}
@@ -315,7 +320,11 @@ def cast_vue_blog_cover(blog):
     cover = getattr(blog, "cover_image", None)
     if cover is None:
         return cover_url(blog)
-    return cover.get_rendition(COVER_RENDITION).url
+    try:
+        return cover.get_rendition(COVER_RENDITION).url
+    except Exception:  # The original is gone or broken: the page shows no cover.
+        logger.warning("No cover rendition for blog %s", blog.pk, exc_info=True)
+        return ""
 
 
 # Comments

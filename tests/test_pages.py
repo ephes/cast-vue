@@ -448,6 +448,35 @@ def test_pages_work_with_an_older_django_cast(monkeypatch):
     assert cast_vue_place_pictures("<img>", {}) == "<img>"
 
 
+@pytest.mark.parametrize("content", [None, b"not an image", "cut off"])
+def test_a_broken_cover_breaks_no_list(client, blog, owner, content):
+    from wagtail.images.tests.utils import get_test_image_file
+
+    image = get_image_model().objects.create(title="Synthetic image", file=get_test_image_file(size=(800, 600)))
+    for slug, cover in (("broken", image), ("other", None)):
+        blog.add_child(
+            instance=Post(
+                title=f"Post {slug}",
+                slug=slug,
+                owner=owner,
+                cover_image=cover,
+                body=body(("paragraph", "<p>Short.</p>")),
+            )
+        )
+    if content is None:
+        image.file.storage.delete(image.file.name)
+    else:
+        if content == "cut off":
+            with image.file.open("rb") as file:
+                content = file.read()[:60]
+        with open(image.file.path, "wb") as file:
+            file.write(content)
+
+    html = get_page(client, blog.url)
+    assert "Post broken" in html and "Post other" in html
+    assert "cv-post__cover" not in html
+
+
 def test_a_cover_without_its_original_falls_back_to_the_poster():
     def missing(spec):
         raise SourceImageIOError
