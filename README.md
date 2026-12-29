@@ -406,13 +406,13 @@ and not from Django.
 
 ### Dependency security checks
 
-Use Node.js 24 (as in CI) and install with `npm ci`. Run `npm run audit`
+Use Node.js 24.15 or newer 24.x (as in CI), or 26, and install with `npm ci`. Run `npm run audit`
 locally before committing; it checks the full dependency tree including development
 packages and fails for moderate or higher advisories or scanner errors.
 Vitest and coverage require at least 4.1.12. Test utilities are pinned to 2.4.11.
 Their `js-beautify` dependency (1.15.4) only uses glob and minimatch in its
 command-line interface; npm overrides lift both to the patched lines (glob
-`^14.0.9`, minimatch `^11.0.12`), whose `globSync`, `hasMagic` and `Minimatch`
+`^15.0.14`, minimatch `^11.0.26`), whose `globSync`, `hasMagic` and `Minimatch`
 APIs that interface uses are unchanged. Drop the overrides once js-beautify
 depends on these versions itself.
 See [the security review](docs/security-review-2026-11.md) for HTML trust

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Update dependencies.
 - **Django renders every page in full; Vue takes over only the player, play buttons, comments, image viewer and appearance menu.** Posts, search, filters, archive, pagination, comments and chapters are in the HTML and work without JavaScript, for readers and search engines alike. Links are ordinary page loads; while an episode is loaded in the player the theme exchanges the page content itself, so playback continues. The bundle no longer contains vue-router and pinia. See "How the pages work" and "Upgrading from 0.0.30 or older" in the README: `cast/vue/spa.html` and `data-cv-spa` are gone, and sites with their own `base.html` need `#cv-app` and `#cv-overlays`.
 - **New design, a line map.** One line runs down every page at the same place: posts, sections and chapters are its stops, replies branch off, and what has been played turns to ink. A green sign carries the name and the filters, a black display everything that plays, and yellow marks only where the reader is. The stop of an episode in the list is its play button. See "Design" in the README.
 - Sofia Sans (SIL Open Font License 1.1) is the one typeface, served from the site's static files: 24 kB for a usual page, preloaded. `--cv-font` replaces `--cv-font-serif` and `--cv-font-sans`. A static host on another origin needs CORS headers for fonts, see "Fonts" in the README.
@@ -46,7 +47,6 @@
 - The manual CI workflow also runs pytest (Python 3.14). Without a Python lockfile it installs the newest allowed django-cast, Django and Wagtail releases.
 - Style the development styleguide (`/cast/styleguide/?theme=vue` in django-cast) with the theme's own controls: the typography sample is set like post text, and an empty post list shows the "No posts found." state. Only the latest filter or page request updates the styleguide's post list.
 - `CAST_VUE_VITE_PORT` sets the Vite development port (default 5173). Development asset URLs name the port Vite listens on, so the bundled fonts also load in Vite development mode. The README explains how to open the styleguide with synthetic demo data in django-cast's example project.
-- Development dependencies: update `ws` to 8.23.1 (memory exhaustion via automatic pong responses, GHSA-37g9-w4hg-h9qr) and replace the `js-beautify` 1.14.8 pin, whose glob 8 is affected by GHSA-c6wh-w8c3-cv3g, with overrides that give js-beautify 1.15.4 glob 14.0.9 and minimatch 11.0.12 (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 for the editorconfig path). `npm run audit` reports no advisories again; nothing shipped to the browser changes.
 
 ## 0.0.30 (2026-11-30)
 
